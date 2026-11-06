@@ -3,243 +3,122 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>GEO - Rosa dos Ventos</title>
+    <title>GEO – Rosa dos Ventos</title>
+    <meta name="theme-color" content="#5c4033">
+    <link rel="manifest" href="../manifest.json">
+    <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../shared/styles.css">
     <style>
-        /* Mesa de cartas náuticas: céu, moldura de madeira, bússola dourada.
-           Três zonas na tela do jogo: placar com a rosa dos ventos no topo,
-           mapa quadrado no meio e somente os controles embaixo. */
-        :root {
-            --ceu-alto: #a6dcf3;
-            --ceu-baixo: #7ac6e9;
-            --madeira: #5c4033;
-            --madeira-clara: #8b5a2b;
-            --pergaminho: #fff6dc;
-            --pergaminho-linha: #e3d3a7;
-            --ouro: #f1c40f;
-            --norte: #c8321f;
-            --tinta: #2b2118;
-            --tinta-suave: #6b5a4a;
-            --verde: #2e7d32;
-            --laranja: #ff9800;
-            --fonte: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
-            --tecla: clamp(48px, 8.5vh, 66px);
-            --tecla-larg: clamp(84px, 26vw, 112px);
-            --giro: 0deg;
-            color-scheme: light;
-        }
-
-        * { box-sizing: border-box; }
-
-        html, body { height: 100%; }
+        /* Mesa de cartas náuticas: mapa girando, rosa dos ventos e d-pad de 8 direções.
+           Tudo que é visual do jogo fica aqui; os textos ficam em data/conteudos/rosa-dos-ventos.js. */
 
         body {
-            margin: 0;
-            padding-inline: 16px;
-            padding-block: 12px;
-            font-family: var(--fonte);
-            color: var(--tinta);
-            background-color: var(--ceu-baixo);
-            background-image: linear-gradient(180deg, var(--ceu-alto), var(--ceu-baixo));
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            min-height: 100dvh;
             overflow-x: hidden;
-            overflow-y: auto;
             -webkit-user-select: none;
             user-select: none;
         }
+        .geo-cabecalho { flex: none; width: 100%; padding-bottom: 0; }
 
-        [hidden] { display: none !important; }
+        /* ---------- Cabeçalho compacto (cabe junto do mapa em 360x740) ---------- */
+        .geo-cab { padding: 8px 10px; gap: 6px 10px; }
+        .geo-cab__titulo { font-size: 1.125rem; }
+        .geo-cab__info {
+            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-areas:
+                "nivel acoes"
+                "segs  acoes"
+                "instr instr";
+            gap: 4px 10px;
+            align-items: center;
+        }
+        .geo-cab__nivel { grid-area: nivel; font-size: 1.0625rem; white-space: nowrap; }
+        .geo-segmentos { grid-area: segs; }
+        .geo-cab__instrucao { grid-area: instr; min-height: 2.7em; }
+        .geo-cab__acoes { grid-area: acoes; flex-wrap: nowrap; gap: 6px; }
+        .geo-cab__acoes .geo-btn { padding: 6px 8px; font-size: 1rem; gap: 4px; }
+        .geo-cab__obj summary { min-height: var(--alvo-min); }
 
-        button { font-family: inherit; touch-action: manipulation; }
-
-        :focus-visible {
-            outline: 4px solid var(--tinta);
-            outline-offset: 3px;
+        @media (min-width: 720px) {
+            .geo-cab {
+                grid-template-columns: auto minmax(0, 1fr) minmax(0, 320px);
+                grid-template-areas:
+                    "voltar titulo avatar"
+                    "info   info   obj";
+                align-items: start;
+            }
+            .geo-cab__avatar { justify-self: end; }
+            .geo-cab__info { grid-template-columns: minmax(0, 1fr) auto; }
+        }
+        @media (max-width: 479px) {
+            .geo-cab { grid-template-areas: "voltar voltar avatar" "info info info" "obj obj obj"; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+            .geo-cab__titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+            .geo-cab__voltar { justify-self: start; }
         }
 
-        #app { height: 100%; }
+        /* ---------- Área do jogo ---------- */
+        #geo-jogo.rv {
+            --giro: 0deg;
+            --k-w: 58px;
+            --k-h: 48px;
+            flex: 1 1 auto;
+            width: 100%;
+            min-height: 470px;
+            padding: 8px 16px 12px;
+            display: grid;
+            gap: 8px 12px;
+            grid-template-columns: auto minmax(0, 1fr);
+            grid-template-rows: minmax(0, 1fr) auto;
+            grid-template-areas:
+                "palco palco"
+                "rosa controles";
+        }
 
-        /* =========================================
-           SPRITES (os mesmos personagens e imagens do projeto)
-           ========================================= */
-        .sprite {
-            background-size: 100% 200%;
-            background-repeat: no-repeat;
-            background-position: top;
+        /* Sprites do projeto */
+        .celula {
+            position: absolute;
+            width: 20%;
+            height: 20%;
+            z-index: 2;
+            transform: rotate(calc(var(--giro) * -1));
+            transition: top 0.3s ease-out, left 0.3s ease-out, transform 1.5s ease-in-out;
+        }
+        .celula.geo-sprite { width: 20%; height: 20%; }
+        #tesouro-obj {
+            z-index: 1;
+            background: url('../Assets/X-MarksTheSpot.png') center / 100% 100% no-repeat;
             image-rendering: pixelated;
             image-rendering: crisp-edges;
         }
-        .sprite-cachorro { background-image: url('../Assets/CachorroPirata.png'); }
-        .sprite-gata     { background-image: url('../Assets/GataPirata.png'); }
-        .sprite-tesouro  { background-size: 100% 100%; background-image: url('../Assets/X-MarksTheSpot.png'); }
-
-        /* =========================================
-           TELA DE ESCOLHA DO CAPITÃO
-           ========================================= */
-        #tela-selecao {
-            height: 100%;
-            min-height: 440px;
-            max-width: 560px;
-            margin-inline: auto;
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 20px;
-            text-align: center;
-        }
-        #tela-selecao.ativo { display: flex; }
-
-        .placa {
-            margin: 0;
-            padding: 10px 24px;
-            font-size: clamp(1.5rem, 6vw, 2.1rem);
-            font-weight: 600;
-            color: var(--pergaminho);
-            background: var(--madeira);
-            border-radius: 14px;
-            box-shadow: 0 5px 0 rgba(43, 33, 24, 0.35);
-            text-wrap: balance;
-        }
-
-        .explicacao {
-            margin: 0;
-            max-width: 34ch;
-            font-size: 1.05rem;
-            line-height: 1.4;
-            text-wrap: balance;
-        }
-
-        .cartas {
-            display: flex;
-            justify-content: center;
-            flex-wrap: wrap;
-            gap: 16px;
-        }
-
-        .card-personagem {
-            appearance: none;
-            width: min(44vw, 190px);
-            padding: 16px 12px 14px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 10px;
-            font-size: 1.1rem;
-            font-weight: 600;
-            color: var(--tinta);
-            background: var(--pergaminho);
-            border: 4px solid var(--madeira);
-            border-radius: 18px;
-            box-shadow: 0 6px 0 rgba(43, 33, 24, 0.35);
-            cursor: pointer;
-            transition: transform 0.15s ease, border-color 0.15s ease;
-        }
-        .card-personagem:hover { transform: translateY(-4px); border-color: var(--ouro); }
-        .card-personagem:active { transform: translateY(1px); }
-
-        .preview-personagem { width: 84px; height: 84px; }
-
-        .link-hub {
-            font-size: 1rem;
-            font-weight: 600;
-            color: var(--tinta);
-        }
-
-        /* =========================================
-           TELA DO JOGO
-           ========================================= */
-        #tela-jogo {
-            display: none;
-            height: 100%;
-            min-height: 470px;
-            width: 100%;
-            max-width: 560px;
-            margin-inline: auto;
-            grid-template-rows: auto minmax(0, 1fr) auto;
-            gap: 12px;
-        }
-        #tela-jogo.ativo { display: grid; }
-
-        /* Placar + rosa dos ventos */
-        #hud {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-        }
-
-        .hud-info {
-            flex: 1;
-            min-width: 0;
-            display: grid;
-            gap: 7px;
-            padding: 10px 14px;
-            background: var(--pergaminho);
-            border: 4px solid var(--madeira);
-            border-radius: 14px;
-            box-shadow: 0 4px 0 rgba(43, 33, 24, 0.3);
-        }
-        #texto-nivel { margin: 0; font-size: 1.15rem; font-weight: 600; }
-        #texto-instrucao { margin: 0; font-size: 0.95rem; line-height: 1.3; color: var(--tinta-suave); }
-
-        .segmentos { display: flex; gap: 3px; }
-        .segmentos i {
-            flex: 1;
-            height: 8px;
-            border-radius: 4px;
-            background: var(--pergaminho-linha);
-        }
-        .segmentos i.feito { background: var(--ouro); }
-        .segmentos i.atual { background: var(--madeira-clara); }
-
-        #bussola {
-            flex: none;
-            width: clamp(88px, 24vw, 112px);
-            aspect-ratio: 1;
-            padding: 4px;
-            background: var(--pergaminho);
-            border: 4px solid var(--madeira);
+        #tesouro-obj::after {
+            content: '';
+            position: absolute;
+            inset: 8%;
+            border: 3px dashed rgba(255, 255, 255, 0.9);
             border-radius: 50%;
-            box-shadow: 0 4px 0 rgba(43, 33, 24, 0.3);
+            animation: pulso 1.6s ease-in-out infinite;
         }
-        #bussola svg { display: block; width: 100%; height: 100%; overflow: visible; }
-
-        .aro { fill: none; stroke: var(--ouro); stroke-width: 5; }
-        .marca { stroke: var(--madeira-clara); stroke-width: 3; stroke-linecap: round; }
-        .ponta { fill: var(--tinta); }
-        .ponta-norte { fill: var(--norte); }
-        .ponta-menor { fill: var(--madeira-clara); }
-        .miolo { fill: var(--pergaminho); stroke: var(--tinta); stroke-width: 3; }
-        .letra {
-            font-family: var(--fonte);
-            font-size: 25px;
-            font-weight: 600;
-            text-anchor: middle;
-            dominant-baseline: central;
-            fill: var(--tinta);
-        }
-        .letra-norte { fill: var(--norte); }
-
-        #rosa {
-            transform-origin: 0 0;
-            transform: rotate(var(--giro));
-            transition: transform 1.5s ease-in-out;
-        }
-        #rosa .letra {
-            transform-box: fill-box;
-            transform-origin: center;
-            transform: rotate(calc(var(--giro) * -1));
-            transition: transform 1.5s ease-in-out;
+        #tesouro-obj.oculto { visibility: hidden; }
+        @keyframes pulso {
+            0%, 100% { transform: scale(0.85); opacity: 0.9; }
+            50% { transform: scale(1.08); opacity: 0.5; }
         }
 
-        /* Mapa */
+        /* Mapa quadrado */
         #palco {
+            grid-area: palco;
             min-height: 0;
+            min-width: 0;
             container-type: size;
             display: grid;
             place-items: center;
         }
-
         #wrapper-mapa {
             position: relative;
             width: min(100cqw, 100cqh);
@@ -247,17 +126,15 @@
             border: 6px solid var(--madeira);
             border-radius: 14px;
             overflow: hidden;
-            background: #00c853;
+            background: #2e9bd0;
             box-shadow: 0 6px 0 rgba(43, 33, 24, 0.35);
         }
-
         #wrapper-mapa.tremer { animation: tremer 0.28s ease-in-out; }
         @keyframes tremer {
             0%, 100% { transform: translateX(0); }
             25% { transform: translateX(-5px); }
             75% { transform: translateX(5px); }
         }
-
         #container-mapa {
             position: absolute;
             inset: 0;
@@ -270,8 +147,6 @@
             transform: rotate(var(--giro));
             transition: transform 1.5s ease-in-out;
         }
-
-        /* Grade 5 x 5 */
         #container-mapa::after {
             content: '';
             position: absolute;
@@ -281,43 +156,153 @@
                 linear-gradient(90deg, rgba(255, 255, 255, 0.22) 1px, transparent 1px);
             background-size: 20% 20%;
             pointer-events: none;
+            z-index: 3;
         }
 
-        .celula {
-            position: absolute;
-            width: 20%;
-            height: 20%;
-            z-index: 2;
-            transform: rotate(calc(var(--giro) * -1));
-            transition: top 0.3s ease-out, left 0.3s ease-out, transform 1.5s ease-in-out;
-        }
-        #tesouro-obj { z-index: 1; }
-        #tesouro-obj::after {
-            content: '';
-            position: absolute;
-            inset: 8%;
-            border: 3px dashed rgba(255, 255, 255, 0.9);
-            border-radius: 50%;
-            animation: pulso 1.6s ease-in-out infinite;
-        }
-        @keyframes pulso {
-            0%, 100% { transform: scale(0.85); opacity: 0.9; }
-            50% { transform: scale(1.08); opacity: 0.5; }
-        }
+        /* Sol (Bússola do Sol): fica numa borda do mapa e gira com ele */
+        .sol, .brilho { display: none; position: absolute; pointer-events: none; z-index: 1; }
+        .sol { width: 30%; aspect-ratio: 1; top: 50%; transform: translate(-50%, -50%) rotate(calc(var(--giro) * -1)); transition: transform 1.5s ease-in-out; }
+        .brilho { top: 0; bottom: 0; width: 22%; }
+        .sol svg { display: block; width: 100%; height: 100%; overflow: visible; }
+        .sol .raios { transform-origin: 50px 50px; animation: girar 24s linear infinite; }
+        @keyframes girar { to { transform: rotate(360deg); } }
+        .com-sol-nascente .sol, .com-sol-nascente .brilho,
+        .com-sol-poente .sol, .com-sol-poente .brilho { display: block; }
+        .com-sol-nascente .sol { left: 97%; }
+        .com-sol-nascente .brilho { right: 0; background: linear-gradient(to left, rgba(255, 196, 70, 0.8), rgba(255, 236, 160, 0)); }
+        .com-sol-poente .sol { left: 3%; }
+        .com-sol-poente .brilho { left: 0; background: linear-gradient(to right, rgba(255, 112, 67, 0.8), rgba(255, 183, 120, 0)); }
 
-        /* Controles (somente isto fica embaixo) */
-        #controles {
-            justify-self: center;
+        /* Botões "Norte fica aqui?" nas bordas e cantos da tela do mapa (não giram) */
+        #lados { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+        .lado {
+            position: absolute;
+            width: 52px;
+            height: 52px;
             display: grid;
-            grid-template-columns: repeat(3, var(--tecla-larg));
-            grid-template-rows: repeat(3, var(--tecla));
-            gap: 6px;
+            place-items: center;
+            padding: 0;
+            color: var(--tinta);
+            background: var(--pergaminho);
+            border: 4px solid var(--madeira);
+            border-radius: 50%;
+            box-shadow: 0 3px 0 rgba(43, 33, 24, 0.45), 0 0 0 4px rgba(255, 246, 220, 0.55);
+            cursor: pointer;
+            pointer-events: auto;
         }
-        #btn-n { grid-area: 1 / 2; }
-        #btn-w { grid-area: 2 / 1; }
-        #btn-e { grid-area: 2 / 3; }
-        #btn-s { grid-area: 3 / 2; }
+        .lado svg { width: 26px; height: 26px; fill: currentColor; }
+        .lado:hover { background: var(--ouro); }
+        .lado.certo { background: #c8f0c4; border-color: var(--verde); animation: none; }
+        .lado.certo::after { content: '✓'; position: absolute; font-size: 1.3rem; font-weight: 600; color: var(--verde); right: -2px; top: -6px; }
+        .lado[hidden] { display: none; }
+        .lado[data-ang="0"]   { top: 6px; left: calc(50% - 26px); }
+        .lado[data-ang="90"]  { right: 6px; top: calc(50% - 26px); }
+        .lado[data-ang="180"] { bottom: 6px; left: calc(50% - 26px); }
+        .lado[data-ang="270"] { left: 6px; top: calc(50% - 26px); }
+        /* Com Sol no mapa, os botões dos lados saem do meio para não cobrir o Sol */
+        .com-nuvem .lado[data-ang="0"], .com-nuvem .lado[data-ang="180"] { left: 14%; }
+        .com-nuvem .lado[data-ang="90"], .com-nuvem .lado[data-ang="270"] { top: 14%; }
+        .lado[data-ang="45"]  { top: 6px; right: 6px; }
+        .lado[data-ang="135"] { bottom: 6px; right: 6px; }
+        .lado[data-ang="225"] { bottom: 6px; left: 6px; }
+        .lado[data-ang="315"] { top: 6px; left: 6px; }
 
+        /* ---------- Rosa dos ventos ---------- */
+        #rosa-box {
+            grid-area: rosa;
+            align-self: center;
+            justify-self: start;
+            width: 120px;
+            aspect-ratio: 1;
+            padding: 3px;
+            background: var(--pergaminho);
+            border: 4px solid var(--madeira);
+            border-radius: 50%;
+            box-shadow: var(--sombra);
+        }
+        #rosa-box svg { display: block; width: 100%; height: 100%; overflow: visible; }
+        .aro { fill: none; stroke: var(--ouro); stroke-width: 5; }
+        .ponta { fill: var(--tinta); }
+        .ponta-norte { fill: var(--norte); }
+        .ponta-menor { fill: var(--madeira-clara); }
+        .miolo { fill: var(--pergaminho); stroke: var(--tinta); stroke-width: 3; }
+        .letra {
+            font-family: var(--fonte);
+            font-size: 32px;
+            font-weight: 600;
+            text-anchor: middle;
+            dominant-baseline: central;
+            fill: var(--tinta);
+        }
+        .letra-norte { fill: var(--norte); }
+        .letra-col { font-size: 23px; fill: var(--madeira); display: none; }
+        .com-colaterais .letra-col { display: block; }
+        #rosa {
+            transform-origin: 0 0;
+            transform: rotate(var(--giro));
+            transition: transform 1.5s ease-in-out;
+        }
+        #rosa .letra {
+            transform-box: fill-box;
+            transform-origin: center;
+            transform: rotate(calc(var(--giro) * -1));
+            transition: transform 1.5s ease-in-out;
+        }
+        #nuvem { display: none; }
+        .com-nuvem #nuvem { display: block; }
+        .com-nuvem #rosa { visibility: hidden; }
+        .nuvem-fundo { fill: #6b8ba4; stroke: #6b8ba4; stroke-width: 10; stroke-linejoin: round; }
+        .nuvem-corpo { fill: #ffffff; }
+        .nuvem-txt { font-family: var(--fonte); font-size: 46px; font-weight: 600; fill: #6b8ba4; text-anchor: middle; dominant-baseline: central; }
+
+        /* ---------- Controles (8 direções) ---------- */
+        #controles {
+            grid-area: controles;
+            justify-self: end;
+            align-self: center;
+            display: grid;
+            grid-template-columns: repeat(3, var(--k-w));
+            grid-template-rows: repeat(3, var(--k-h));
+            gap: 5px;
+        }
+        .tecla {
+            appearance: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1px;
+            padding: 0;
+            font-size: 1rem;
+            font-weight: 600;
+            line-height: 1;
+            color: var(--tinta);
+            background: #ffffff;
+            border: 3px solid var(--madeira);
+            border-radius: 12px;
+            box-shadow: 0 4px 0 var(--madeira);
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .tecla svg { width: 20px; height: 20px; fill: currentColor; }
+        .tecla[data-dir="n"] { color: var(--norte); }
+        .tecla[data-dir="n"] .nome { color: var(--tinta); }
+        .tecla:hover { background: var(--pergaminho); }
+        .tecla:active, .tecla.pressionada {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 var(--madeira);
+            background: var(--ouro);
+        }
+        .tecla[data-dir="no"] { grid-area: 1 / 1; }
+        .tecla[data-dir="n"]  { grid-area: 1 / 2; }
+        .tecla[data-dir="ne"] { grid-area: 1 / 3; }
+        .tecla[data-dir="o"]  { grid-area: 2 / 1; }
+        .tecla[data-dir="e"]  { grid-area: 2 / 3; }
+        .tecla[data-dir="so"] { grid-area: 3 / 1; }
+        .tecla[data-dir="s"]  { grid-area: 3 / 2; }
+        .tecla[data-dir="se"] { grid-area: 3 / 3; }
+        .tecla.col { visibility: hidden; background: var(--pergaminho); }
+        .com-colaterais .tecla.col { visibility: visible; }
         .centro-cruz {
             grid-area: 2 / 2;
             align-self: center;
@@ -329,442 +314,474 @@
             box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.25);
         }
 
-        .tecla {
-            appearance: none;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 1px;
-            padding: 0;
-            font-size: 1rem;
-            font-weight: 600;
-            color: var(--tinta);
-            background: #ffffff;
-            border: 3px solid var(--madeira);
-            border-radius: 14px;
-            box-shadow: 0 4px 0 var(--madeira);
-            cursor: pointer;
-            transition: background 0.15s ease;
-        }
-        .tecla svg { width: 20px; height: 20px; fill: currentColor; }
-        #btn-n { color: var(--norte); }
-        #btn-n .nome { color: var(--tinta); }
-        #btn-e svg { transform: rotate(90deg); }
-        #btn-s svg { transform: rotate(180deg); }
-        #btn-w svg { transform: rotate(-90deg); }
-        .tecla:hover { background: var(--pergaminho); }
-        .tecla:active, .tecla.pressionada {
-            transform: translateY(3px);
-            box-shadow: 0 1px 0 var(--madeira);
-            background: var(--ouro);
-        }
-
-        /* =========================================
-           DIÁLOGOS
-           ========================================= */
-        .overlay {
-            position: fixed;
-            inset: 0;
-            z-index: 50;
-            display: grid;
-            place-items: center;
-            padding: 20px;
-            background: rgba(43, 33, 24, 0.68);
-        }
-
-        .caixa {
-            width: 100%;
-            max-width: 360px;
-            padding: 22px 20px;
-            text-align: center;
-            background: var(--pergaminho);
-            border: 6px solid var(--madeira);
-            border-radius: 18px;
-            animation: entrar 0.25s ease-out;
-        }
-        @keyframes entrar {
-            from { transform: scale(0.85); opacity: 0; }
-            to { transform: scale(1); opacity: 1; }
-        }
-
-        .caixa .avatar { font-size: 3.5rem; line-height: 1; margin-bottom: 10px; }
-        .caixa h2 { margin: 0 0 8px; font-size: 1.5rem; color: var(--madeira); }
-        .caixa p { margin: 0 0 18px; font-size: 1.1rem; line-height: 1.45; }
-
-        .botoes { display: grid; gap: 10px; }
-
-        .btn-ui {
-            display: block;
-            padding: 11px 22px;
-            font-size: 1.15rem;
-            font-weight: 600;
-            text-align: center;
-            text-decoration: none;
-            border: none;
-            border-radius: 12px;
-            box-shadow: 0 4px 0 rgba(43, 33, 24, 0.35);
-            cursor: pointer;
-        }
-        .btn-principal { color: #ffffff; background: var(--verde); }
-        .btn-hub { color: var(--tinta); background: var(--laranja); }
-        .btn-ui:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(43, 33, 24, 0.35); }
-
-        /* =========================================
-           TELAS LARGAS: placar à esquerda, rosa dos ventos à direita do mapa
-           ========================================= */
-        @media (min-width: 820px) and (min-aspect-ratio: 5/4) {
-            #tela-jogo.ativo {
-                max-width: 1100px;
-                grid-template-columns: minmax(0, 1fr) min(72vh, 46vw, 640px) minmax(0, 1fr);
-                grid-template-rows: minmax(0, 1fr) auto;
-                grid-template-areas:
-                    "info palco bussola"
-                    ".    controles .";
-                column-gap: 24px;
+        /* ---------- Telas largas (paisagem): rosa | mapa | controles ---------- */
+        @media (min-width: 900px) and (min-aspect-ratio: 5/4) and (min-height: 521px) {
+            #geo-jogo.rv {
+                min-height: 380px;
+                grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr) minmax(150px, 1fr);
+                grid-template-rows: minmax(0, 1fr);
+                grid-template-areas: "rosa palco controles";
+                column-gap: 20px;
+                --k-w: 78px;
+                --k-h: 58px;
             }
-            #hud { display: contents; }
-            .hud-info { grid-area: info; align-self: start; justify-self: end; width: min(100%, 320px); }
-            #bussola { grid-area: bussola; align-self: start; justify-self: start; width: clamp(140px, 16vw, 200px); }
-            #palco { grid-area: palco; }
-            #controles { grid-area: controles; }
+            #rosa-box { justify-self: end; width: clamp(150px, 15vw, 210px); }
+            #controles { justify-self: start; }
         }
 
-        /* Celular deitado: controles ao lado, para o mapa não ficar minúsculo */
-        @media (min-width: 820px) and (min-aspect-ratio: 5/4) and (max-height: 520px) {
-            #tela-jogo.ativo {
-                grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) auto;
+        /* ---------- Celular deitado: cabeçalho à esquerda, mapa e controles à direita ---------- */
+        @media (max-height: 520px) and (orientation: landscape) and (min-width: 560px) {
+            body { display: grid; grid-template-columns: clamp(228px, 33vw, 280px) minmax(0, 1fr); height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+            .geo-cabecalho { grid-column: 1; height: 100vh; height: 100dvh; overflow-y: auto; padding: 6px 0 6px 8px; }
+            .geo-cab { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "voltar avatar" "info info" "obj obj"; padding: 6px 8px; gap: 4px 8px; }
+            .geo-cab__titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+            .geo-cab__info { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nivel" "segs" "instr" "acoes"; gap: 3px; }
+            .geo-cab__instrucao { min-height: 0; line-height: 1.25; }
+            .geo-cab__acoes { flex-wrap: wrap; }
+            #geo-jogo.rv {
+                grid-column: 2;
+                height: 100vh; height: 100dvh;
+                min-height: 0;
+                padding: 8px 12px 8px 10px;
+                gap: 6px 10px;
+                grid-template-columns: minmax(0, 1fr) auto;
                 grid-template-rows: auto minmax(0, 1fr);
                 grid-template-areas:
-                    "info palco controles"
-                    "bussola palco controles";
-                column-gap: 16px;
+                    "palco rosa"
+                    "palco controles";
+                --k-w: 56px;
+                --k-h: 48px;
             }
-            #tela-jogo { min-height: 0; }
-            .hud-info { justify-self: stretch; width: auto; }
-            #bussola { justify-self: center; width: 96px; }
-            #controles { align-self: center; }
-            :root { --tecla: 52px; --tecla-larg: 80px; }
+            #rosa-box { justify-self: center; align-self: end; width: 112px; }
+            #controles { justify-self: center; align-self: start; }
         }
 
         @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after {
-                transition-duration: 0.01ms !important;
-                animation-duration: 0.01ms !important;
-                animation-iteration-count: 1 !important;
-            }
+            .sol .raios { animation: none; }
+            #tesouro-obj::after { animation: none; }
         }
     </style>
 </head>
-<body>
-<div id="app">
+<body data-jogo="rosa-dos-ventos">
+<div id="geo-cabecalho"></div>
 
-    <section id="tela-selecao" class="ativo" aria-labelledby="titulo-selecao">
-        <h1 id="titulo-selecao" class="placa">Escolha seu Capitão!</h1>
-        <p class="explicacao">Guie o capitão até o X de cada mapa. A rosa dos ventos mostra onde fica o Norte.</p>
-        <div class="cartas">
-            <button type="button" class="card-personagem" data-sprite="sprite-cachorro">
-                <span class="sprite sprite-cachorro preview-personagem" aria-hidden="true"></span>
-                Capitão Maurujo
-            </button>
-            <button type="button" class="card-personagem" data-sprite="sprite-gata">
-                <span class="sprite sprite-gata preview-personagem" aria-hidden="true"></span>
-                Capitã Miarr
-            </button>
-        </div>
-        <a class="link-hub" href="../index.html" data-hub>Voltar ao Hub</a>
-    </section>
+<main id="geo-jogo" class="geo-jogo rv">
+    <div id="rosa-box" role="img" aria-label="Rosa dos ventos.">
+        <svg viewBox="-100 -100 200 200" aria-hidden="true">
+            <defs>
+                <g id="nv">
+                    <circle cx="-34" cy="10" r="26"></circle>
+                    <circle cx="0" cy="-12" r="36"></circle>
+                    <circle cx="36" cy="10" r="26"></circle>
+                    <rect x="-60" y="8" width="120" height="30" rx="15"></rect>
+                </g>
+            </defs>
+            <circle class="aro" r="94"></circle>
+            <g id="rosa">
+                <g class="ponta-menor" transform="rotate(45)">
+                    <polygon points="0,-50 7,0 -7,0"></polygon>
+                    <polygon points="0,50 7,0 -7,0"></polygon>
+                    <polygon points="50,0 0,7 0,-7"></polygon>
+                    <polygon points="-50,0 0,7 0,-7"></polygon>
+                </g>
+                <polygon class="ponta ponta-norte" points="0,-60 12,0 -12,0"></polygon>
+                <polygon class="ponta" points="0,60 12,0 -12,0"></polygon>
+                <polygon class="ponta" points="60,0 0,12 0,-12"></polygon>
+                <polygon class="ponta" points="-60,0 0,12 0,-12"></polygon>
+                <circle class="miolo" r="7"></circle>
+                <text class="letra letra-norte" x="0" y="-76">N</text>
+                <text class="letra" x="0" y="76">S</text>
+                <text class="letra" x="76" y="0">L</text>
+                <text class="letra" x="-76" y="0">O</text>
+                <text class="letra letra-col" x="52" y="-52">NE</text>
+                <text class="letra letra-col" x="52" y="52">SE</text>
+                <text class="letra letra-col" x="-52" y="52">SO</text>
+                <text class="letra letra-col" x="-52" y="-52">NO</text>
+            </g>
+            <g id="nuvem">
+                <use href="#nv" class="nuvem-fundo"></use>
+                <use href="#nv" class="nuvem-corpo"></use>
+                <text class="nuvem-txt" x="0" y="8">?</text>
+            </g>
+        </svg>
+    </div>
 
-    <section id="tela-jogo" aria-label="Jogo Rosa dos Ventos">
-        <div id="hud">
-            <div class="hud-info">
-                <p id="texto-nivel">Nível 1 de 11</p>
-                <div class="segmentos" id="segmentos" aria-hidden="true"></div>
-                <p id="texto-instrucao" aria-live="polite">Ache o X no mapa.</p>
-            </div>
-
-            <div id="bussola" role="img" aria-label="Rosa dos ventos. O N vermelho mostra onde fica o Norte no mapa.">
-                <svg viewBox="-100 -100 200 200" aria-hidden="true">
-                    <circle class="aro" r="94"></circle>
-                    <g id="rosa">
-                        <!-- pontas colaterais -->
-                        <g class="ponta-menor" transform="rotate(45)">
-                            <polygon points="0,-46 7,0 -7,0"></polygon>
-                            <polygon points="0,46 7,0 -7,0"></polygon>
-                            <polygon points="46,0 0,7 0,-7"></polygon>
-                            <polygon points="-46,0 0,7 0,-7"></polygon>
+    <div id="palco">
+        <div id="wrapper-mapa" role="img" aria-label="Mapa da ilha.">
+            <div id="container-mapa">
+                <div id="brilho" class="brilho"></div>
+                <div id="sol" class="sol" role="img" aria-label="Sol">
+                    <svg viewBox="0 0 100 100" aria-hidden="true">
+                        <g class="raios" stroke="#e08a00" stroke-width="7" stroke-linecap="round">
+                            <line x1="50" y1="4" x2="50" y2="18"></line><line x1="50" y1="82" x2="50" y2="96"></line>
+                            <line x1="4" y1="50" x2="18" y2="50"></line><line x1="82" y1="50" x2="96" y2="50"></line>
+                            <line x1="17" y1="17" x2="27" y2="27"></line><line x1="73" y1="73" x2="83" y2="83"></line>
+                            <line x1="83" y1="17" x2="73" y2="27"></line><line x1="27" y1="73" x2="17" y2="83"></line>
                         </g>
-                        <!-- pontas cardeais -->
-                        <polygon class="ponta ponta-norte" points="0,-62 12,0 -12,0"></polygon>
-                        <polygon class="ponta" points="0,62 12,0 -12,0"></polygon>
-                        <polygon class="ponta" points="62,0 0,12 0,-12"></polygon>
-                        <polygon class="ponta" points="-62,0 0,12 0,-12"></polygon>
-                        <circle class="miolo" r="7"></circle>
-                        <text class="letra letra-norte" x="0" y="-77">N</text>
-                        <text class="letra" x="0" y="77">S</text>
-                        <text class="letra" x="77" y="0">L</text>
-                        <text class="letra" x="-77" y="0">O</text>
-                    </g>
-                </svg>
-            </div>
-        </div>
-
-        <div id="palco">
-            <div id="wrapper-mapa">
-                <div id="container-mapa">
-                    <div id="tesouro-obj" class="celula sprite sprite-tesouro"></div>
-                    <div id="jogador-obj" class="celula sprite"></div>
+                        <circle cx="50" cy="50" r="22" fill="#ffd23f" stroke="#e08a00" stroke-width="5"></circle>
+                        <circle cx="43" cy="45" r="3" fill="#2b2118"></circle>
+                        <circle cx="57" cy="45" r="3" fill="#2b2118"></circle>
+                        <path d="M42 56 Q50 63 58 56" fill="none" stroke="#2b2118" stroke-width="3" stroke-linecap="round"></path>
+                    </svg>
                 </div>
+                <div id="tesouro-obj" class="celula oculto" aria-hidden="true"></div>
+                <div id="jogador-obj" class="celula geo-sprite" aria-hidden="true"></div>
             </div>
-        </div>
-
-        <nav id="controles" aria-label="Controles de direção">
-            <button type="button" id="btn-n" class="tecla" data-dir="n" aria-label="Ir ao norte">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 15H3z"></path></svg>
-                <span class="nome">Norte</span>
-            </button>
-            <button type="button" id="btn-w" class="tecla" data-dir="w" aria-label="Ir ao oeste">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 15H3z"></path></svg>
-                <span class="nome">Oeste</span>
-            </button>
-            <span class="centro-cruz" aria-hidden="true"></span>
-            <button type="button" id="btn-e" class="tecla" data-dir="e" aria-label="Ir ao leste">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 15H3z"></path></svg>
-                <span class="nome">Leste</span>
-            </button>
-            <button type="button" id="btn-s" class="tecla" data-dir="s" aria-label="Ir ao sul">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 15H3z"></path></svg>
-                <span class="nome">Sul</span>
-            </button>
-        </nav>
-    </section>
-
-    <div id="overlay-dialogo" class="overlay" hidden>
-        <div class="caixa" role="dialog" aria-modal="true" aria-label="Mensagem do Loro Ajudante">
-            <div class="avatar" aria-hidden="true">🦜</div>
-            <p id="texto-papagaio">Arr! Mensagem do Loro Ajudante!</p>
-            <button type="button" id="btn-continuar" class="btn-ui btn-principal">Entendido!</button>
+            <div id="lados" hidden></div>
         </div>
     </div>
 
-    <div id="overlay-fim" class="overlay" hidden>
-        <div class="caixa" role="dialog" aria-modal="true" aria-labelledby="titulo-fim">
-            <div class="avatar" aria-hidden="true">🏆</div>
-            <h2 id="titulo-fim">Parabéns, Capitão!</h2>
-            <p>Você encontrou todos os tesouros e dominou os segredos da Rosa dos Ventos!</p>
-            <div class="botoes">
-                <button type="button" id="btn-recomecar" class="btn-ui btn-principal">Jogar de novo</button>
-                <a class="btn-ui btn-hub" href="../index.html" data-hub>Voltar ao Hub</a>
-            </div>
-        </div>
-    </div>
-</div>
+    <nav id="controles" aria-label="Controles de direção. Teclado: setas ou W A S D para Norte, Sul, Leste e Oeste.">
+        <span class="centro-cruz" aria-hidden="true"></span>
+    </nav>
 
+    <p id="relato" class="geo-sr" aria-live="polite"></p>
+</main>
+
+<script src="../shared/config.js"></script>
+<script src="../shared/state.js"></script>
+<script src="../data/jogos.js"></script>
+<script src="../data/dicionario.js"></script>
+<script src="../data/conteudos/rosa-dos-ventos.js"></script>
+<script src="../shared/engine.js"></script>
 <script>
-    const TOTAL_NIVEIS = 11;
+(async function () {
+    'use strict';
+    const SLUG = 'rosa-dos-ventos';
+    const C = GEO.conteudo(SLUG);
+    const T = C.textos;
+    const DIR = C.direcoes;
     const LADO = 5;
 
-    let nivelAtual = 1;
-    let posJogador = { x: 2, y: 4 };
-    let posTesouro = { x: 0, y: 0 };
-    let mapaRotacao = 0;
-    let bloqueado = true;
-    let controlePiscar;
+    // Geometria do mapa (no referencial do mapa: Norte = para cima, Leste = para a direita)
+    const VET = { n: [0, -1], ne: [1, -1], e: [1, 0], se: [1, 1], s: [0, 1], so: [-1, 1], o: [-1, 0], no: [-1, -1] };
+    const ANG = { n: 0, ne: 45, e: 90, se: 135, s: 180, so: 225, o: 270, no: 315 };
+    const ORDEM = ['no', 'n', 'ne', 'o', 'e', 'so', 's', 'se'];
+    const TECLA_CARDEAL = { cima: 'n', baixo: 's', esquerda: 'o', direita: 'e' };
+    const TECLA_COLATERAL = { q: 'no', e: 'ne', z: 'so', c: 'se' };
+    const ROTULO_LADO = {
+        0: 'Lado de cima do mapa', 45: 'Canto de cima, à direita', 90: 'Lado direito do mapa',
+        135: 'Canto de baixo, à direita', 180: 'Lado de baixo do mapa', 225: 'Canto de baixo, à esquerda',
+        270: 'Lado esquerdo do mapa', 315: 'Canto de cima, à esquerda'
+    };
 
-    const curiosidadesRosaDosVentos = [
-        "Arr! Sabia que o Norte não é necessariamente uma 'subida'? Em um mapa, 'cima' é apenas uma convenção cartográfica! O Norte aponta para o polo magnético da Terra, não para o céu!",
-        "Marujo, a Rosa dos Ventos nasceu na Grécia Antiga! Ela foi criada originalmente para indicar a direção dos ventos no Mar Mediterrâneo, e não apenas para fins de navegação em terra!",
-        "Olho na bússola! Entre os pontos cardeais existem os pontos colaterais: Nordeste, Sudeste, Sudoeste e Noroeste. Eles dividem o horizonte com ainda mais precisão!",
-        "Uma dica de navegação velha como o mundo: o Sol sempre nasce no lado Leste (Oriente) e se põe no lado Oeste (Ocidente). Use isso caso perca sua bússola em uma ilha deserta!",
-        "Atenção, Capitão! As bússolas apontam para o Norte Magnético, e não para o Norte Geográfico verdadeiro. E o mais louco: o Norte Magnético muda de lugar lentamente ao longo dos anos!"
-    ];
+    const $ = (id) => document.getElementById(id);
+    const jogo = $('geo-jogo');
+    const wrapperMapa = $('wrapper-mapa');
+    const containerMapa = $('container-mapa');
+    const elJogador = $('jogador-obj');
+    const elTesouro = $('tesouro-obj');
+    const elSol = $('sol');
+    const elLados = $('lados');
+    const rosaBox = $('rosa-box');
+    const controles = $('controles');
+    const relato = $('relato');
 
-    const telaSelecao = document.getElementById('tela-selecao');
-    const telaJogo = document.getElementById('tela-jogo');
-    const wrapperMapa = document.getElementById('wrapper-mapa');
-    const overlayDialogo = document.getElementById('overlay-dialogo');
-    const overlayFim = document.getElementById('overlay-fim');
-    const textoPapagaio = document.getElementById('texto-papagaio');
-    const textoNivel = document.getElementById('texto-nivel');
-    const textoInstrucao = document.getElementById('texto-instrucao');
-    const btnContinuar = document.getElementById('btn-continuar');
-    const btnRecomecar = document.getElementById('btn-recomecar');
-    const elJogador = document.getElementById('jogador-obj');
-    const elTesouro = document.getElementById('tesouro-obj');
-    const containerSegmentos = document.getElementById('segmentos');
-
-    for (let i = 0; i < TOTAL_NIVEIS; i++) {
-        containerSegmentos.appendChild(document.createElement('i'));
+    const ctx = await GEO.engine.iniciarJogo({ slug: SLUG, totalNiveis: C.niveis.length });
+    // Em telas baixas o objetivo começa recolhido, para sobrar espaço ao mapa
+    if (window.matchMedia('(max-height: 520px)').matches) {
+        const det = document.querySelector('.geo-cab__obj');
+        if (det) det.open = false;
     }
-    const segmentos = Array.from(containerSegmentos.children);
 
-    function atualizarProgresso(concluidos) {
-        segmentos.forEach((seg, i) => {
-            seg.className = i < concluidos ? 'feito' : (i === concluidos ? 'atual' : '');
+    // ---------- Estado do nível ----------
+    let giroTotal = 0;
+    let pos = { x: 2, y: 4 };
+    let alvo = { x: 0, y: 0 };
+    let nivelDados = null;
+    let desafio = null;
+    let fase = 'inicio';          // 'inicio' | 'pergunta' | 'mover'
+    let bloqueado = true;
+    let colaterais = false;
+    let resolverNivel = null;
+
+    const sorteio = (lista) => lista[Math.floor(Math.random() * lista.length)];
+    const giroNorm = () => ((giroTotal % 360) + 360) % 360;
+
+    // ---------- Personagem (sprite do capitão escolhido) ----------
+    function pintarPersonagem(p) {
+        elJogador.className = 'celula geo-sprite ' + (p || ctx.personagem()).classe;
+    }
+    pintarPersonagem();
+    ctx.onTrocaPersonagem(pintarPersonagem);
+
+    // ---------- Controles ----------
+    function criarControles() {
+        ORDEM.forEach((d) => {
+            const col = d.length === 2;
+            const info = DIR[d];
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'tecla' + (col ? ' col' : '');
+            b.dataset.dir = d;
+            b.setAttribute('aria-label', 'Ir ' + info.ao);
+            b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(' + ANG[d] +
+                'deg)"><path d="M12 2l9 10h-6v10H9V12H3z"></path></svg><span class="nome">' + (col ? info.sigla : info.nome) + '</span>';
+            b.addEventListener('click', () => mover(d));
+            controles.appendChild(b);
+        });
+    }
+    criarControles();
+
+    function criarLados() {
+        [0, 45, 90, 135, 180, 225, 270, 315].forEach((ang) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'lado';
+            b.dataset.ang = ang;
+            b.hidden = true;
+            b.setAttribute('aria-label', ROTULO_LADO[ang]);
+            b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(' + ang +
+                'deg)"><path d="M12 2l9 15H3z"></path><rect x="9" y="14" width="6" height="8"></rect></svg>';
+            elLados.appendChild(b);
+        });
+    }
+    criarLados();
+
+    // ---------- Posições e visual ----------
+    function desenhar() {
+        elJogador.style.left = (pos.x * 20) + '%';
+        elJogador.style.top = (pos.y * 20) + '%';
+        elTesouro.style.left = (alvo.x * 20) + '%';
+        elTesouro.style.top = (alvo.y * 20) + '%';
+        const visivel = !elTesouro.classList.contains('oculto');
+        wrapperMapa.setAttribute('aria-label', T.mapaRotulo + ' Capitão na coluna ' + (pos.x + 1) + ', linha ' + (pos.y + 1) +
+            (visivel ? '. O X está na coluna ' + (alvo.x + 1) + ', linha ' + (alvo.y + 1) + '.' : '.'));
+    }
+
+    function aplicarGiro() {
+        jogo.style.setProperty('--giro', giroTotal + 'deg');
+    }
+
+    function sortearGiro(d) {
+        if (d.giro !== undefined) {
+            let delta = ((d.giro - giroNorm() + 540) % 360) - 180;
+            if (delta === -180) delta = 180;
+            giroTotal += delta;
+            return;
+        }
+        let delta;
+        do { delta = sorteio([90, -90, 180]); } while ((((giroTotal + delta) % 360) + 360) % 360 === 0);
+        giroTotal += delta;
+    }
+
+    function distancia(a, b) {
+        const dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
+        return colaterais ? Math.max(dx, dy) : dx + dy;
+    }
+
+    function sortearPosicoes(d) {
+        if (d.tesouroVisivel) {
+            pos = { x: 2, y: 4 };
+            const [mn, mx] = d.distancia || [2, 4];
+            const cand = [];
+            for (let x = 0; x < LADO; x++) for (let y = 0; y < LADO; y++) {
+                const dist = Math.abs(x - pos.x) + Math.abs(y - pos.y);
+                if (dist >= mn && dist <= mx) cand.push({ x, y });
+            }
+            alvo = sorteio(cand);
+            return null;
+        }
+        const vet = sorteio(d.vetores);
+        let dx = 0, dy = 0;
+        vet.forEach((p) => { dx += VET[p.dir][0] * p.passos; dy += VET[p.dir][1] * p.passos; });
+        const cand = [];
+        for (let x = 0; x < LADO; x++) for (let y = 0; y < LADO; y++) {
+            const tx = x + dx, ty = y + dy;
+            if (tx >= 0 && tx < LADO && ty >= 0 && ty < LADO) cand.push({ x, y });
+        }
+        pos = sorteio(cand);
+        alvo = { x: pos.x + dx, y: pos.y + dy };
+        return vet;
+    }
+
+    function textoPista(vet) {
+        const partes = vet.map((p) => p.passos + ' ' + (p.passos === 1 ? T.passo : T.passos) + ' ' + DIR[p.dir].ao);
+        const txt = partes.length > 1 ? partes.slice(0, -1).join(', ') + ' ' + T.e + ' ' + partes[partes.length - 1] : partes[0];
+        return T.pista.replace('{partes}', txt);
+    }
+
+    function configurarVisual(d) {
+        colaterais = !!d.colaterais;
+        jogo.classList.toggle('com-colaterais', colaterais);
+        jogo.classList.toggle('com-nuvem', !!d.nuvem);
+        jogo.classList.toggle('com-sol-nascente', d.sol === 'nascente');
+        jogo.classList.toggle('com-sol-poente', d.sol === 'poente');
+        rosaBox.setAttribute('aria-label', d.nuvem ? T.rosaRotuloNuvem : T.rosaRotulo);
+        elSol.setAttribute('aria-label', d.sol === 'poente' ? T.solPoente : T.solNascente);
+        elTesouro.classList.toggle('oculto', !d.tesouroVisivel);
+        elTesouro.setAttribute('aria-hidden', 'true');
+    }
+
+    function destacar(qual) {
+        const el = { rosa: rosaBox, tesouro: elTesouro, sol: elSol, controles: controles }[qual];
+        if (!el) return;
+        const alvoEl = (qual === 'rosa' && jogo.classList.contains('com-nuvem')) ? elSol : el;
+        alvoEl.classList.add('geo-destaque');
+        setTimeout(() => alvoEl.classList.remove('geo-destaque'), 5000);
+    }
+
+    // ---------- Pergunta "Para qual lado fica o ...?" ----------
+    function perguntar(dir, d) {
+        return new Promise((resolver) => {
+            fase = 'pergunta';
+            const col = dir.length === 2;
+            const certo = (ANG[dir] + giroNorm()) % 360;
+            const nome = DIR[dir].nome;
+            const modelo = d.perguntaTexto || (col ? T.perguntaColateral : T.pergunta);
+            ctx.setInstrucao(modelo.replace('{dir}', nome), { falar: false });
+            relato.textContent = modelo.replace('{dir}', nome);
+
+            const botoes = Array.from(elLados.children);
+            let respondido = false;
+            botoes.forEach((b) => {
+                const ang = Number(b.dataset.ang);
+                b.classList.remove('certo');
+                b.hidden = (ang % 90 === 0) === col;
+                b.onclick = () => {
+                    if (respondido || GEO.engine.dialogoAberto()) return;
+                    if (ang === certo) {
+                        respondido = true;
+                        b.classList.add('certo');
+                        desafio.acerto(T.acertouLado);
+                        setTimeout(() => {
+                            elLados.hidden = true;
+                            botoes.forEach((x) => { x.hidden = true; });
+                            resolver();
+                        }, 700);
+                    } else {
+                        desafio.erro(d.sol ? T.ladoErradoSol : T.ladoErrado);
+                    }
+                };
+            });
+            elLados.hidden = false;
+            const primeiro = botoes.find((b) => !b.hidden);
+            if (primeiro) primeiro.focus({ preventScroll: true });
         });
     }
 
-    function iniciarJogo(classeSprite) {
-        nivelAtual = 1;
-        mapaRotacao = 0;
-        elJogador.className = `celula sprite ${classeSprite}`;
-        telaSelecao.classList.remove('ativo');
-        telaJogo.classList.add('ativo');
-
-        carregarNivel();
-        iniciarAnimacaoIdle();
-    }
-
-    function iniciarAnimacaoIdle() {
-        if (controlePiscar) clearInterval(controlePiscar);
-
-        controlePiscar = setInterval(() => {
-            elJogador.style.backgroundPosition = 'bottom';
-            setTimeout(() => { elJogador.style.backgroundPosition = 'top'; }, 1000);
-        }, 4000);
-    }
-
-    function sortearTesouro() {
-        do {
-            posTesouro.x = Math.floor(Math.random() * LADO);
-            posTesouro.y = Math.floor(Math.random() * LADO);
-        } while (posTesouro.x === posJogador.x && posTesouro.y === posJogador.y);
-    }
-
-    function carregarNivel() {
-        textoNivel.textContent = `Nível ${nivelAtual} de ${TOTAL_NIVEIS}`;
-        atualizarProgresso(nivelAtual - 1);
-        posJogador = { x: 2, y: 4 };
-
-        if (nivelAtual > 1) {
-            mapaRotacao += 90;
-        } else {
-            mapaRotacao = 0;
+    // ---------- Movimento ----------
+    function mover(dir) {
+        if (bloqueado || fase !== 'mover' || GEO.engine.dialogoAberto()) return;
+        if (dir.length === 2 && !colaterais) return;
+        const [dx, dy] = VET[dir];
+        const nx = pos.x + dx, ny = pos.y + dy;
+        const botao = controles.querySelector('[data-dir="' + dir + '"]');
+        if (botao) {
+            botao.classList.add('pressionada');
+            setTimeout(() => botao.classList.remove('pressionada'), 150);
         }
-
-        atualizarRotacoesVisuais();
-        sortearTesouro();
-        atualizarPosicoesVisuais();
-
-        textoInstrucao.textContent = nivelAtual === 1
-            ? 'Siga as direções até o X. Neste mapa, o Norte está para cima.'
-            : 'O mapa girou! Veja na rosa dos ventos onde está o N.';
-
-        const totalViradas = nivelAtual - 1;
-        if (totalViradas > 0 && totalViradas % 2 === 0) {
-            const indiceCuriosidade = (totalViradas / 2) - 1;
-            if (indiceCuriosidade < curiosidadesRosaDosVentos.length) {
-                mostrarDialogo(curiosidadesRosaDosVentos[indiceCuriosidade]);
-                return;
-            }
-        } else if (nivelAtual > 1) {
-            mostrarDialogo("Os ventos mudaram e o mapa girou de novo! Fique atento à rosa dos ventos no topo!");
-            return;
-        }
-        bloqueado = false;
-    }
-
-    function atualizarRotacoesVisuais() {
-        telaJogo.style.setProperty('--giro', `${mapaRotacao}deg`);
-    }
-
-    function mover(direcao) {
-        if (bloqueado) return;
-
-        const passos = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
-        const [dx, dy] = passos[direcao];
-        const novoX = posJogador.x + dx;
-        const novoY = posJogador.y + dy;
-
-        if (novoX < 0 || novoX >= LADO || novoY < 0 || novoY >= LADO) {
+        if (nx < 0 || nx >= LADO || ny < 0 || ny >= LADO) {
             wrapperMapa.classList.remove('tremer');
             void wrapperMapa.offsetWidth;
             wrapperMapa.classList.add('tremer');
+            relato.textContent = T.beirada;
+            GEO.engine.toast(T.beirada, 'info');
             return;
         }
-
-        posJogador = { x: novoX, y: novoY };
-        atualizarPosicoesVisuais();
-        verificarVitoria();
+        const antes = distancia(pos, alvo);
+        pos = { x: nx, y: ny };
+        desenhar();
+        relato.textContent = 'Capitão foi ' + DIR[dir].ao + '.';
+        if (pos.x === alvo.x && pos.y === alvo.y) { vencer(); return; }
+        if (distancia(pos, alvo) > antes) desafio.erro(T.afastou);
     }
 
-    function atualizarPosicoesVisuais() {
-        elJogador.style.left = (posJogador.x * 20) + '%';
-        elJogador.style.top = (posJogador.y * 20) + '%';
-
-        elTesouro.style.left = (posTesouro.x * 20) + '%';
-        elTesouro.style.top = (posTesouro.y * 20) + '%';
-    }
-
-    function verificarVitoria() {
-        if (posJogador.x !== posTesouro.x || posJogador.y !== posTesouro.y) return;
-
+    function vencer() {
         bloqueado = true;
-        atualizarProgresso(nivelAtual);
-        textoInstrucao.textContent = 'Tesouro encontrado!';
+        elTesouro.classList.remove('oculto');
+        desenhar();
+        relato.textContent = T.achou;
+        ctx.setInstrucao(T.achou, { falar: false });
+        desafio.acerto(T.achou);
+        setTimeout(() => { if (resolverNivel) resolverNivel(); }, 900);
+    }
 
-        setTimeout(() => {
-            if (nivelAtual < TOTAL_NIVEIS) {
-                nivelAtual++;
-                carregarNivel();
-            } else {
-                overlayFim.hidden = false;
-                btnRecomecar.focus();
+    GEO.engine.teclasDirecao((direcao, ev) => {
+        if (ev.repeat) return;
+        mover(TECLA_CARDEAL[direcao]);
+    });
+    document.addEventListener('keydown', (ev) => {
+        const d = TECLA_COLATERAL[(ev.key || '').toLowerCase()];
+        if (!d || ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+        if (GEO.engine.dialogoAberto()) return;
+        mover(d);
+    });
+
+    // ---------- Um nível ----------
+    async function jogarNivel(n, comIntro) {
+        const d = C.niveis[n - 1];
+        nivelDados = d;
+        ctx.setNivel(n);
+        bloqueado = true;
+        fase = 'inicio';
+        elLados.hidden = true;
+
+        ctx.setDica(() => {
+            destacar(d.destacar);
+            return (fase === 'pergunta' && d.dicaPergunta) ? d.dicaPergunta : d.dica;
+        });
+        desafio = GEO.engine.criarDesafio();
+
+        configurarVisual(d);
+        sortearGiro(d);
+        aplicarGiro();
+        const vet = sortearPosicoes(d);
+        desenhar();
+        ctx.setInstrucao(d.tesouroVisivel ? d.instrucao : '', { falar: false });
+
+        if (comIntro && d.intro) {
+            await GEO.engine.dialogo({
+                titulo: d.intro.titulo, texto: d.intro.texto, icone: d.intro.icone,
+                botoes: [{ rotulo: 'Vamos lá!', valor: true, principal: true }]
+            });
+        }
+
+        if (d.perguntas) {
+            for (const p of d.perguntas) {
+                const dir = p === 'pista' ? vet[0].dir : p;
+                await perguntar(dir, d);
             }
-        }, 800);
-    }
+        }
 
-    function mostrarDialogo(texto) {
-        bloqueado = true;
-        textoPapagaio.textContent = texto;
-        overlayDialogo.hidden = false;
-        btnContinuar.focus();
-    }
-
-    function fecharDialogo() {
-        overlayDialogo.hidden = true;
+        fase = 'mover';
         bloqueado = false;
+        const pista = vet ? textoPista(vet) : d.instrucao;
+        ctx.setInstrucao(pista, { falar: false });
+        relato.textContent = pista;
+
+        await new Promise((fim) => { resolverNivel = fim; });
+        resolverNivel = null;
+        fase = 'fim';
+
+        return GEO.engine.nivelConcluido({
+            slug: SLUG, nivel: n,
+            estrelas: GEO.engine.calcularEstrelas(desafio.erros),
+            curiosidade: d.curiosidade,
+            termos: d.termosDesbloqueados
+        });
     }
 
-    function recomecarJogo() {
-        nivelAtual = 1;
-        mapaRotacao = 0;
-        bloqueado = true;
-        overlayFim.hidden = true;
-        telaJogo.classList.remove('ativo');
-        telaSelecao.classList.add('ativo');
-        atualizarRotacoesVisuais();
+    // ---------- Fluxo do jogo ----------
+    const total = C.niveis.length;
+    const jaJogou = Object.keys(GEO.state.getJogo(SLUG).niveis || {}).length > 0;
+    if (ctx.nivelInicial === 1 && !jaJogou) {
+        await GEO.engine.dialogo({
+            titulo: 'Bem-vindo, ' + ctx.personagem().tratamento + '!',
+            texto: C.instrucaoGeral, icone: '🧭',
+            botoes: [{ rotulo: 'Vamos lá!', valor: true, principal: true }]
+        });
     }
 
-    document.querySelectorAll('.card-personagem').forEach((card) => {
-        card.addEventListener('click', () => iniciarJogo(card.dataset.sprite));
-    });
-
-    document.getElementById('controles').addEventListener('click', (e) => {
-        const botao = e.target.closest('[data-dir]');
-        if (botao) mover(botao.dataset.dir);
-    });
-
-    btnContinuar.addEventListener('click', fecharDialogo);
-    btnRecomecar.addEventListener('click', recomecarJogo);
-
-    // Teclado: setas ou W A S D (W = Norte, S = Sul, D = Leste, A = Oeste)
-    const teclas = {
-        ArrowUp: 'n', ArrowDown: 's', ArrowRight: 'e', ArrowLeft: 'w',
-        w: 'n', s: 's', d: 'e', a: 'w', W: 'n', S: 's', D: 'e', A: 'w'
-    };
-
-    document.addEventListener('keydown', (e) => {
-        if (!telaJogo.classList.contains('ativo')) return;
-        const direcao = teclas[e.key];
-        if (!direcao) return;
-        e.preventDefault();
-
-        const botao = document.querySelector(`[data-dir="${direcao}"]`);
-        botao.classList.add('pressionada');
-        setTimeout(() => botao.classList.remove('pressionada'), 150);
-        mover(direcao);
-    });
+    let n = ctx.nivelInicial;
+    let repetindo = false;
+    while (n <= total) {
+        const resp = await jogarNivel(n, !repetindo);
+        repetindo = resp === 'repetir';
+        if (!repetindo) n += 1;
+    }
+    await GEO.engine.quizFinal({ slug: SLUG });
+})();
 </script>
 </body>
 </html>
