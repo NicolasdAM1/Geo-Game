@@ -273,10 +273,6 @@
   <script>
   (async function () {
     'use strict';
-    // Contorno local: elementos SVG não têm .click() (o engine usa el.click() ao apertar Enter/Espaço na grade).
-    if (!SVGElement.prototype.click) {
-      SVGElement.prototype.click = function () { this.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window })); };
-    }
     const SLUG = 'mapas-e-legendas';
     const C = GEO.conteudo(SLUG);
     const E = GEO.engine;

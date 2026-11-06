@@ -26,42 +26,6 @@
         }
         .geo-cabecalho { flex: none; width: 100%; padding-bottom: 0; }
 
-        /* ---------- Cabeçalho compacto (cabe junto do mapa em 360x740) ---------- */
-        .geo-cab { padding: 8px 10px; gap: 6px 10px; }
-        .geo-cab__titulo { font-size: 1.125rem; }
-        .geo-cab__info {
-            grid-template-columns: minmax(0, 1fr) auto;
-            grid-template-areas:
-                "nivel acoes"
-                "segs  acoes"
-                "instr instr";
-            gap: 4px 10px;
-            align-items: center;
-        }
-        .geo-cab__nivel { grid-area: nivel; font-size: 1.0625rem; white-space: nowrap; }
-        .geo-segmentos { grid-area: segs; }
-        .geo-cab__instrucao { grid-area: instr; min-height: 2.7em; }
-        .geo-cab__acoes { grid-area: acoes; flex-wrap: nowrap; gap: 6px; }
-        .geo-cab__acoes .geo-btn { padding: 6px 8px; font-size: 1rem; gap: 4px; }
-        .geo-cab__obj summary { min-height: var(--alvo-min); }
-
-        @media (min-width: 720px) {
-            .geo-cab {
-                grid-template-columns: auto minmax(0, 1fr) minmax(0, 320px);
-                grid-template-areas:
-                    "voltar titulo avatar"
-                    "info   info   obj";
-                align-items: start;
-            }
-            .geo-cab__avatar { justify-self: end; }
-            .geo-cab__info { grid-template-columns: minmax(0, 1fr) auto; }
-        }
-        @media (max-width: 479px) {
-            .geo-cab { grid-template-areas: "voltar voltar avatar" "info info info" "obj obj obj"; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
-            .geo-cab__titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-            .geo-cab__voltar { justify-self: start; }
-        }
-
         /* ---------- Área do jogo ---------- */
         #geo-jogo.rv {
             --giro: 0deg;
@@ -333,11 +297,14 @@
         @media (max-height: 520px) and (orientation: landscape) and (min-width: 560px) {
             body { display: grid; grid-template-columns: clamp(228px, 33vw, 280px) minmax(0, 1fr); height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
             .geo-cabecalho { grid-column: 1; height: 100vh; height: 100dvh; overflow-y: auto; padding: 6px 0 6px 8px; }
-            .geo-cab { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "voltar avatar" "info info" "obj obj"; padding: 6px 8px; gap: 4px 8px; }
+            .geo-cab { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "voltar avatar" "prog prog" "instr instr" "acoes acoes" "obj obj"; padding: 6px 8px; gap: 4px 8px; }
             .geo-cab__titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-            .geo-cab__info { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nivel" "segs" "instr" "acoes"; gap: 3px; }
-            .geo-cab__instrucao { min-height: 0; line-height: 1.25; }
-            .geo-cab__acoes { flex-wrap: wrap; }
+            .geo-cab__ext { display: inline; }
+            .geo-cab__obj { justify-self: stretch; }
+            .geo-cab__obj summary { justify-content: flex-start; border: 0; background: none; padding: 0 4px; }
+            .geo-cab__obj-txt { position: static; width: auto; height: auto; clip: auto; }
+            .geo-cab__obj[open] > p { position: static; margin: 0 0 4px; padding: 0; border: 0; box-shadow: none; background: none; font-size: 1rem; }
+            .geo-cab__instrucao { line-height: 1.25; }
             #geo-jogo.rv {
                 grid-column: 2;
                 height: 100vh; height: 100dvh;
@@ -478,12 +445,6 @@
     const relato = $('relato');
 
     const ctx = await GEO.engine.iniciarJogo({ slug: SLUG, totalNiveis: C.niveis.length });
-    // Em telas baixas o objetivo começa recolhido, para sobrar espaço ao mapa
-    if (window.matchMedia('(max-height: 520px)').matches) {
-        const det = document.querySelector('.geo-cab__obj');
-        if (det) det.open = false;
-    }
-
     // ---------- Estado do nível ----------
     let giroTotal = 0;
     let pos = { x: 2, y: 4 };

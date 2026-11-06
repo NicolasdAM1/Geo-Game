@@ -239,13 +239,6 @@
     var NS = 'http://www.w3.org/2000/svg';
     var W = 1000, H = 500;
 
-    // SVGElement não tem click() no Chrome; o engine usa el.click() com Enter/Espaço.
-    if (!SVGElement.prototype.click) {
-      SVGElement.prototype.click = function () {
-        this.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
-      };
-    }
-
     var ctx = await GEO.engine.iniciarJogo({ slug: SLUG, totalNiveis: C.niveis.length });
 
     /* ------------------------------------------------------------------

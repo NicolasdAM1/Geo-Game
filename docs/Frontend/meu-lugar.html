@@ -209,22 +209,8 @@
       .ml-pergunta { display: none; }
     }
 
-    /* Celular deitado: cabeçalho compacto (o do engine é alto) para o mapa aparecer logo */
+    /* Celular deitado: o cabeçalho compacto vem do engine; só reserva espaço ao rolar até o painel */
     @media (max-height: 560px) and (min-width: 560px) {
-      .geo-cabecalho { padding-top: 6px; }
-      .geo-cab {
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        grid-template-areas: "voltar titulo avatar" "info info obj";
-        gap: 6px 12px; padding: 6px 10px; align-items: center;
-      }
-      .geo-cab__titulo { text-align: left; font-size: 1.25rem; }
-      .geo-cab__info { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
-      .geo-cab__info .geo-segmentos { flex: 1 1 100px; min-width: 100px; }
-      .geo-cab__instrucao {
-        position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
-        clip: rect(0 0 0 0); white-space: nowrap;
-      }
-      .geo-cab__obj { align-self: center; justify-self: end; max-width: 300px; }
       .ml-painel { scroll-margin-bottom: 8px; }
     }
 

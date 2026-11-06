@@ -76,6 +76,14 @@
     } catch (err) { /* ambiente sem CustomEvent */ }
   }
 
+  function totalDoCatalogo(slug) {
+    try {
+      var lista = (window.GEO_CATALOGO && window.GEO_CATALOGO.jogos) || [];
+      for (var i = 0; i < lista.length; i++) if (lista[i].slug === slug) return parseInt(lista[i].totalNiveis, 10) || 0;
+    } catch (e) { /* sem catálogo */ }
+    return 0;
+  }
+
   function jogo(slug) {
     if (!estado.jogos[slug]) estado.jogos[slug] = jogoPadrao();
     return estado.jogos[slug];
@@ -104,12 +112,14 @@
 
     getJogo: function (slug) { return clonar(jogo(slug)); },
 
-    salvarNivel: function (slug, nivel, estrelas) {
+    salvarNivel: function (slug, nivel, estrelas, total) {
       var j = jogo(slug);
       var n = Math.max(1, parseInt(nivel, 10) || 1);
       var est = Math.min(3, Math.max(1, parseInt(estrelas, 10) || 1));
       j.niveis[n] = Math.max(j.niveis[n] || 0, est);
-      j.nivelAtual = Math.max(j.nivelAtual, n + 1);
+      var max = parseInt(total, 10) || totalDoCatalogo(slug);
+      var prox = Math.max(j.nivelAtual, n + 1);
+      j.nivelAtual = max ? Math.min(prox, Math.max(max, 1)) : prox;
       salvar('nivel');
     },
     setNivelAtual: function (slug, n) {

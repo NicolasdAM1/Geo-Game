@@ -105,6 +105,12 @@
   function pararFala() { try { if (fala) fala.cancel(); } catch (e) {} }
   function temFala() { return !!fala; }
 
+  // Elementos SVG não têm .click(): dispara o evento manualmente.
+  function clicar(el) {
+    if (typeof el.click === 'function') el.click();
+    else el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  }
+
   /* ------------------------------------------------------------------
    * Toast (aria-live)
    * ---------------------------------------------------------------- */
@@ -123,9 +129,9 @@
     // Pequeno atraso para leitores de tela anunciarem o conteúdo inserido.
     setTimeout(function () {
       regiao.appendChild(el);
-      while (regiao.children.length > 3) regiao.removeChild(regiao.firstChild);
+      while (regiao.children.length > 2) regiao.removeChild(regiao.firstChild);
     }, 30);
-    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 3800);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2600);
     return el;
   }
 
@@ -330,6 +336,8 @@
           if (!dialogoAberto()) mostrarDica(textoDaDica());
         }
       },
+      // Troca a dica SEM zerar erros nem a contagem seguida.
+      setDica: function (novaDica) { dica = novaDica; },
       reset: function (novaDica) {
         erros = 0; seguidos = 0;
         if (novaDica !== undefined) dica = novaDica;
@@ -356,7 +364,7 @@
   function nivelConcluido(opts) {
     opts = opts || {};
     var estrelas = Math.min(3, Math.max(1, opts.estrelas || 1));
-    GEO.state.salvarNivel(opts.slug, opts.nivel, estrelas);
+    GEO.state.salvarNivel(opts.slug, opts.nivel, estrelas, (jogoAtual && jogoAtual.slug === opts.slug) ? jogoAtual.totalNiveis : undefined);
 
     var novos = [];
     (opts.termos || []).forEach(function (id) {
@@ -568,7 +576,7 @@
       } else if (ev.key === 'Home') { ev.preventDefault(); mover(lista, 0); }
       else if (ev.key === 'End') { ev.preventDefault(); mover(lista, lista.length - 1); }
       else if ((ev.key === 'Enter' || ev.key === ' ') && !/^(BUTTON|A|INPUT|SUMMARY)$/.test(el.tagName)) {
-        ev.preventDefault(); el.click();
+        ev.preventDefault(); clicar(el);
       }
     });
 
@@ -640,7 +648,7 @@
       if (ev.key === 'Escape') { cancelar(); return; }
       if (ev.key === 'Enter' || ev.key === ' ') {
         var el = itemDe(ev.target) || alvoDe(ev.target);
-        if (el && !/^(BUTTON|A|INPUT|SUMMARY)$/.test(el.tagName)) { ev.preventDefault(); el.click(); }
+        if (el && !/^(BUTTON|A|INPUT|SUMMARY)$/.test(el.tagName)) { ev.preventDefault(); clicar(el); }
       }
     }
 
@@ -814,22 +822,22 @@
       var elSegs = h('div', { class: 'geo-segmentos', 'aria-hidden': 'true' });
       for (var i = 0; i < total; i++) elSegs.appendChild(h('i'));
       var elInstrucao = h('p', { class: 'geo-cab__instrucao', 'aria-live': 'polite', id: 'geo-instrucao' });
-      var btnOuvir = temFala() ? h('button', { type: 'button', class: 'geo-btn geo-btn--secundario', onclick: function () { falar(instrucaoAtual || objetivo); } }, '🔊 Ouvir') : null;
-      var btnDica = h('button', { type: 'button', class: 'geo-btn geo-btn--hub', onclick: function () {
+      var btnOuvir = temFala() ? h('button', { type: 'button', class: 'geo-btn geo-btn--secundario geo-cab__ouvir', 'aria-label': 'Ouvir a instrução', onclick: function () { falar(instrucaoAtual || objetivo); } }, '🔊 Ouvir') : null;
+      var btnDica = h('button', { type: 'button', class: 'geo-btn geo-btn--hub geo-cab__dica', onclick: function () {
         var d = typeof dicaAtual === 'function' ? dicaAtual() : dicaAtual;
         mostrarDica(d);
       } }, CFG.papagaio.emoji + ' Dica');
       var elAvatar = h('span', { class: 'geo-sprite', style: '--tam:44px', 'aria-hidden': 'true' });
       var btnAvatar = h('button', { type: 'button', class: 'geo-btn geo-btn--icone geo-btn--secundario geo-cab__avatar', onclick: trocar }, elAvatar);
-      var wide = window.matchMedia && window.matchMedia('(min-width: 720px)').matches;
+      var wide = window.matchMedia && window.matchMedia('(min-width: 720px) and (min-height: 521px)').matches;
       var elObj = objetivo ? h('details', Object.assign({ class: 'geo-cab__obj' }, wide ? { open: '' } : {}),
-        h('summary', { text: '🎯 Objetivo da aventura' }), h('p', { text: objetivo })) : null;
+        h('summary', {}, h('span', { 'aria-hidden': 'true', text: '🎯' }), h('span', { class: 'geo-cab__obj-txt', text: ' Objetivo da aventura' })), h('p', { text: objetivo })) : null;
 
       host.appendChild(h('div', { class: 'geo-cab' },
-        h('a', { class: 'geo-btn geo-btn--hub geo-cab__voltar', href: url('index.html') }, '⬅ Voltar ao Hub'),
+        h('a', { class: 'geo-btn geo-btn--hub geo-cab__voltar', href: url('index.html'), 'aria-label': 'Voltar ao Hub' }, h('span', { 'aria-hidden': 'true', text: '⬅ ' }), h('span', null, h('span', { class: 'geo-cab__ext' }, 'Voltar ao '), 'Hub')),
         h('h1', { class: 'geo-cab__titulo', text: (icone ? icone + ' ' : '') + titulo }),
         btnAvatar,
-        h('div', { class: 'geo-cab__info' }, elNivel, elSegs, elInstrucao, h('div', { class: 'geo-cab__acoes' }, btnOuvir, btnDica)),
+        h('div', { class: 'geo-cab__info' }, h('div', { class: 'geo-cab__progresso' }, elNivel, elSegs), elInstrucao, h('div', { class: 'geo-cab__acoes' }, btnOuvir, btnDica)),
         elObj
       ));
 

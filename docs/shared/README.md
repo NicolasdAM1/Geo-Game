@@ -115,7 +115,7 @@ GEO.registrarConteudo('meu-lugar', {
 ## GEO.state (progresso em `localStorage`, chave `geo:v1`)
 Tolerante a `localStorage` indisponível (cai para memória). Emite `window` evento `geo:estado` a cada mudança.
 
-`get()`, `getPersonagem()`, `setPersonagem(id)`, `getJogo(slug)`, `salvarNivel(slug, nivel, estrelas)` (guarda o máximo de estrelas e avança `nivelAtual`), `setNivelAtual(slug, n)`, `estrelasDoJogo(slug)`, `estrelasDoNivel(slug, n)`, `concluirJogo(slug)`, `concederSelo(slug)`, `temSelo(slug)`, `desbloquearTermo(id)` (true se novo), `getTermos()`, `registrarUltimo(slug, nivel)`, `getUltimo()`, `resetar()`, `exportar()`. Extra: `armazenamentoDisponivel()`.
+`get()`, `getPersonagem()`, `setPersonagem(id)`, `getJogo(slug)`, `salvarNivel(slug, nivel, estrelas[, total])` (guarda o máximo de estrelas e avança `nivelAtual`, sem passar de `totalNiveis`, lido do catálogo ou do 4º parâmetro), `setNivelAtual(slug, n)`, `estrelasDoJogo(slug)`, `estrelasDoNivel(slug, n)`, `concluirJogo(slug)`, `concederSelo(slug)`, `temSelo(slug)`, `desbloquearTermo(id)` (true se novo), `getTermos()`, `registrarUltimo(slug, nivel)`, `getUltimo()`, `resetar()`, `exportar()`. Extra: `armazenamentoDisponivel()`.
 
 ## GEO.engine
 | Função | Descrição |
@@ -123,7 +123,7 @@ Tolerante a `localStorage` indisponível (cai para memória). Emite `window` eve
 | `raiz`, `url(caminho)` | URL base de `docs/` e resolução de caminhos |
 | `iniciarJogo({slug,totalNiveis})` → `Promise<ctx>` | Escolha de personagem, cabeçalho (voltar, nível, objetivo, avatar-botão, 🔊 Ouvir, 🦜 Dica), último jogo, service worker |
 | `ctx.setNivel(n)`, `ctx.setInstrucao(txt,{falar})`, `ctx.setDica(txtOuFn)`, `ctx.onTrocaPersonagem(cb)`, `ctx.personagem()` (com `spriteUrl`), `ctx.nivelInicial` | Extras: `ctx.nivel()`, `ctx.slug`, `ctx.totalNiveis` |
-| `criarDesafio({dica})` → `{acerto(msg?), erro(msg?), erros, errosSeguidos, reset(novaDica?)}` | 2 erros seguidos abrem a Dica automaticamente. Sem `dica`, usa a de `ctx.setDica` |
+| `criarDesafio({dica})` → `{acerto(msg?), erro(msg?), erros, errosSeguidos, reset(novaDica?), setDica(novaDica)}` | 2 erros seguidos abrem a Dica automaticamente. Sem `dica`, usa a de `ctx.setDica`. `setDica` troca a dica SEM zerar os erros (use dentro do mesmo nível); `reset` zera erros e, opcionalmente, troca a dica |
 | `mostrarDica(txt,{destacar:el})` | Diálogo do Loro; destaca o elemento (`.geo-destaque`) |
 | `calcularEstrelas(erros)` | 1 a 3 |
 | `dialogo({titulo,texto,icone,html,botoes:[{rotulo,valor,principal}]})` → `Promise<valor>` | Modal acessível; Esc resolve `null` |

@@ -79,7 +79,8 @@
     .bi-carta__ico { font-size: 2.1rem; line-height: 1; flex: none; }
     .bi-carta__txt { display: flex; flex-direction: column; min-width: 0; }
     .bi-carta__txt small { font-size: 1rem; font-weight: 400; color: var(--tinta-suave); }
-    .bi-carta__txt b { font-weight: 600; overflow-wrap: anywhere; }
+    .bi-carta__txt b { font-weight: 600; overflow-wrap: break-word; hyphens: auto; }
+    @media (max-width: 400px) { .bi-carta { font-size: 1rem; } .bi-carta__txt small { font-size: 1rem; } .bi-carta__ico { font-size: 1.8rem; } }
     .bi-carta.geo-fantasma { width: auto; }
 
     /* Pistas e ficha (níveis de mapa) */

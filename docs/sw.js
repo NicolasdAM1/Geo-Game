@@ -1,38 +1,39 @@
 /* GEO – Service Worker. Cache versionado para uso offline.
  * Caminhos relativos ao escopo do SW (o site roda em /Geo-Game/ no GitHub Pages). */
-const VERSAO = 'geo-v1';
+const VERSAO = 'geo-v2';
 const CACHE_APP = VERSAO;
 const CACHE_FONTES = VERSAO + '-fontes';
 
 const ARQUIVOS = [
   './',
-  './index.html',
-  './manifest.json',
-  './icons/icon.svg',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable-512.png',
-  './shared/config.js',
-  './shared/state.js',
-  './shared/engine.js',
-  './shared/styles.css',
-  './data/jogos.json',
-  './data/jogos.js',
-  './data/dicionario.js',
-  './data/conteudos/rosa-dos-ventos.js',
-  './data/conteudos/meu-lugar.js',
-  './data/conteudos/mapas-e-legendas.js',
-  './data/conteudos/continentes-e-oceanos.js',
-  './data/conteudos/biomas-do-brasil.js',
-  './Frontend/rosa-dos-ventos.html',
-  './Frontend/meu-lugar.html',
-  './Frontend/mapas-e-legendas.html',
-  './Frontend/continentes-e-oceanos.html',
-  './Frontend/biomas-do-brasil.html',
   './Assets/Background.png',
   './Assets/CachorroPirata.png',
   './Assets/GataPirata.png',
-  './Assets/X-MarksTheSpot.png'
+  './Assets/X-MarksTheSpot.png',
+  './Frontend/biomas-do-brasil.html',
+  './Frontend/continentes-e-oceanos.html',
+  './Frontend/mapas-e-legendas.html',
+  './Frontend/meu-lugar.html',
+  './Frontend/rosa-dos-ventos.html',
+  './data/conteudos/biomas-do-brasil.js',
+  './data/conteudos/continentes-e-oceanos.js',
+  './data/conteudos/mapas-e-legendas.js',
+  './data/conteudos/meu-lugar.js',
+  './data/conteudos/rosa-dos-ventos.js',
+  './data/dicionario.js',
+  './data/jogos.js',
+  './data/jogos.json',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/icon.svg',
+  './index.html',
+  './manifest.json',
+  './shared/README.md',
+  './shared/config.js',
+  './shared/engine.js',
+  './shared/state.js',
+  './shared/styles.css'
 ];
 
 // Pré-cache: cada arquivo é adicionado separadamente; se algum ainda não existir, a instalação continua.
