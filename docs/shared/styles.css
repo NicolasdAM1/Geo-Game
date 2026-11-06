@@ -383,3 +383,8 @@ img { max-width: 100%; }
   .geo-imprimir-bloco { break-inside: avoid; page-break-inside: avoid; border: 1px solid #000; padding: 8pt; margin: 0 0 10pt; }
   details > * { display: block; }
 }
+
+/* ---------- Escolha de personagem ---------- */
+.geo-escolha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.geo-escolha__item { flex-direction: column; padding: 14px 8px; }
+.geo-escolha__item[aria-pressed="true"] { border-color: var(--ouro); background: #ffe9a8; }
