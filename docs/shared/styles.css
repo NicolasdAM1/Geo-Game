@@ -208,7 +208,7 @@ img { max-width: 100%; }
 /* ---------- Toast ---------- */
 .geo-toasts {
   position: fixed;
-  left: 0; right: 0; bottom: 16px;
+  left: 0; right: 0; top: 12px;
   z-index: 200;
   display: flex;
   flex-direction: column;
@@ -233,7 +233,7 @@ img { max-width: 100%; }
 .geo-toast--sucesso { background: #e3f5e1; border-color: var(--verde); }
 .geo-toast--erro { background: #fff0d6; border-color: var(--laranja); }
 @keyframes geo-subir {
-  from { transform: translateY(14px); opacity: 0; }
+  from { transform: translateY(-14px); opacity: 0; }
   to   { transform: translateY(0); opacity: 1; }
 }
 
