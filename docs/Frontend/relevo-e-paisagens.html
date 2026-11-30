@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GEO – Relevo e Paisagens</title>
+  <meta name="theme-color" content="#5c4033">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../shared/styles.css">
+  <style>
+    /* ---------- Relevo e Paisagens: estilos próprios ---------- */
+    main.geo-jogo { padding: 6px 4px 14px; }
+    .rp-palco { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); padding: 6px; align-items: start; }
+    .rp-cena, .rp-bandeja { min-width: 0; }
+    .rp-bandeja { display: grid; gap: 8px; align-content: start; }
+    .rp-cena:empty, .rp-bandeja:empty { display: none; }
+    .rp-palco.solo .rp-quadro { max-width: min(680px, max(400px, calc((100vh - 130px) * 2))); margin: 0 auto; }
+    .rp-etq, .rp-bau, .rp-acoes .geo-btn, .rp-controles .geo-btn { hyphens: manual; }
+
+    /* Quadro do perfil: régua opcional + terreno */
+    .rp-quadro { display: block; }
+    .rp-linha { display: flex; gap: 6px; align-items: stretch; }
+    .rp-linha .rp-perfil { flex: 1 1 auto; min-width: 0; }
+    .com-regua .rp-rotulos { margin-left: 34px; }
+    .rp-perfil {
+      position: relative; border: 3px solid var(--madeira); border-radius: 10px; overflow: hidden;
+      line-height: 0; background: #cfeefb; box-shadow: var(--sombra);
+    }
+    .rp-perfil svg { display: block; width: 100%; height: auto; }
+
+    /* Zonas tocáveis (botões transparentes sobre o terreno) */
+    .rp-zonas { position: absolute; inset: 0; }
+    .rp-zona {
+      position: absolute; top: 0; bottom: 0; appearance: none; margin: 0; padding: 0;
+      background: transparent; border: 0; border-right: 2px dotted rgba(43, 33, 24, .28);
+      cursor: pointer; transition: background-color .2s;
+    }
+    .rp-zona:last-child { border-right: 0; }
+    .rp-zona:hover { background-color: rgba(255, 255, 255, .22); }
+    .rp-zona:focus-visible { outline: 4px solid var(--tinta); outline-offset: -4px; box-shadow: inset 0 0 0 8px rgba(255, 255, 255, .9); }
+    .rp-zona.rp-alvo { outline: 3px dashed rgba(43, 33, 24, .6); outline-offset: -5px; background-color: rgba(255, 255, 255, .14); border-right-color: transparent; }
+    .rp-zona.rp-alvo:focus-visible { outline: 4px solid var(--tinta); outline-offset: -4px; }
+    .rp-zona.geo-alvo--ativo { outline: 4px dashed var(--verde) !important; outline-offset: -5px; background-color: rgba(46, 125, 50, .28); }
+    .rp-zona.rp-feito { outline: 3px solid var(--verde); outline-offset: -5px; background-color: rgba(255, 255, 255, .2); }
+    .rp-zona.rp-ok { background-color: rgba(46, 125, 50, .42); }
+    .rp-zona.rp-no { background-color: rgba(179, 38, 30, .38); }
+    .rp-nivelmar {
+      position: absolute; right: 4px; top: calc(76.7% - 28px); z-index: 2; pointer-events: none;
+      padding: 1px 7px; font-size: 1rem; line-height: 1.25; font-weight: 600; color: #0d47a1;
+      background: rgba(255, 255, 255, .88); border: 2px solid #0d47a1; border-radius: 8px; white-space: nowrap;
+    }
+    .rp-capitao { position: absolute; z-index: 3; pointer-events: none; transform: translate(-50%, -92%); transition: left .7s ease-in-out, top .7s ease-in-out; filter: drop-shadow(0 2px 1px rgba(43, 33, 24, .6)); }
+    .rp-capitao.salto { animation: rp-salto .5s; }
+    @keyframes rp-salto { 0%, 100% { margin-top: 0; } 40% { margin-top: -10px; } }
+
+    /* Rótulos (nomes das zonas descobertas), em duas fileiras alternadas */
+    .rp-rotulos { position: relative; height: 0; transition: height .2s; }
+    .rp-rotulos.tem { height: 74px; }
+    .rp-rotulo {
+      position: absolute; top: 6px; transform: translateX(-50%); z-index: 1;
+      padding: 1px 9px; min-height: 30px; display: inline-flex; align-items: center; gap: 4px;
+      font-size: 1.125rem; line-height: 1.2; font-weight: 600; color: var(--tinta);
+      background: #ffffff; border: 3px solid var(--verde); border-radius: 10px; white-space: nowrap; box-shadow: var(--sombra);
+      animation: rp-surgir .35s ease-out;
+    }
+    .rp-rotulo.baixa { top: 40px; }
+    @keyframes rp-surgir { from { opacity: 0; margin-top: -8px; } to { opacity: 1; margin-top: 0; } }
+
+    /* Régua lateral (nível 1) */
+    .rp-regua { flex: none; width: 28px; position: relative; display: none; }
+    .com-regua .rp-regua { display: block; }
+    .rp-regua__barra {
+      position: absolute; left: 1px; right: 1px; top: 10%; bottom: 10%;
+      border: 3px solid var(--madeira); border-radius: 8px; background: linear-gradient(180deg, #8d6e63, #efe6d8);
+    }
+    .rp-regua__txt { position: absolute; left: 50%; font-size: 1rem; font-weight: 600; line-height: 1; white-space: nowrap; writing-mode: vertical-rl; transform: translateX(-50%) rotate(180deg); }
+    .rp-regua__txt.alto { top: 6px; color: #ffffff; }
+    .rp-regua__txt.baixo { bottom: 6px; color: var(--tinta); }
+    .rp-regua__marca { position: absolute; left: -3px; right: -3px; height: 0; border-top: 5px solid var(--norte); transition: top .5s; }
+    .rp-regua__marca::after { content: '◀'; position: absolute; right: -2px; top: -13px; font-size: .8rem; color: var(--norte); }
+    .rp-regua__ponto { position: absolute; left: 4px; right: 4px; height: 0; border-top: 2px solid rgba(43, 33, 24, .35); }
+
+    /* Bandeja */
+    .rp-titulo { margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--madeira); }
+    .rp-etiquetas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .rp-etq {
+      appearance: none; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; padding: 4px 8px;
+      font-size: 1.125rem; font-weight: 600; color: var(--tinta); background: var(--pergaminho);
+      border: 3px solid var(--madeira-clara); border-radius: 12px; box-shadow: var(--sombra); cursor: grab;
+    }
+    .rp-etq .ico { font-size: 1.5rem; line-height: 1; }
+    .rp-etq.geo-fantasma { width: auto; }
+    .rp-cartao {
+      display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: #fff;
+      border: 3px solid var(--madeira); border-radius: 12px; box-shadow: var(--sombra);
+    }
+    .rp-cartao .ico { font-size: 2.2rem; line-height: 1; flex: none; }
+    .rp-cartao p { margin: 0; font-size: 1.125rem; font-weight: 600; line-height: 1.3; }
+    .rp-estado { margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--madeira); min-height: 1.4em; }
+    .rp-controles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .rp-controles .geo-btn { min-height: 52px; justify-content: center; font-size: 1.5rem; padding: 4px; }
+    .rp-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+    .rp-acoes .geo-btn { flex: 1 1 140px; justify-content: center; min-height: 52px; }
+
+    /* Modelar: colunas tocáveis (sem botões; as setas e os botões fazem o mesmo) */
+    .rp-colunas { position: absolute; inset: 0; display: flex; touch-action: none; cursor: ns-resize; }
+    .rp-colunas > div { flex: 1 1 0; min-width: 0; }
+
+    /* Chuva e gota */
+    .rp-gota-trilha { fill: none; stroke: #0d47a1; stroke-width: 4; stroke-dasharray: 2 9; stroke-linecap: round; }
+    .rp-chuva line { stroke: #1e88e5; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 9 9; animation: rp-chover .6s linear infinite; }
+    @keyframes rp-chover { to { stroke-dashoffset: -18; } }
+
+    /* Baús e cartas (nível 6) */
+    .rp-baus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .rp-bau {
+      appearance: none; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 84px; padding: 6px;
+      font-size: 1.125rem; font-weight: 600; color: var(--tinta); text-align: center; line-height: 1.15;
+      background: #ffffff; border: 4px solid var(--madeira); border-radius: 14px; box-shadow: var(--sombra); cursor: pointer;
+    }
+    .rp-bau .ico { font-size: 2rem; line-height: 1; }
+    .rp-bau.natural { background: #e8f5e9; border-color: #2e7d32; }
+    .rp-bau.modificada { background: #fff3e0; border-color: #ef6c00; }
+    .rp-bau .cont { font-size: 1rem; font-weight: 400; }
+    .rp-cartas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .rp-carta {
+      appearance: none; display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 4px 8px; text-align: left;
+      font-size: 1.125rem; line-height: 1.15; font-weight: 600; color: var(--tinta); background: var(--pergaminho);
+      border: 3px solid var(--madeira-clara); border-radius: 12px; box-shadow: var(--sombra); cursor: grab;
+    }
+    .rp-carta { hyphens: manual; }
+    .rp-carta .ico { font-size: 2rem; line-height: 1; flex: none; }
+    .rp-carta span:last-child { min-width: 0; overflow-wrap: break-word; }
+    .rp-carta.geo-fantasma { width: auto; }
+
+    /* Cenas "Antes e Depois" (nível 7) */
+    .rp-duas { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); }
+    .rp-fig { margin: 0; min-width: 0; }
+    .rp-fig figcaption { margin: 0 0 3px; font-size: 1.125rem; font-weight: 600; color: var(--madeira); }
+    .rp-cenabox { position: relative; border: 3px solid var(--madeira); border-radius: 10px; overflow: hidden; line-height: 0; box-shadow: var(--sombra); background: #cfeefb; }
+    .rp-cenabox svg { display: block; width: 100%; height: auto; }
+    .rp-hit { position: absolute; appearance: none; margin: 0; padding: 0; background: transparent; border: 0; pointer-events: none; }
+    .rp-cenabox.depois { cursor: pointer; }
+    .rp-hit:focus-visible { outline: 4px solid var(--tinta); outline-offset: -4px; box-shadow: inset 0 0 0 8px rgba(255, 255, 255, .9); }
+    .rp-hit.rp-no { background: rgba(179, 38, 30, .35); }
+    .rp-anel { position: absolute; z-index: 2; pointer-events: none; border: 4px solid #ffd600; border-radius: 50%; box-shadow: 0 0 0 2px var(--tinta), inset 0 0 0 2px var(--tinta); animation: rp-surgir .35s ease-out; }
+    .rp-anel.dica { border-style: dashed; }
+    .rp-nome { position: absolute; z-index: 2; pointer-events: none; transform: translate(-50%, 0); padding: 0 8px; min-height: 26px; display: inline-flex; align-items: center;
+      font-size: 1rem; line-height: 1.2; font-weight: 600; color: var(--tinta); background: #ffffff; border: 2px solid var(--tinta); border-radius: 8px; white-space: nowrap; }
+    .rp-num { position: absolute; top: -12px; left: -8px; min-width: 24px; height: 24px; padding: 0 4px; display: flex; align-items: center; justify-content: center; font-size: 1rem; line-height: 1; font-weight: 600; color: var(--tinta); background: #ffd600; border: 2px solid var(--tinta); border-radius: 12px; }
+    .rp-achados { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; }
+    .rp-achados li { padding: 2px 10px; font-size: 1.125rem; font-weight: 600; background: #e3f5e1; border: 3px solid var(--verde); border-radius: 12px; }
+
+    @media (min-width: 700px) {
+      main.geo-jogo { padding: 12px 16px 24px; }
+      .rp-palco { grid-template-columns: minmax(0, 56%) minmax(0, 1fr); gap: 16px; padding: 14px; }
+      .rp-palco.larga, .rp-palco.solo { grid-template-columns: minmax(0, 1fr); }
+      .rp-palco.n6 { grid-template-columns: minmax(0, 36%) minmax(0, 1fr); }
+      .rp-palco.n6 .rp-baus { grid-template-columns: minmax(0, 1fr); }
+      .rp-duas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .rp-etiquetas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-height: 520px) and (min-width: 700px) {
+      .rp-palco { gap: 10px; padding: 8px; grid-template-columns: minmax(0, 54%) minmax(0, 1fr); }
+      .rp-palco.larga, .rp-palco.solo { grid-template-columns: minmax(0, 1fr); }
+      .rp-palco.n6 { grid-template-columns: minmax(0, 34%) minmax(0, 1fr); }
+      .rp-rotulos.tem { height: 70px; }
+      .rp-quadro { max-width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .rp-capitao { transition: none; }
+      .rp-chuva line { animation: none; }
+      .rp-rotulo, .rp-anel { animation: none; }
+      .rp-regua__marca { transition: none; }
+    }
+  </style>
+</head>
+<body data-jogo="relevo-e-paisagens">
+  <div id="geo-cabecalho"></div>
+  <main id="geo-jogo" class="geo-jogo">
+    <div class="geo-painel rp-palco" id="rp-palco">
+      <section class="rp-cena" id="rp-cena" aria-label="Cena do jogo"></section>
+      <section class="rp-bandeja" id="rp-bandeja" aria-label="Área de respostas"></section>
+    </div>
+  </main>
+
+  <script src="../shared/config.js"></script>
+  <script src="../shared/state.js"></script>
+  <script src="../data/jogos.js"></script>
+  <script src="../data/dicionario.js"></script>
+  <script src="../data/conteudos/relevo-e-paisagens.js"></script>
+  <script src="../shared/engine.js"></script>
+  <script>
+  (async function () {
+    'use strict';
+    const SLUG = 'relevo-e-paisagens';
+    const E = GEO.engine;
+    const C = GEO.conteudo(SLUG);
+    const ctx = await E.iniciarJogo({ slug: SLUG, totalNiveis: C.niveis.length });
+
+    const palco = document.getElementById('rp-palco');
+    const cena = document.getElementById('rp-cena');
+    const bandeja = document.getElementById('rp-bandeja');
+    const el = E.h;
+    const W = 600, H = 300;
+    let seq = 0;
+
+    /* ---------- Utilidades ---------- */
+    const limpezas = [];
+    function aoLimpar(fn) { limpezas.push(fn); }
+    function resetarTela(modo) {
+      limpezas.splice(0).forEach(function (f) { try { f(); } catch (e) { /* ignora */ } });
+      cena.textContent = ''; bandeja.textContent = '';
+      palco.className = 'geo-painel rp-palco' + (modo ? ' ' + modo : '');
+      window.scrollTo(0, 0);
+    }
+    function modelo(txt, vars) {
+      return String(txt).replace(/\{(\w+)\}/g, function (m, k) { return vars && vars[k] !== undefined ? vars[k] : m; });
+    }
+    function piscar(elem, classe, ms) {
+      elem.classList.add(classe);
+      setTimeout(function () { elem.classList.remove(classe); }, ms || 700);
+    }
+    function forma(tipo) { return C.formas[tipo]; }
+
+    /* ---------- Geometria do perfil (curva suave que passa por todas as colunas) ---------- */
+    function yDe(a) { return 270 - a * 40; }
+    function geom(alturas) {
+      const n = alturas.length, w = W / n;
+      const pts = [[0, yDe(alturas[0])]];
+      alturas.forEach(function (a, i) { pts.push([i * w + w * 0.3, yDe(a)], [i * w + w * 0.7, yDe(a)]); });
+      pts.push([W, yDe(alturas[n - 1])]);
+      const k = pts.length, dx = [], s = [], m = new Array(k);
+      for (let i = 0; i < k - 1; i++) { dx.push(pts[i + 1][0] - pts[i][0]); s.push((pts[i + 1][1] - pts[i][1]) / dx[i]); }
+      m[0] = s[0]; m[k - 1] = s[k - 2];
+      for (let i = 1; i < k - 1; i++) m[i] = (s[i - 1] * s[i] <= 0) ? 0 : (s[i - 1] + s[i]) / 2;
+      for (let i = 0; i < k - 1; i++) {
+        if (s[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+        const a = m[i] / s[i], b = m[i + 1] / s[i], t = a * a + b * b;
+        if (t > 9) { const tau = 3 / Math.sqrt(t); m[i] = tau * a * s[i]; m[i + 1] = tau * b * s[i]; }
+      }
+      function y(x) {
+        x = Math.max(0, Math.min(W, x));
+        let i = 0; while (i < k - 2 && x > pts[i + 1][0]) i++;
+        const t = (x - pts[i][0]) / dx[i], t2 = t * t, t3 = t2 * t;
+        return (2 * t3 - 3 * t2 + 1) * pts[i][1] + (t3 - 2 * t2 + t) * dx[i] * m[i] + (-2 * t3 + 3 * t2) * pts[i + 1][1] + (t3 - t2) * dx[i] * m[i + 1];
+      }
+      let d = 'M' + pts[0][0] + ' ' + pts[0][1].toFixed(1);
+      for (let i = 0; i < k - 1; i++) {
+        d += ' C' + (pts[i][0] + dx[i] / 3).toFixed(1) + ' ' + (pts[i][1] + m[i] * dx[i] / 3).toFixed(1) + ' ' +
+             (pts[i + 1][0] - dx[i] / 3).toFixed(1) + ' ' + (pts[i + 1][1] - m[i + 1] * dx[i] / 3).toFixed(1) + ' ' +
+             pts[i + 1][0].toFixed(1) + ' ' + pts[i + 1][1].toFixed(1);
+      }
+      return { n: n, w: w, y: y, d: d };
+    }
+    function nuvem(x, y, cor) {
+      return '<g fill="' + (cor || '#ffffff') + '" opacity=".95"><ellipse cx="' + x + '" cy="' + y + '" rx="28" ry="12"/><ellipse cx="' + (x + 17) + '" cy="' + (y - 9) + '" rx="19" ry="13"/><ellipse cx="' + (x - 15) + '" cy="' + (y - 6) + '" rx="15" ry="10"/></g>';
+    }
+    function ondas(x0, y) {
+      let d = '';
+      for (let r = 0; r < 2; r++) {
+        d += 'M' + (x0 + 6 + r * 10) + ' ' + (y + 14 + r * 15);
+        for (let i = 0; i < Math.floor((W - x0) / 20); i++) d += ' q5 -6 10 0 t10 0';
+      }
+      return '<path d="' + d + '" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.5" stroke-linecap="round"/>';
+    }
+    /* Desenha o perfil (corte lateral do terreno). */
+    function svgPerfil(perfil, g, uid, extras) {
+      extras = extras || {};
+      const yMar = yDe(1), dFill = g.d + ' L' + W + ' ' + H + ' L0 ' + H + ' Z';
+      // O sol fica sobre a parte mais baixa; as nuvens, em outros lugares do céu.
+      let baixa = 0;
+      perfil.alturas.forEach(function (a, i) { if (a < perfil.alturas[baixa]) baixa = i; });
+      const sx = (baixa + 0.5) * g.w;
+      const nx = [110, 300, 470].filter(function (x) { return Math.abs(x - sx) > 90; });
+      let s = '<defs>' +
+        '<linearGradient id="' + uid + 'ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fcdf0"/><stop offset="1" stop-color="#dcf3fc"/></linearGradient>' +
+        '<linearGradient id="' + uid + 'terra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfa070"/><stop offset="1" stop-color="#7b5233"/></linearGradient>' +
+        '<linearGradient id="' + uid + 'agua" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fc3f7"/><stop offset="1" stop-color="#0277bd"/></linearGradient>' +
+        '<pattern id="' + uid + 'pt" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="3" cy="4" r="1.7" fill="#5c4033" opacity=".35"/><circle cx="10" cy="10" r="1.7" fill="#5c4033" opacity=".35"/></pattern>' +
+        '<clipPath id="' + uid + 'cp"><path d="' + dFill + '"/></clipPath>' +
+        '<clipPath id="' + uid + 'cr"><rect x="0" y="0" width="' + W + '" height="' + yDe(5.2) + '"/></clipPath>' +
+        '<clipPath id="' + uid + 'cn"><rect x="0" y="0" width="' + W + '" height="' + yDe(5.7) + '"/></clipPath>' +
+        '</defs>';
+      s += '<rect width="' + W + '" height="' + H + '" fill="url(#' + uid + 'ceu)"/>';
+      s += '<g stroke="#f9a825" stroke-width="3.5" stroke-linecap="round">';
+      for (let r = 0; r < 8; r++) {
+        const an = r * Math.PI / 4;
+        s += '<line x1="' + (sx + Math.cos(an) * 26).toFixed(1) + '" y1="' + (46 + Math.sin(an) * 26).toFixed(1) + '" x2="' + (sx + Math.cos(an) * 36).toFixed(1) + '" y2="' + (46 + Math.sin(an) * 36).toFixed(1) + '"/>';
+      }
+      s += '</g><circle cx="' + sx + '" cy="46" r="20" fill="#ffd54f" stroke="#f9a825" stroke-width="3"/>';
+      nx.slice(0, 2).forEach(function (x, i) { s += nuvem(x, 64 - i * 16); });
+      if (perfil.marDe !== null && perfil.marDe !== undefined) {
+        const x0 = perfil.marDe * g.w;
+        s += '<rect x="' + x0 + '" y="' + yMar + '" width="' + (W - x0) + '" height="' + (H - yMar) + '" fill="url(#' + uid + 'agua)"/>' + ondas(x0, yMar);
+      }
+      s += '<g clip-path="url(#' + uid + 'cp)">' +
+        '<rect width="' + W + '" height="' + H + '" fill="url(#' + uid + 'terra)"/><rect width="' + W + '" height="' + H + '" fill="url(#' + uid + 'pt)"/>' +
+        '<path d="' + g.d + '" fill="none" stroke="#7cb342" stroke-width="26" stroke-linejoin="round"/>' +
+        '<g clip-path="url(#' + uid + 'cr)"><path d="' + g.d + '" fill="none" stroke="#9e9e9e" stroke-width="28" stroke-linejoin="round"/></g>' +
+        '<g clip-path="url(#' + uid + 'cn)"><path d="' + g.d + '" fill="none" stroke="#ffffff" stroke-width="20" stroke-linejoin="round"/></g>';
+      if (perfil.rio !== null && perfil.rio !== undefined) {
+        const rx = (perfil.rio + 0.5) * g.w;
+        let pts = '';
+        for (let x = rx - 30; x <= rx + 30; x += 4) pts += x.toFixed(1) + ',' + (g.y(x) + 2).toFixed(1) + ' ';
+        s += '<polyline points="' + pts + '" fill="none" stroke="#29b6f6" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>' +
+             '<polyline points="' + pts + '" fill="none" stroke="#b3e5fc" stroke-width="3" stroke-linecap="round" stroke-dasharray="8 10"/>';
+      }
+      if (extras.destaque) {
+        s += '<rect x="' + (extras.destaque[0] * g.w) + '" y="0" width="' + ((extras.destaque[1] - extras.destaque[0] + 1) * g.w) + '" height="' + H + '" fill="#fff59d" opacity=".4"/>';
+      }
+      s += '</g><path d="' + g.d + '" fill="none" stroke="#5c4033" stroke-width="3.5" stroke-linejoin="round"/>';
+      s += '<line x1="0" y1="' + yMar + '" x2="' + W + '" y2="' + yMar + '" stroke="#0d47a1" stroke-width="2.5" stroke-dasharray="10 8" opacity=".85"/>';
+      if (extras.selecao !== undefined) {
+        const cx = (extras.selecao + 0.5) * g.w, ty = g.y(cx);
+        s += '<rect x="' + (extras.selecao * g.w) + '" y="0" width="' + g.w + '" height="' + H + '" fill="#ffffff" opacity=".32"/>' +
+             '<path d="M' + (cx - 10) + ' ' + (ty - 24) + 'L' + (cx + 10) + ' ' + (ty - 24) + 'L' + cx + ' ' + (ty - 6) + 'Z" fill="#c8321f" stroke="#5c4033" stroke-width="2"/>';
+      }
+      return s;
+    }
+
+    /* ---------- Quadro do perfil (SVG + zonas + rótulos) ---------- */
+    function criarRegua() {
+      const raiz = el('div', { class: 'rp-regua', 'aria-hidden': 'true' });
+      const barra = el('div', { class: 'rp-regua__barra' });
+      for (let a = 0; a <= 6; a++) barra.appendChild(el('i', { class: 'rp-regua__ponto', style: 'top:' + (((yDe(a) - 30) / 240) * 100) + '%' }));
+      const marca = el('i', { class: 'rp-regua__marca', hidden: true });
+      raiz.appendChild(barra);
+      barra.appendChild(el('span', { class: 'rp-regua__txt alto', text: 'alto' }));
+      barra.appendChild(el('span', { class: 'rp-regua__txt baixo', text: 'baixo' }));
+      barra.appendChild(marca);
+      return { el: raiz, marca: marca, barra: barra };
+    }
+    function rotuloAcessivel(z, i, total) {
+      return 'Parte ' + (i + 1) + ' de ' + total + ' do terreno: ' + forma(z.tipo).fisica;
+    }
+    function montarPerfil(perfil, op) {
+      op = op || {};
+      const n = perfil.alturas.length, uid = 'p' + (++seq), g = geom(perfil.alturas);
+      const quadro = el('div', { class: 'rp-quadro' + (op.regua ? ' com-regua' : '') });
+      const regua = op.regua ? criarRegua() : null;
+      const linha = el('div', { class: 'rp-linha' });
+      if (regua) linha.appendChild(regua.el);
+      const caixa = el('div', { class: 'rp-perfil' });
+      caixa.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" focusable="false" aria-label="Terreno visto de lado, com partes altas e baixas e o nível do mar marcado por uma linha tracejada.">' +
+        svgPerfil(perfil, g, uid, op.extras) + '<g class="rp-camada"></g></svg>';
+      const svg = caixa.firstChild, camada = svg.querySelector('.rp-camada');
+      const overlay = el('div', { class: 'rp-zonas', role: 'group', 'aria-label': 'Partes do terreno' });
+      const zonas = (perfil.zonas || []).map(function (z, i) {
+        const b = el('button', {
+          type: 'button', class: 'rp-zona', 'data-tipo': z.tipo, 'data-i': String(i),
+          style: 'left:' + (z.de * g.w / W * 100) + '%;width:' + ((z.ate - z.de + 1) * g.w / W * 100) + '%',
+          'aria-label': rotuloAcessivel(z, i, perfil.zonas.length)
+        });
+        overlay.appendChild(b);
+        const alts = perfil.alturas.slice(z.de, z.ate + 1);
+        return { tipo: z.tipo, de: z.de, ate: z.ate, i: i, el: b, cx: (z.de + z.ate + 1) / 2 * g.w,
+                 min: Math.min.apply(null, alts), max: Math.max.apply(null, alts),
+                 media: alts.reduce(function (a, b2) { return a + b2; }, 0) / alts.length };
+      });
+      if (zonas.length) caixa.appendChild(overlay);
+      if (!op.semNivelMar) caixa.appendChild(el('span', { class: 'rp-nivelmar', text: 'nível do mar' }));
+      const rotulos = el('div', { class: 'rp-rotulos' });
+      linha.appendChild(caixa);
+      quadro.appendChild(linha); quadro.appendChild(rotulos);
+      cena.appendChild(quadro);
+      if (zonas.length) E.gradeNavegavel(overlay, '.rp-zona', {});
+
+      function ajustarRotulos() {
+        const cw = rotulos.clientWidth;
+        if (!cw) return;
+        Array.prototype.forEach.call(rotulos.children, function (r) {
+          const lw = r.offsetWidth, c = parseFloat(r.getAttribute('data-cx')) / W * cw;
+          r.style.left = Math.max(lw / 2, Math.min(cw - lw / 2, c)) + 'px';
+        });
+      }
+      window.addEventListener('resize', ajustarRotulos);
+      aoLimpar(function () { window.removeEventListener('resize', ajustarRotulos); });
+
+      const P = {
+        n: n, g: g, perfil: perfil, svg: svg, camada: camada, caixa: caixa, overlay: overlay, zonas: zonas, rotulos: rotulos, regua: regua,
+        zonaDe: function (col) { return zonas.filter(function (z) { return col >= z.de && col <= z.ate; })[0]; },
+        setRotulo: function (cx, texto, baixa) {
+          const velho = rotulos.querySelector('[data-cx="' + cx + '"]');
+          if (velho) velho.remove();
+          rotulos.classList.add('tem');
+          const r = el('span', { class: 'rp-rotulo' + (baixa ? ' baixa' : ''), 'data-cx': String(cx), text: texto });
+          rotulos.appendChild(r);
+          ajustarRotulos();
+        },
+        rotuloZona: function (z, texto) { P.setRotulo(z.cx, texto, z.i % 2 === 1); z.el.classList.add('rp-feito'); z.el.setAttribute('aria-label', texto + ' (parte ' + (z.i + 1) + ' de ' + zonas.length + ' do terreno)'); },
+        limparRotulos: function () {
+          rotulos.textContent = ''; rotulos.classList.remove('tem');
+          zonas.forEach(function (z) { z.el.classList.remove('rp-feito'); });
+        },
+        pintar: function (z, tipo) { piscar(z.el, tipo === 'ok' ? 'rp-ok' : 'rp-no', 650); },
+        marcarRegua: function (media) {
+          if (!regua) return;
+          regua.marca.hidden = false;
+          regua.marca.style.top = (((yDe(media) - 30) / 240) * 100) + '%';
+        }
+      };
+      return P;
+    }
+    function tipoDoClique(ev, P) {
+      const b = ev.target.closest ? ev.target.closest('.rp-zona') : null;
+      if (!b || !P.overlay.contains(b)) return null;
+      return P.zonas[parseInt(b.getAttribute('data-i'), 10)];
+    }
+
+    /* ---------- Nível 1: Alto e baixo ---------- */
+    async function nivel1(d, desafio) {
+      const perfil = E.sortear(C.perfis);
+      const P = montarPerfil(perfil, { regua: true });
+      const terra = P.zonas.filter(function (z) { return z.tipo !== 'mar'; });
+      const maxAlt = Math.max.apply(null, terra.map(function (z) { return z.max; }));
+      const minAlt = Math.min.apply(null, terra.map(function (z) { return z.min; }));
+      const testes = {
+        'mais-alta': function (z) { return z.max === maxAlt; },
+        'mais-baixa': function (z) { return z.min === minAlt; },
+        'plano': function (z) { return ['planalto', 'planicie', 'depressao'].indexOf(z.tipo) >= 0; },
+        'inclinado': function (z) { return ['montanha', 'vale'].indexOf(z.tipo) >= 0; },
+        'alto-plano': function (z) { return z.tipo === 'planalto'; },
+        'baixo-plano': function (z) { return z.tipo === 'planicie' || z.tipo === 'depressao'; }
+      };
+      // O capitão fica em pé sobre o terreno e caminha até a parte tocada.
+      const cap = el('span', { class: 'rp-capitao geo-sprite ' + ctx.personagem().classe, 'aria-hidden': 'true', style: '--tam:34px' });
+      P.caixa.appendChild(cap);
+      function posCapitao(x, animar) {
+        if (!animar) cap.style.transition = 'none';
+        cap.style.left = (x / W * 100) + '%';
+        cap.style.top = (P.g.y(x) / H * 100) + '%';
+        if (!animar) { void cap.offsetWidth; cap.style.transition = ''; }
+      }
+      const inicial = E.sortear(terra);
+      posCapitao(inicial.cx, false);
+      ctx.onTrocaPersonagem(function () { cap.className = 'rp-capitao geo-sprite ' + ctx.personagem().classe; });
+
+      await E.rodadas({
+        itens: d.pedidos, quantidade: d.quantidade,
+        jogar: async function (p) {
+          ctx.setInstrucao(p.texto);
+          desafio.setDica(p.dica);
+          P.limparRotulos();
+          await new Promise(function (fim) {
+            function aoClicar(ev) {
+              const z = tipoDoClique(ev, P);
+              if (!z) return;
+              if (z.tipo === 'mar') { E.toast('🌊 ' + C.textos.mar, 'info'); E.som.tocar('clique'); return; }
+              if (testes[p.id](z)) {
+                P.overlay.removeEventListener('click', aoClicar);
+                P.pintar(z, 'ok');
+                desafio.acerto(p.ok, { el: z.el });
+                E.som.tocar('passo');
+                posCapitao(z.cx, true);
+                cap.classList.remove('salto'); void cap.offsetWidth; cap.classList.add('salto');
+                P.marcarRegua(z.media);
+                P.rotuloZona(z, z.media >= 3.5 ? 'Alto' : (z.media <= 2.2 ? 'Baixo' : 'Médio'));
+                fim();
+              } else {
+                P.pintar(z, 'no');
+                desafio.erro(modelo(C.textos.erroZona, { fisica: forma(z.tipo).fisica }) + ' ' + p.erro, { el: z.el });
+              }
+            }
+            P.overlay.addEventListener('click', aoClicar);
+          });
+          await E.esperar(1000);
+        }
+      });
+    }
+
+    /* ---------- Níveis 2 e 3: arrastar os nomes ---------- */
+    async function nivelEtiquetas(d, desafio, perfis) {
+      const perfil = E.sortear(perfis);
+      const P = montarPerfil(perfil, {});
+      const alvos = P.zonas.filter(function (z) { return z.tipo !== 'mar'; });
+      alvos.forEach(function (z) { z.el.classList.add('rp-alvo'); });
+      const lista = el('div', { class: 'rp-etiquetas', role: 'group', 'aria-label': 'Nomes para arrastar' });
+      E.embaralhar(d.etiquetas).forEach(function (t) {
+        lista.appendChild(el('button', { type: 'button', class: 'rp-etq', 'data-tipo': t, 'aria-label': forma(t).nome + ': ' + forma(t).curta },
+          el('span', { class: 'ico', 'aria-hidden': 'true', text: forma(t).icone }), el('span', { text: forma(t).nome })));
+      });
+      bandeja.appendChild(el('p', { class: 'rp-titulo', text: 'Nomes (arraste ou toque):' }));
+      bandeja.appendChild(lista);
+      const nav = E.gradeNavegavel(lista, '.rp-etq', { colunas: 2 });
+      let restantes = alvos.length;
+      let fim;
+      const pronto = new Promise(function (r) { fim = r; });
+      const ads = E.arrastarSoltar({
+        container: bandeja, itens: '.rp-etq', alvos: '.rp-zona.rp-alvo',
+        aoSoltar: function (item, zonaEl) {
+          const z = P.zonas[parseInt(zonaEl.getAttribute('data-i'), 10)];
+          const t = item.getAttribute('data-tipo');
+          if (z.tipo === t) {
+            P.pintar(z, 'ok');
+            desafio.acerto(forma(t).nome + '! ' + forma(t).curta.charAt(0).toUpperCase() + forma(t).curta.slice(1) + '.', { el: zonaEl, silencioso: true });
+            E.som.tocar('soltar');
+            P.rotuloZona(z, forma(t).nome);
+            zonaEl.classList.remove('rp-alvo', 'geo-alvo');
+            item.remove(); nav.atualizar();
+            restantes -= 1;
+            if (restantes === 0) fim();
+            return true;
+          }
+          P.pintar(z, 'no');
+          const msg = C.trocas[t + '>' + z.tipo] ||
+            ('Aqui o chão é ' + forma(z.tipo).fisica + '. ' + forma(t).nome + ' é ' + forma(t).curta + '.');
+          desafio.erro(msg, { el: item });
+          return false;
+        }
+      });
+      aoLimpar(function () { ads.destruir(); });
+      P.overlay.addEventListener('click', function (ev) {
+        const z = tipoDoClique(ev, P);
+        if (z && z.el.classList.contains('rp-alvo') && !ads.selecionado()) E.toast('👆 Primeiro escolha um nome na bandeja.', 'info');
+        else if (z && z.tipo === 'mar' && ads.selecionado()) E.toast('🌊 ' + C.textos.mar, 'info');
+      });
+      await pronto;
+      ads.destruir();
+      await E.esperar(900);
+      bandeja.textContent = '';
+      ctx.setInstrucao('Responda a charada do Loro.');
+      await E.rodadas({
+        itens: d.perguntas, quantidade: d.quantidadePerguntas,
+        jogar: async function (q) {
+          await E.perguntar({ container: bandeja, texto: q.texto, icone: q.icone, opcoes: q.opcoes, correta: q.correta, desafio: desafio, explicacao: q.explicacao });
+        }
+      });
+    }
+
+    /* ---------- Nível 4: modelar o relevo ---------- */
+    function trechos(alt) {
+      const r = []; let i = 0;
+      while (i < alt.length) { let j = i; while (j + 1 < alt.length && alt[j + 1] === alt[i]) j++; r.push({ de: i, ate: j, h: alt[i] }); i = j + 1; }
+      return r;
+    }
+    const VALIDAR = {
+      montanha: function (alt) {
+        const n = alt.length;
+        for (let i = 1; i < n - 1; i++) {
+          if (alt[i] >= 5 && alt[i - 1] < alt[i] && alt[i + 1] < alt[i]) {
+            const l = Math.min.apply(null, [1, 2].filter(function (k) { return i - k >= 0; }).map(function (k) { return alt[i - k]; }));
+            const r = Math.min.apply(null, [1, 2].filter(function (k) { return i + k < n; }).map(function (k) { return alt[i + k]; }));
+            if (alt[i] - l >= 2 && alt[i] - r >= 2) return { de: i - 1, ate: i + 1 };
+          }
+        }
+        return null;
+      },
+      planicie: function (alt) {
+        if (alt.every(function (v) { return v === alt[0]; })) return null;
+        const t = trechos(alt).filter(function (x) { return x.ate - x.de >= 2 && (x.h === 1 || x.h === 2); })[0];
+        return t ? { de: t.de, ate: t.ate } : null;
+      },
+      planalto: function (alt) {
+        const n = alt.length;
+        const t = trechos(alt).filter(function (x) {
+          if (x.ate - x.de < 2 || x.h < 4) return false;
+          return (x.de > 0 && alt[x.de - 1] <= x.h - 2) || (x.ate < n - 1 && alt[x.ate + 1] <= x.h - 2);
+        })[0];
+        return t ? { de: t.de, ate: t.ate } : null;
+      },
+      vale: function (alt) {
+        const n = alt.length;
+        for (let len = 1; len <= 2; len++) {
+          for (let i = 1; i + len < n; i++) {
+            let baixo = true;
+            for (let k = i; k < i + len; k++) if (alt[k] > 2) baixo = false;
+            if (baixo && alt[i - 1] >= 4 && alt[i + len] >= 4) return { de: i - 1, ate: i + len };
+          }
+        }
+        return null;
+      },
+      depressao: function (alt) {
+        const n = alt.length;
+        const t = trechos(alt).filter(function (x) {
+          return x.ate - x.de >= 1 && x.h <= 1 && x.de > 0 && x.ate < n - 1 && alt[x.de - 1] >= x.h + 2 && alt[x.ate + 1] >= x.h + 2;
+        })[0];
+        return t ? { de: t.de, ate: t.ate } : null;
+      }
+    };
+
+    async function nivel4(d, desafio) {
+      const n = d.colunas, T = d.textos;
+      let alt = [], sel = Math.floor(n / 2);
+      function plano() { alt = []; for (let i = 0; i < n; i++) alt.push(d.alturaInicial); sel = Math.floor(n / 2); }
+      plano();
+      const w = W / n;
+      const P = montarPerfil({ alturas: alt, zonas: [], marDe: null, rio: null }, { semNivelMar: false });
+      const g0 = { selecao: sel };
+      function redesenhar(extras) {
+        const g = geom(alt);
+        P.svg.innerHTML = svgPerfil({ alturas: alt, marDe: null, rio: null }, g, 'q' + seq, Object.assign({ selecao: sel }, extras || {})) + '<g class="rp-camada"></g>';
+        P.g = g;
+        estado.textContent = modelo(T.coluna, { n: sel + 1, total: n, h: alt[sel] });
+      }
+      // Colunas tocáveis: tocar (ou arrastar) define a altura no ponto tocado.
+      const colunas = el('div', { class: 'rp-colunas', 'aria-hidden': 'true' });
+      for (let i = 0; i < n; i++) colunas.appendChild(el('div', { 'data-c': String(i) }));
+      P.caixa.appendChild(colunas);
+      function alturaDoPonto(ev) {
+        const r = P.svg.getBoundingClientRect();
+        const yv = (ev.clientY - r.top) / r.height * H;
+        return Math.max(0, Math.min(6, Math.round((270 - yv) / 40)));
+      }
+      function colunaDoPonto(ev) {
+        const r = P.svg.getBoundingClientRect();
+        return Math.max(0, Math.min(n - 1, Math.floor((ev.clientX - r.left) / r.width * n)));
+      }
+      let arrastando = false;
+      function aplicarPonto(ev) {
+        const c = colunaDoPonto(ev), a = alturaDoPonto(ev);
+        const mudou = c !== sel || alt[c] !== a;
+        sel = c; alt[c] = a;
+        if (mudou) { E.som.tocar('clique'); redesenhar(); }
+      }
+      colunas.addEventListener('pointerdown', function (ev) { arrastando = true; try { colunas.setPointerCapture(ev.pointerId); } catch (e) { /* ok */ } aplicarPonto(ev); });
+      colunas.addEventListener('pointermove', function (ev) { if (arrastando) aplicarPonto(ev); });
+      colunas.addEventListener('pointerup', function () { arrastando = false; });
+      colunas.addEventListener('pointercancel', function () { arrastando = false; });
+
+      const cartao = el('div', { class: 'rp-cartao' }, el('span', { class: 'ico', 'aria-hidden': 'true' }), el('p'));
+      const estado = el('p', { class: 'rp-estado', 'aria-live': 'polite' });
+      function mudarAltura(delta) {
+        const nova = Math.max(0, Math.min(6, alt[sel] + delta));
+        if (nova !== alt[sel]) { alt[sel] = nova; E.som.tocar('clique'); redesenhar(); }
+        else E.som.tocar('erro');
+      }
+      function mudarColuna(delta) {
+        sel = Math.max(0, Math.min(n - 1, sel + delta)); E.som.tocar('clique'); redesenhar();
+      }
+      const btnEsq = el('button', { type: 'button', class: 'geo-btn geo-btn--secundario', 'aria-label': 'Coluna anterior', text: '◀', onclick: function () { mudarColuna(-1); } });
+      const btnDir = el('button', { type: 'button', class: 'geo-btn geo-btn--secundario', 'aria-label': 'Próxima coluna', text: '▶', onclick: function () { mudarColuna(1); } });
+      const btnSobe = el('button', { type: 'button', class: 'geo-btn geo-btn--secundario', 'aria-label': 'Subir a coluna', text: '▲', onclick: function () { mudarAltura(1); } });
+      const btnDesce = el('button', { type: 'button', class: 'geo-btn geo-btn--secundario', 'aria-label': 'Descer a coluna', text: '▼', onclick: function () { mudarAltura(-1); } });
+      const btnPronto = el('button', { type: 'button', class: 'geo-btn geo-btn--principal', text: '✔ ' + T.pronto });
+      const btnRecomecar = el('button', { type: 'button', class: 'geo-btn geo-btn--secundario', text: '↺ ' + T.recomecar, onclick: function () { plano(); redesenhar(); E.som.tocar('clique'); } });
+      bandeja.appendChild(cartao);
+      bandeja.appendChild(estado);
+      bandeja.appendChild(el('div', { class: 'rp-controles' }, btnEsq, btnDir, btnSobe, btnDesce));
+      bandeja.appendChild(el('div', { class: 'rp-acoes' }, btnPronto, btnRecomecar));
+      const remover = E.teclasDirecao(function (dir) {
+        if (dir === 'esquerda') mudarColuna(-1);
+        else if (dir === 'direita') mudarColuna(1);
+        else if (dir === 'cima') mudarAltura(1);
+        else mudarAltura(-1);
+      });
+      aoLimpar(remover);
+
+      await E.rodadas({
+        itens: d.pedidos, quantidade: d.quantidade,
+        jogar: async function (p) {
+          plano(); P.limparRotulos(); redesenhar();
+          cartao.querySelector('.ico').textContent = p.icone;
+          cartao.querySelector('p').textContent = p.texto;
+          ctx.setInstrucao(p.texto);
+          desafio.setDica(p.dica);
+          await new Promise(function (fim) {
+            function aoPronto() {
+              const r = VALIDAR[p.forma](alt);
+              if (r) {
+                btnPronto.removeEventListener('click', aoPronto);
+                const de = Math.max(0, r.de), ate = Math.min(n - 1, r.ate);
+                redesenhar({ destaque: [de, ate] });
+                P.setRotulo((de + ate + 1) / 2 * w, forma(p.forma).nome, false);
+                desafio.acerto(modelo(T.achou, { artigo: d.artigos[p.forma], nome: forma(p.forma).nome.toLowerCase() }), { el: P.caixa });
+                E.celebrar({ intensidade: 1, origem: P.caixa });
+                fim();
+              } else {
+                desafio.erro(p.falta, { el: btnPronto });
+              }
+            }
+            btnPronto.addEventListener('click', aoPronto);
+          });
+          await E.esperar(1400);
+        }
+      });
+    }
+
+    /* ---------- Nível 5: para onde a água corre? ---------- */
+    function descer(alt, c) {
+      let x = c;
+      for (let guarda = 0; guarda < 40; guarda++) {
+        const a = alt[x], l = x > 0 ? alt[x - 1] : Infinity, r = x < alt.length - 1 ? alt[x + 1] : Infinity;
+        const opc = [];
+        if (l < a) opc.push([x - 1, l]);
+        if (r < a) opc.push([x + 1, r]);
+        if (!opc.length) break;
+        opc.sort(function (p, q) { return p[1] - q[1]; });
+        x = opc[0][0];
+      }
+      return x;
+    }
+    async function nivel5(d, desafio) {
+      const perfil = E.sortear(C.perfis);
+      const P = montarPerfil(perfil, {});
+      const alt = perfil.alturas, n = alt.length;
+      const T = d.textos;
+      const cands = [];
+      for (let c = 0; c < n; c++) {
+        const l = c > 0 ? alt[c - 1] : Infinity, r = c < n - 1 ? alt[c + 1] : Infinity;
+        const baixos = (l < alt[c] ? 1 : 0) + (r < alt[c] ? 1 : 0);
+        if (baixos !== 1) continue;
+        const fim = descer(alt, c), zi = P.zonaDe(c), zf = P.zonaDe(fim);
+        if (zi !== zf) cands.push({ col: c, fim: fim, zonaIni: zi, zonaFim: zf });
+      }
+      // Sorteia rodadas com destinos diferentes, quando possível.
+      const grupos = {};
+      cands.forEach(function (c) { (grupos[c.zonaFim.i] = grupos[c.zonaFim.i] || []).push(c); });
+      let escolhidas = E.sortear(Object.keys(grupos), d.quantidade).map(function (k) { return E.sortear(grupos[k]); });
+      while (escolhidas.length < d.quantidade) escolhidas.push(E.sortear(cands));
+      escolhidas = E.embaralhar(escolhidas);
+
+      await E.rodadas({
+        itens: escolhidas, embaralhar: false,
+        jogar: async function (r) {
+          P.limparRotulos(); P.camada.textContent = '';
+          ctx.setInstrucao(T.pergunta);
+          desafio.setDica(d.dica);
+          const x0 = (r.col + 0.5) * P.g.w, xf = (r.fim + 0.5) * P.g.w, y0 = P.g.y(x0);
+          let chuva = '';
+          [-16, -5, 6, 17].forEach(function (dx) {
+            const xx = x0 + dx;
+            chuva += '<line x1="' + xx + '" y1="62" x2="' + xx + '" y2="' + (P.g.y(xx) - 4).toFixed(1) + '"/>';
+          });
+          P.camada.innerHTML = nuvem(x0, 40, '#90a4ae') + '<g class="rp-chuva">' + chuva + '</g>';
+          await new Promise(function (fim) {
+            function aoClicar(ev) {
+              const z = tipoDoClique(ev, P);
+              if (!z) return;
+              if (z === r.zonaFim) {
+                P.overlay.removeEventListener('click', aoClicar);
+                fim(z);
+              } else {
+                P.pintar(z, 'no');
+                desafio.erro(z === r.zonaIni ? T.aqui : T.ainda, { el: z.el });
+              }
+            }
+            P.overlay.addEventListener('click', aoClicar);
+          }).then(async function (z) {
+            P.pintar(z, 'ok');
+            desafio.acerto(T.certo, { el: z.el });
+            // A gota escorre morro abaixo (com movimento reduzido, só o caminho pontilhado).
+            let pts = '';
+            const passo = xf >= x0 ? 5 : -5;
+            for (let x = x0; passo > 0 ? x <= xf : x >= xf; x += passo) pts += x.toFixed(1) + ',' + (P.g.y(x) - 5).toFixed(1) + ' ';
+            P.camada.insertAdjacentHTML('beforeend', '<polyline class="rp-gota-trilha" points="' + pts + '"/>');
+            const gota = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            gota.setAttribute('r', '8'); gota.setAttribute('fill', '#1e88e5'); gota.setAttribute('stroke', '#ffffff'); gota.setAttribute('stroke-width', '2.5');
+            P.camada.appendChild(gota);
+            const dist = Math.abs(xf - x0);
+            const dur = E.ehMovimentoReduzido() ? 0 : Math.max(900, dist * 6);
+            await new Promise(function (ok) {
+              const ini = performance.now();
+              function quadro(t) {
+                const k = dur ? Math.min(1, (t - ini) / dur) : 1;
+                const x = x0 + (xf - x0) * k;
+                gota.setAttribute('cx', x.toFixed(1)); gota.setAttribute('cy', (P.g.y(x) - 8).toFixed(1));
+                if (k < 1) requestAnimationFrame(quadro); else ok();
+              }
+              requestAnimationFrame(quadro);
+            });
+            E.som.tocar('soltar');
+            P.rotuloZona(r.zonaFim, forma(r.zonaFim.tipo).nome);
+            E.toast('💧 ' + (T.pousou[r.zonaFim.tipo] || T.certo), 'sucesso');
+            await E.esperar(1500);
+          });
+        }
+      });
+    }
+
+    /* ---------- Nível 6: natural ou modificada? ---------- */
+    async function nivel6(d, desafio) {
+      const nat = E.sortear(C.cartas.filter(function (c) { return c.tipo === 'natural'; }), d.quantidade / 2);
+      const mod = E.sortear(C.cartas.filter(function (c) { return c.tipo === 'modificada'; }), d.quantidade / 2);
+      const todas = E.embaralhar(nat.concat(mod));
+      const total = todas.length;
+      const baus = el('div', { class: 'rp-baus' });
+      const contadores = {};
+      ['natural', 'modificada'].forEach(function (t) {
+        const cont = el('span', { class: 'cont', text: '0 paisagens' });
+        contadores[t] = { el: cont, n: 0 };
+        baus.appendChild(el('button', { type: 'button', class: 'rp-bau ' + t, 'data-tipo': t, 'aria-label': 'Baú: ' + C.baus[t].nome },
+          el('span', { class: 'ico', 'aria-hidden': 'true', text: C.baus[t].icone }), el('span', { text: C.baus[t].nome }), cont));
+      });
+      cena.appendChild(baus);
+      const grade = el('div', { class: 'rp-cartas', role: 'group', 'aria-label': 'Paisagens para guardar' });
+      todas.forEach(function (c) {
+        grade.appendChild(el('button', { type: 'button', class: 'rp-carta', 'data-id': c.id, 'data-tipo': c.tipo, 'aria-label': c.nome },
+          el('span', { class: 'ico', 'aria-hidden': 'true', text: c.icone }), el('span', { text: c.nome })));
+      });
+      bandeja.appendChild(grade);
+      const nav = E.gradeNavegavel(grade, '.rp-carta', { colunas: 2 });
+      let feitas = 0, fim;
+      const pronto = new Promise(function (r) { fim = r; });
+      ctx.setRodada(1, total / 2);
+      const ads = E.arrastarSoltar({
+        container: bandeja, itens: '.rp-carta', alvos: '.rp-bau',
+        aoSoltar: function (item, bau) {
+          const c = todas.filter(function (x) { return x.id === item.getAttribute('data-id'); })[0];
+          const t = bau.getAttribute('data-tipo');
+          if (c.tipo === t) {
+            desafio.acerto(c.expl, { el: bau, tom: Math.min(feitas, 4) });
+            E.som.tocar('soltar');
+            item.remove(); nav.atualizar();
+            contadores[t].n += 1;
+            contadores[t].el.textContent = contadores[t].n + (contadores[t].n === 1 ? ' paisagem' : ' paisagens');
+            feitas += 1;
+            ctx.setRodada(Math.min(Math.floor(feitas / 2) + 1, total / 2 + 1), total / 2);
+            if (feitas === total) fim();
+            return true;
+          }
+          desafio.erro(c.expl, { el: item });
+          return false;
+        }
+      });
+      aoLimpar(function () { ads.destruir(); });
+      await pronto;
+      ads.destruir();
+      await E.esperar(900);
+    }
+
+    /* ---------- Nível 7: o que mudou? ---------- */
+    const RIO = { cx: function (y) { return 330 + 26 * Math.sin((y - 110) / 40); }, hw: function (y) { return 7 + (y - 110) * 0.16; } };
+    const ARVORES = [[62, 172], [108, 140], [155, 122], [200, 150], [222, 180], [286, 150], [300, 186], [266, 226], [60, 226], [138, 234], [214, 224],
+                     [440, 136], [500, 130], [560, 138], [455, 185], [520, 182], [575, 176], [448, 232], [510, 238], [565, 232], [470, 208], [540, 214]];
+    function arvore(x, y) {
+      return '<rect x="' + (x - 3) + '" y="' + (y - 10) + '" width="6" height="11" fill="#6d4c41"/>' +
+        '<circle cx="' + x + '" cy="' + (y - 21) + '" r="15" fill="#2e7d32" stroke="#1b5e20" stroke-width="1.5"/><circle cx="' + (x - 5) + '" cy="' + (y - 26) + '" r="6" fill="#66bb6a"/>';
+    }
+    function casa(x, y) {
+      return '<rect x="' + (x - 17) + '" y="' + (y - 20) + '" width="34" height="20" fill="#ffe0b2" stroke="#5c4033" stroke-width="2"/>' +
+        '<path d="M' + (x - 22) + ' ' + (y - 20) + 'L' + x + ' ' + (y - 38) + 'L' + (x + 22) + ' ' + (y - 20) + 'Z" fill="#c62828" stroke="#5c4033" stroke-width="2" stroke-linejoin="round"/>' +
+        '<rect x="' + (x - 4) + '" y="' + (y - 12) + '" width="8" height="12" fill="#8b5a2b"/>';
+    }
+    function vaca(x, y) {
+      return '<g transform="translate(' + x + ' ' + y + ')"><rect x="-9" y="4" width="3" height="8" fill="#5c4033"/><rect x="6" y="4" width="3" height="8" fill="#5c4033"/>' +
+        '<ellipse cx="0" cy="0" rx="14" ry="8" fill="#fff" stroke="#5c4033" stroke-width="1.8"/><circle cx="-3" cy="-2" r="3.5" fill="#212121"/><circle cx="6" cy="2" r="3" fill="#212121"/>' +
+        '<ellipse cx="-15" cy="-3" rx="5.5" ry="5" fill="#fff" stroke="#5c4033" stroke-width="1.8"/></g>';
+    }
+    function poste(x, yBase, alto) {
+      return '<line x1="' + x + '" y1="' + yBase + '" x2="' + x + '" y2="' + (yBase - alto) + '" stroke="#4e342e" stroke-width="4"/>' +
+        '<line x1="' + (x - 9) + '" y1="' + (yBase - alto + 4) + '" x2="' + (x + 9) + '" y2="' + (yBase - alto + 4) + '" stroke="#4e342e" stroke-width="3"/>';
+    }
+    /* Layouts: posição de cada mudança nas duas versões; `retira` apaga as árvores que estariam no caminho. */
+    function layouts() {
+      function ponteRect(yb) { const cx = RIO.cx(yb), hw = RIO.hw(yb); return [cx - hw - 16, yb - 8, 2 * hw + 32, 16]; }
+      function casaRects(lista) { return lista.map(function (c) { return [c[0] - 22, c[1] - 38, 44, 38]; }); }
+      function posteRects(lista, alto) { return lista.map(function (q) { return [q[0] - 12, q[1] - alto, 24, alto]; }); }
+      function lago(r) { return [r.lago[0] - r.lago[2], r.lago[1] - r.lago[3], 2 * r.lago[2], 2 * r.lago[3]]; }
+      const pa = ponteRect(170), pb = ponteRect(215);
+      const A = {
+        ponte: { bbox: pa, retira: [300, 150, 90, 40] },
+        estrada: { bbox: [pa[0] + pa[2], 163, 600 - pa[0] - pa[2], 14], retira: [389, 150, 211, 42] },
+        casas: { bbox: [433, 116, 114, 38], retira: [420, 108, 140, 50], casas: [[455, 152], [525, 150]] },
+        plantacao: { bbox: [420, 190, 170, 66], retira: [415, 186, 180, 72] },
+        represa: { bbox: [282, 100, 116, 40], retira: [270, 100, 130, 40], dam: [306, 124, 68, 14], lago: [340, 112, 58, 10] },
+        postes: { bbox: [405, 125, 172, 40], retira: [0, 0, 0, 0], postes: [[415, 165], [490, 165], [568, 165]], alto: 40 },
+        pasto: { bbox: [30, 205, 200, 52], retira: [20, 204, 220, 54], cerca: [30, 208, 200, 46], vacas: [[85, 238], [165, 234]] }
+      };
+      const B = {
+        ponte: { bbox: pb, retira: [300, 196, 90, 44] },
+        estrada: { bbox: [pb[0] + pb[2], 208, 600 - pb[0] - pb[2], 14], retira: [383, 196, 217, 36] },
+        casas: { bbox: [418, 108, 160, 46], retira: [420, 108, 170, 50], casas: [[440, 150], [500, 152], [560, 148]] },
+        plantacao: { bbox: [420, 228, 170, 30], retira: [415, 226, 180, 32] },
+        represa: { bbox: [296, 110, 108, 56], retira: [270, 100, 150, 66], dam: [315, 148, 74, 14], lago: [352, 128, 52, 17] },
+        postes: { bbox: [405, 177, 172, 40], retira: [0, 0, 0, 0], postes: [[420, 217], [495, 217], [570, 217]], alto: 40 },
+        pasto: { bbox: [30, 205, 200, 52], retira: [20, 204, 220, 54], cerca: [30, 208, 200, 46], vacas: [[85, 238], [165, 234]] }
+      };
+      [A, B].forEach(function (L) {
+        L.ponte.hit = [L.ponte.bbox]; L.estrada.hit = [L.estrada.bbox]; L.plantacao.hit = [L.plantacao.bbox];
+        L.casas.hit = casaRects(L.casas.casas); L.postes.hit = posteRects(L.postes.postes, L.postes.alto);
+        L.represa.hit = [L.represa.dam, lago(L.represa)]; L.pasto.hit = [L.pasto.cerca];
+      });
+      return { A: A, B: B };
+    }
+    function desenharCena(uid, lay, mud, depois) {
+      const y0 = 110, hh = 260;
+      let pts = '', pr = '';
+      for (let y = y0; y <= hh; y += 10) pts += (RIO.cx(y) - RIO.hw(y)).toFixed(1) + ',' + y + ' ';
+      for (let y = hh; y >= y0; y -= 10) pr += (RIO.cx(y) + RIO.hw(y)).toFixed(1) + ',' + y + ' ';
+      let s = '<defs><linearGradient id="' + uid + 'c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fcdf0"/><stop offset="1" stop-color="#dcf3fc"/></linearGradient>' +
+        '<linearGradient id="' + uid + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8bc34a"/><stop offset="1" stop-color="#558b2f"/></linearGradient></defs>';
+      s += '<rect width="600" height="260" fill="url(#' + uid + 'c)"/>';
+      s += '<circle cx="540" cy="38" r="19" fill="#ffd54f" stroke="#f9a825" stroke-width="3"/>' + nuvem(250, 44) + nuvem(430, 62);
+      s += '<path d="M0 112 Q80 74 170 102 T340 96 T520 84 T600 106 L600 130 L0 130Z" fill="#9ccc9c"/>';
+      s += '<rect y="108" width="600" height="152" fill="url(#' + uid + 'g)"/>';
+      s += '<path d="M-20 205 C20 95 90 42 140 46 C200 52 252 120 276 205Z" fill="#7a9f45" stroke="#4e6b2a" stroke-width="2.5"/>' +
+           '<path d="M70 120 C100 70 130 58 140 56 C120 80 100 100 90 130Z" fill="#9bbf5f" opacity=".7"/>';
+      s += '<polygon points="' + pts + pr + '" fill="#4fc3f7" stroke="#0288d1" stroke-width="2.5" stroke-linejoin="round"/>';
+      for (let y = 130; y < 250; y += 38) s += '<path d="M' + (RIO.cx(y) - 6) + ' ' + y + ' q4 -4 8 0 t8 0" fill="none" stroke="#e1f5fe" stroke-width="2"/>';
+      const retirar = [];
+      if (depois) mud.forEach(function (id) { retirar.push(lay[id].retira); });
+      ARVORES.slice().sort(function (a, b) { return a[1] - b[1]; }).forEach(function (t) {
+        const fora = retirar.some(function (r) { return t[0] >= r[0] && t[0] <= r[0] + r[2] && t[1] >= r[1] && t[1] <= r[1] + r[3]; });
+        if (!fora) s += arvore(t[0], t[1]);
+      });
+      if (depois) {
+        const tem = function (id) { return mud.indexOf(id) >= 0; };
+        if (tem('represa')) {
+          const r = lay.represa;
+          s += '<ellipse cx="' + r.lago[0] + '" cy="' + r.lago[1] + '" rx="' + r.lago[2] + '" ry="' + r.lago[3] + '" fill="#4fc3f7" stroke="#0288d1" stroke-width="2.5"/>' +
+               '<rect x="' + r.dam[0] + '" y="' + r.dam[1] + '" width="' + r.dam[2] + '" height="' + r.dam[3] + '" rx="3" fill="#b0bec5" stroke="#455a64" stroke-width="2.5"/>' +
+               '<path d="M' + (r.dam[0] + 8) + ' ' + (r.dam[1] + 3) + 'v8M' + (r.dam[0] + 22) + ' ' + (r.dam[1] + 3) + 'v8M' + (r.dam[0] + 36) + ' ' + (r.dam[1] + 3) + 'v8M' + (r.dam[0] + 50) + ' ' + (r.dam[1] + 3) + 'v8" stroke="#455a64" stroke-width="2"/>';
+        }
+        if (tem('plantacao')) {
+          const b = lay.plantacao.bbox;
+          s += '<rect x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + b[3] + '" rx="6" fill="#a1887f" stroke="#5c4033" stroke-width="2.5"/>';
+          for (let y = b[1] + 6; y < b[1] + b[3] - 4; y += 10) s += '<line x1="' + (b[0] + 6) + '" y1="' + y + '" x2="' + (b[0] + b[2] - 6) + '" y2="' + y + '" stroke="#7cb342" stroke-width="5" stroke-linecap="round" stroke-dasharray="14 5"/>';
+        }
+        if (tem('pasto')) {
+          const c = lay.pasto.cerca;
+          s += '<rect x="' + c[0] + '" y="' + c[1] + '" width="' + c[2] + '" height="' + c[3] + '" fill="#aed581" stroke="#5c4033" stroke-width="2" stroke-dasharray="6 5"/>';
+          for (let x = c[0]; x <= c[0] + c[2]; x += 40) s += '<rect x="' + (x - 2) + '" y="' + (c[1] - 6) + '" width="5" height="14" fill="#8b5a2b"/>';
+          s += '<line x1="' + c[0] + '" y1="' + (c[1] + 1) + '" x2="' + (c[0] + c[2]) + '" y2="' + (c[1] + 1) + '" stroke="#8b5a2b" stroke-width="3"/>';
+          lay.pasto.vacas.forEach(function (v) { s += vaca(v[0], v[1]); });
+        }
+        if (tem('estrada')) {
+          const b = lay.estrada.bbox;
+          s += '<rect x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + b[3] + '" fill="#8d8d8d" stroke="#424242" stroke-width="2"/><line x1="' + b[0] + '" y1="' + (b[1] + 7) + '" x2="' + (b[0] + b[2]) + '" y2="' + (b[1] + 7) + '" stroke="#fff59d" stroke-width="2" stroke-dasharray="10 8"/>';
+        }
+        if (tem('ponte')) {
+          const b = lay.ponte.bbox;
+          s += '<rect x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + b[3] + '" rx="3" fill="#a9743f" stroke="#4e342e" stroke-width="2.5"/>' +
+               '<path d="M' + (b[0] + 6) + ' ' + b[1] + 'v-10M' + (b[0] + b[2] - 6) + ' ' + b[1] + 'v-10M' + (b[0] + 6) + ' ' + (b[1] - 10) + 'H' + (b[0] + b[2] - 6) + '" stroke="#4e342e" stroke-width="3" fill="none"/>';
+        }
+        if (tem('postes')) {
+          const p = lay.postes;
+          p.postes.forEach(function (q) { s += poste(q[0], q[1], p.alto); });
+          for (let i = 0; i < p.postes.length - 1; i++) {
+            const a = p.postes[i], b = p.postes[i + 1], ya = a[1] - p.alto + 4;
+            s += '<path d="M' + a[0] + ' ' + ya + ' Q' + ((a[0] + b[0]) / 2) + ' ' + (ya + 12) + ' ' + b[0] + ' ' + ya + '" fill="none" stroke="#212121" stroke-width="1.8"/>';
+          }
+        }
+        if (tem('casas')) lay.casas.casas.forEach(function (c) { s += casa(c[0], c[1]); });
+      }
+      return s;
+    }
+    async function nivel7(d, desafio) {
+      const T = d.textos;
+      const LAY = layouts();
+      const nomeLay = E.sortear(['A', 'B']), lay = LAY[nomeLay], espelho = Math.random() < 0.5;
+      const mud = E.sortear(d.mudancas.map(function (m) { return m.id; }), 5);
+      const info = {}; d.mudancas.forEach(function (m) { info[m.id] = m; });
+      function pct(b, minimo) { // retângulo (x, y, w, h) em unidades da cena → % (com espelho)
+        let x = b[0], y = b[1], w = b[2], h2 = b[3];
+        if (minimo) { const cx = x + w / 2, cy = y + h2 / 2; w = Math.max(w, minimo); h2 = Math.max(h2, minimo); x = cx - w / 2; y = cy - h2 / 2; }
+        x = Math.max(0, x); y = Math.max(0, y); w = Math.min(600 - x, w); h2 = Math.min(260 - y, h2);
+        if (espelho) x = 600 - (x + w);
+        return 'left:' + (x / 6) + '%;top:' + (y / 2.6) + '%;width:' + (w / 6) + '%;height:' + (h2 / 2.6) + '%';
+      }
+      function fig(rotulo, id, depois) {
+        const caixa = el('div', { class: 'rp-cenabox' });
+        const g = '<g' + (espelho ? ' transform="translate(600 0) scale(-1 1)"' : '') + '>' + desenharCena(id, lay, mud, depois) + '</g>';
+        caixa.innerHTML = '<svg viewBox="0 0 600 260" role="img" focusable="false" aria-label="' + (depois
+          ? 'Cena Depois: o mesmo vale, agora com mudanças feitas pelas pessoas.'
+          : 'Cena Antes: um vale com rio, mata e um morro, sem construções.') + '">' + g + '</svg>';
+        if (depois) caixa.classList.add('depois');
+        const f = el('figure', { class: 'rp-fig' }, el('figcaption', { text: rotulo }), caixa);
+        return { fig: f, caixa: caixa };
+      }
+      const antes = fig(T.antes, 'ant', false), depois = fig(T.depois, 'dep', true);
+      cena.appendChild(el('div', { class: 'rp-duas' }, antes.fig, depois.fig));
+      const placar = el('p', { class: 'rp-estado', 'aria-live': 'polite' });
+      const lista = el('ul', { class: 'rp-achados', 'aria-label': 'Mudanças achadas' });
+      bandeja.appendChild(placar); bandeja.appendChild(lista);
+      // Botões de teclado (Tab/Enter): ficam sobre cada parte, mas o toque é decidido pela posição (veja aoClicar).
+      const hits = {};
+      function criarHit(id, caixa, b) {
+        const btn = el('button', { type: 'button', class: 'rp-hit', style: pct(b, 52), 'data-id': id, 'aria-label': 'Parte ' + (Object.keys(hits).length + 1) + ' da cena Depois' });
+        caixa.appendChild(btn);
+        hits[id] = btn;
+        return btn;
+      }
+      const areasIguais = { morro: [20, 50, 230, 150], ceu: [0, 0, 600, 100], mata: [240, 130, 90, 110], rio: [300, 112, 90, 145] };
+      d.iguais.forEach(function (q) { criarHit(q.id, depois.caixa, areasIguais[q.id]); });
+      const ordem = ['plantacao', 'estrada', 'postes', 'pasto', 'casas', 'represa', 'ponte'].filter(function (id) { return mud.indexOf(id) >= 0; });
+      ordem.forEach(function (id) { criarHit(id, depois.caixa, lay[id].bbox); });
+      E.gradeNavegavel(depois.caixa, '.rp-hit', {});
+      // Toque: vence a mudança mais próxima (até ~38 unidades de folga); fora delas, o que não mudou.
+      function distRect(px, py, r) { return Math.hypot(Math.max(r[0] - px, 0, px - r[0] - r[2]), Math.max(r[1] - py, 0, py - r[1] - r[3])); }
+      function quemFoiTocado(ev) {
+        const r = depois.caixa.querySelector('svg').getBoundingClientRect();
+        let px = (ev.clientX - r.left) / r.width * 600; const py = (ev.clientY - r.top) / r.height * 260;
+        if (espelho) px = 600 - px;
+        function procurar(ids) {
+          let melhor = null, md = 38, ma = 0;
+          ids.forEach(function (id) {
+            lay[id].hit.forEach(function (rt) {
+              const dd = distRect(px, py, rt), ar = rt[2] * rt[3];
+              if (dd < md - 0.01 || (Math.abs(dd - md) <= 0.01 && melhor && ar < ma)) { melhor = id; md = dd; ma = ar; }
+            });
+          });
+          return melhor;
+        }
+        const novo = procurar(mud.filter(function (id) { return achados.indexOf(id) < 0; }));
+        if (novo) return novo;
+        if (procurar(achados)) return null; // já achada: nada acontece
+        if (py < 100) return 'ceu';
+        if (py >= 108 && Math.abs(px - RIO.cx(py)) <= RIO.hw(py) + 14) return 'rio';
+        const domo = 46 + 160 * Math.pow((px - 140) / 136, 2);
+        if (px < 275 && py < 205 && py > domo) return 'morro';
+        return 'mata';
+      }
+      const achados = [];
+      let fim;
+      const pronto = new Promise(function (r) { fim = r; });
+      function colocarNome(chip, nxPct, nyPct) {
+        const cw = depois.caixa.clientWidth, ch = depois.caixa.clientHeight, w = chip.offsetWidth, h2 = chip.offsetHeight;
+        let x = nxPct / 100 * cw - w / 2, y = nyPct / 100 * ch;
+        x = Math.max(2, Math.min(cw - w - 2, x)); y = Math.max(2, Math.min(ch - h2 - 2, y));
+        Array.prototype.forEach.call(depois.caixa.querySelectorAll('.rp-nome'), function (o) {
+          if (o === chip) return;
+          const ox = parseFloat(o.style.left), oy = parseFloat(o.style.top);
+          if (Math.abs(ox - x) < o.offsetWidth && Math.abs(oy - y) < h2 + 2) y = (oy - h2 - 2 >= 2) ? oy - h2 - 2 : oy + o.offsetHeight + 2;
+        });
+        chip.style.left = x + 'px'; chip.style.top = Math.min(ch - h2 - 2, y) + 'px'; chip.style.transform = 'none';
+      }
+      function marcar(id, comoDica, numero) {
+        const estreito = depois.caixa.clientWidth < 480;
+        const b = lay[id].bbox;
+        const rects = id === 'casas' ? lay[id].hit : [b];
+        rects.forEach(function (rt) {
+          const w = Math.max(rt[2] + 14, 50), h2 = Math.max(rt[3] + 14, 50);
+          depois.caixa.appendChild(el('div', { class: 'rp-anel' + (comoDica ? ' dica' : ''), style: pct([rt[0] + rt[2] / 2 - w / 2, rt[1] + rt[3] / 2 - h2 / 2, w, h2]) },
+            estreito ? el('span', { class: 'rp-num', text: String(numero) }) : null));
+        });
+        const cx = b[0] + b[2] / 2;
+        if (!estreito) {
+          const chip = el('span', { class: 'rp-nome', text: info[id].icone + ' ' + info[id].nome });
+          depois.caixa.appendChild(chip);
+          colocarNome(chip, (espelho ? 600 - cx : cx) / 6, (b[1] + b[3] + 14) / 2.6);
+        }
+        hits[id].setAttribute('aria-label', info[id].nome + (comoDica ? ' (mostrada)' : ' (achada)'));
+        hits[id].disabled = true; hits[id].hidden = true;
+      }
+      function atualizarPlacar() {
+        placar.textContent = modelo(T.placar, { n: achados.length, meta: d.acharMeta });
+      }
+      atualizarPlacar();
+      ctx.setRodada(1, d.acharMeta);
+      depois.caixa.addEventListener('click', function aoClicar(ev) {
+        const bt = ev.target.closest ? ev.target.closest('.rp-hit') : null;
+        const id = bt ? bt.getAttribute('data-id') : quemFoiTocado(ev);
+        const b = id ? hits[id] : null;
+        if (!b || b.disabled) return;
+        if (info[id]) {
+          if (achados.indexOf(id) >= 0) return;
+          achados.push(id);
+          desafio.acerto(info[id].frase, { el: b, tom: achados.length - 1 });
+          marcar(id, false, achados.length);
+          lista.appendChild(el('li', { text: achados.length + '. ' + info[id].icone + ' ' + info[id].nome }));
+          atualizarPlacar();
+          ctx.setRodada(Math.min(achados.length + 1, d.acharMeta + 1), d.acharMeta);
+          if (achados.length >= d.acharMeta) { depois.caixa.removeEventListener('click', aoClicar); fim(); }
+        } else {
+          const q = d.iguais.filter(function (x) { return x.id === id; })[0];
+          piscar(b, 'rp-no', 650);
+          desafio.erro(q.msg, { el: b });
+        }
+      });
+      await pronto;
+      await E.esperar(900);
+      const falta = mud.filter(function (id) { return achados.indexOf(id) < 0; })[0];
+      if (falta) {
+        marcar(falta, true, achados.length + 1);
+        lista.appendChild(el('li', { text: (achados.length + 1) + '. ' + info[falta].icone + ' ' + info[falta].nome }));
+        E.toast('👀 ' + modelo(T.ultima, { meta: d.acharMeta }), 'info');
+        await E.esperar(2000);
+      }
+      antes.fig.hidden = true;
+      if (depois.caixa.clientWidth < 480) depois.fig.hidden = true;
+      bandeja.textContent = '';
+      ctx.setRodada(0, 0);
+      ctx.setInstrucao('Responda a pergunta do Loro.');
+      await E.perguntar({ container: bandeja, texto: d.pergunta.texto, icone: d.pergunta.icone, opcoes: d.pergunta.opcoes, correta: d.pergunta.correta, desafio: desafio, explicacao: d.pergunta.explicacao });
+    }
+
+    /* ---------- Nível 8: expedição do Capitão ---------- */
+    async function nivel8(d, desafio) {
+      const zonas = d.rodadas.filter(function (r) { return r.tipo === 'zona'; });
+      const cartas = d.rodadas.filter(function (r) { return r.tipo === 'carta'; });
+      const nCartas = E.sortear([1, 2]);
+      const lista = E.sortear(cartas, nCartas).concat(E.sortear(zonas, d.quantidade - nCartas));
+      await E.rodadas({
+        itens: lista,
+        jogar: async function (r) {
+          resetarTelaParcial();
+          if (r.tipo === 'carta') {
+            const c = C.cartas.filter(function (x) { return x.id === r.carta; })[0];
+            ctx.setInstrucao('Essa paisagem é natural ou modificada?');
+            desafio.setDica('Se as pessoas construíram ou plantaram, é modificada. Se a natureza fez, é natural.');
+            await E.perguntar({
+              container: bandeja, texto: c.nome + ': essa paisagem é natural ou modificada?', icone: c.icone,
+              opcoes: [{ texto: C.baus.natural.nome, icone: C.baus.natural.icone }, { texto: C.baus.modificada.nome, icone: C.baus.modificada.icone }],
+              correta: c.tipo === 'natural' ? 0 : 1, desafio: desafio, explicacao: c.expl
+            });
+            return;
+          }
+          const perfil = E.sortear(C.perfis);
+          const P = montarPerfil(perfil, {});
+          const cartao = el('div', { class: 'rp-cartao' }, el('span', { class: 'ico', 'aria-hidden': 'true', text: r.icone }), el('p', { text: r.texto }));
+          bandeja.appendChild(cartao);
+          ctx.setInstrucao('Toque na parte do terreno que resolve a charada.');
+          desafio.setDica(r.erro);
+          await new Promise(function (fim) {
+            function aoClicar(ev) {
+              const z = tipoDoClique(ev, P);
+              if (!z) return;
+              if (z.tipo === 'mar') { E.toast('🌊 ' + C.textos.mar, 'info'); E.som.tocar('clique'); return; }
+              if (r.alvo.indexOf(z.tipo) >= 0) {
+                P.overlay.removeEventListener('click', aoClicar);
+                P.pintar(z, 'ok');
+                desafio.acerto(r.ok, { el: z.el });
+                P.rotuloZona(z, forma(z.tipo).nome);
+                fim();
+              } else {
+                P.pintar(z, 'no');
+                desafio.erro(modelo(C.textos.erroZona, { fisica: forma(z.tipo).fisica }) + ' ' + r.erro, { el: z.el });
+              }
+            }
+            P.overlay.addEventListener('click', aoClicar);
+          });
+          await E.esperar(1100);
+        }
+      });
+    }
+    function resetarTelaParcial() {
+      limpezas.splice(0).forEach(function (f) { try { f(); } catch (e) { /* ignora */ } });
+      cena.textContent = ''; bandeja.textContent = '';
+    }
+
+    /* ---------- Fluxo dos níveis ---------- */
+    async function jogarNivel(n) {
+      const d = C.niveis[n - 1];
+      ctx.setNivel(n);
+      ctx.setInstrucao(d.instrucao, { falar: false });
+      ctx.setDica(d.dica);
+      resetarTela(n === 7 ? 'larga' : (n === 1 || n === 5 ? 'solo' : (n === 6 ? 'n6' : '')));
+      const desafio = E.criarDesafio({ dica: d.dica });
+      if (n === 1) await nivel1(d, desafio);
+      else if (n === 2) await nivelEtiquetas(d, desafio, C.perfisSimples);
+      else if (n === 3) await nivelEtiquetas(d, desafio, C.perfis);
+      else if (n === 4) await nivel4(d, desafio);
+      else if (n === 5) await nivel5(d, desafio);
+      else if (n === 6) await nivel6(d, desafio);
+      else if (n === 7) await nivel7(d, desafio);
+      else await nivel8(d, desafio);
+      return E.nivelConcluido({
+        slug: SLUG, nivel: n,
+        estrelas: E.calcularEstrelas(desafio.erros),
+        curiosidade: d.curiosidade, termos: d.termosDesbloqueados
+      });
+    }
+
+    if (ctx.primeiraVez && ctx.nivelInicial === 1) await E.abertura({ slug: SLUG });
+    let n = ctx.nivelInicial;
+    while (n <= C.niveis.length) {
+      const resp = await jogarNivel(n);
+      if (resp !== 'repetir') n += 1;
+    }
+    resetarTela('');
+    await E.quizFinal({ slug: SLUG });
+  })();
+  </script>
+</body>
+</html>

@@ -8,15 +8,22 @@ Tecnologia: HTML, CSS e JavaScript puros (sem build, sem frameworks), funciona c
 
 ## Jogos
 
-Jogáveis agora:
+Os 10 jogos estão jogáveis:
 
 - 🧭 **Rosa dos Ventos** (2º–4º ano): oriente-se com pontos cardeais, colaterais e o Sol (11 níveis).
 - 🏡 **Meu Lugar** (1º–2º ano): perto, longe, direita e esquerda no seu bairro (8 níveis).
-- 🗺️ **Mapas e Legendas** (2º–3º ano): símbolos, legenda, rota e escala (8 níveis).
-- 🌎 **Continentes e Oceanos** (3º–5º ano): encontre continentes e oceanos no planisfério (8 níveis).
-- 🌳 **Biomas do Brasil** (4º–5º ano): conheça os seis biomas e onde ficam (8 níveis).
+- 🗺️ **Mapas e Legendas** (2º–3º ano): visão de cima, símbolos, legenda, rota e escala (8 níveis).
+- 🌎 **Continentes e Oceanos** (3º–5º ano): continentes, oceanos e rotas no planisfério (8 níveis).
+- 🌳 **Biomas do Brasil** (4º–5º ano): os seis biomas do IBGE, seus bichos e plantas (8 níveis).
+- 🇧🇷 **Regiões e Estados** (4º–5º ano): quebra-cabeça das regiões, estados, siglas e capitais (8 níveis).
+- ⛰️ **Relevo e Paisagens** (3º–5º ano): montanha, planalto, planície, vale e paisagens modificadas (8 níveis).
+- 💧 **Ciclo da Água** (2º–5º ano): a viagem da Gotinha pela evaporação, condensação e chuva (8 níveis).
+- ⛅ **Tempo e Clima** (2º–5º ano): termômetro, pluviômetro, biruta e estações do ano (8 níveis).
+- 🚜 **Campo e Cidade** (2º–4º ano): trabalhos, trocas e transformação da paisagem (8 níveis).
 
-Em breve (já aparecem no hub): Regiões e Estados, Relevo e Paisagens, Ciclo da Água, Tempo e Clima e Campo e Cidade.
+Os desafios de cada nível são sorteados a cada partida, há sons (com botão para desligar), comemoração ao concluir e o site pode ser instalado como aplicativo (botão "📲 Instalar o GEO" no Hub).
+
+Versão publicada: https://geo-game-sandy.vercel.app
 
 Cada jogo dá estrelas por nível (sem Game Over e sem perder progresso ao errar), curiosidades, quiz final, selo e termos para o Dicionário Geográfico.
 
