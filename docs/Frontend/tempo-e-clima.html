@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GEO – Tempo e Clima</title>
+  <meta name="theme-color" content="#5c4033">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../shared/styles.css">
+  <style>
+    /* ---------- Tempo e Clima: estilos próprios (convés do navio) ---------- */
+    main.geo-jogo { padding-left: 8px; padding-right: 8px; }
+    .tc-palco {
+      display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); padding: 8px; align-items: start;
+      background: repeating-linear-gradient(0deg, #b07a45 0 30px, #8f5f34 30px 33px);
+    }
+    .tc-cena, .tc-bandeja {
+      min-width: 0; padding: 8px; background: var(--pergaminho); border: 3px solid var(--madeira); border-radius: 12px;
+      box-shadow: var(--sombra);
+    }
+    .tc-cena { container-type: inline-size; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+    .tc-bandeja { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
+    .tc-bandeja:empty, .tc-cena:empty { display: none; }
+    .tc-palco.tc-lado { grid-template-columns: minmax(0, 42%) minmax(0, 1fr); }
+    @media (min-width: 700px) {
+      .tc-palco { grid-template-columns: minmax(0, 46%) minmax(0, 1fr); gap: 12px; padding: 12px; }
+      .tc-palco.tc-lado { grid-template-columns: minmax(0, 40%) minmax(0, 1fr); }
+    }
+
+    /* Cartão com ícone + texto */
+    .tc-cartao { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: #fff; border: 3px solid var(--madeira-clara); border-radius: 12px; }
+    .tc-cartao__ico { font-size: 2.2rem; line-height: 1; flex: none; }
+    .tc-cartao { min-width: 0; }
+    .tc-palco.tc-lado .tc-cartao { padding: 6px 8px; gap: 6px; }
+    .tc-palco.tc-lado .tc-cartao__ico, .tc-palco.tc-lado .tc-p__ico { display: none; }
+    .tc-palco.tc-lado .tc-cartao__txt { font-size: 1.125rem; }
+    .tc-cartao__txt { min-width: 0; overflow-wrap: anywhere; font-size: 1.25rem; font-weight: 600; line-height: 1.25; color: var(--tinta); }
+    .tc-cartao__txt b { color: var(--madeira); }
+    .tc-dica-baixa { margin: 0; font-size: 1rem; color: var(--tinta-suave); }
+
+    /* Pergunta de múltipla escolha própria (mensagens de erro que ensinam) */
+    .tc-p { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .tc-p__topo { display: flex; align-items: center; gap: 10px; }
+    .tc-p__ico { font-size: 2.2rem; line-height: 1; flex: none; }
+    .tc-p__txt { margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.25; }
+    .tc-p__ops { display: grid; gap: 8px; }
+    .tc-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tc-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tc-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .tc-p__ops .geo-btn { justify-content: flex-start; text-align: left; padding: 6px 8px; gap: 6px; min-height: 52px; font-size: 1.125rem; }
+    .tc-cols-4 .geo-btn { justify-content: center; text-align: center; padding: 6px 4px; font-size: 1.4rem; }
+    .tc-p__ops .geo-btn .ic { font-size: 1.6rem; line-height: 1; flex: none; }
+    .tc-p__ops .geo-btn.certa { background: #e3f5e1; border-color: var(--verde); }
+    .tc-p__ops .geo-btn.tentada { background: #fff0d6; border-color: var(--laranja); }
+    .tc-p__ret { margin: 0; min-height: 1.4em; font-size: 1.0625rem; font-weight: 600; color: var(--tinta-suave); }
+
+    /* ----- Nível 1: escotilha ----- */
+    .tc-janela { width: min(100%, 250px, 30vh); }
+    .tc-janela svg { display: block; width: 100%; height: auto; }
+    .tc-gira { animation: tc-gira 14s linear infinite; }
+    .tc-deriva { animation: tc-deriva 7s ease-in-out infinite alternate; }
+    .tc-deriva2 { animation: tc-deriva 9s ease-in-out infinite alternate-reverse; }
+    .tc-gota { animation: tc-cai .8s linear infinite; animation-delay: var(--d, 0s); }
+    .tc-raio { animation: tc-raio 2.4s steps(1) infinite; }
+    .tc-sopra { animation: tc-sopra 1.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+    .tc-folha { animation: tc-folha 2.4s linear infinite; animation-delay: var(--d, 0s); }
+    @keyframes tc-gira { to { transform: rotate(360deg); } }
+    @keyframes tc-deriva { from { transform: translateX(-10px); } to { transform: translateX(14px); } }
+    @keyframes tc-cai { 0% { transform: translate(0, -20px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(-8px, 40px); opacity: 0; } }
+    @keyframes tc-raio { 0%, 70%, 80%, 100% { opacity: 0; } 72%, 76% { opacity: 1; } }
+    @keyframes tc-sopra { 0% { transform: translateX(-30px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateX(50px); opacity: 0; } }
+    @keyframes tc-folha { 0% { transform: translate(-20px, 0) rotate(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(170px, -30px) rotate(540deg); opacity: 0; } }
+
+    /* ----- Nível 2: capitão e baú ----- */
+    .tc-cond { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; width: 100%; }
+    .tc-capitao { display: flex; align-items: flex-end; justify-content: center; gap: 8px; min-height: 96px; }
+    .tc-bau { font-size: 3rem; line-height: 1; }
+    .tc-vestido { display: flex; flex-wrap: wrap; gap: 2px; max-width: 110px; min-height: 48px; font-size: 2rem; line-height: 1; align-content: flex-end; }
+    .tc-itens-grade { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tc-it {
+      appearance: none; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 76px; padding: 4px;
+      font-family: inherit; font-size: 1rem; font-weight: 600; line-height: 1.15; text-align: center; color: var(--tinta);
+      background: #fff; border: 3px solid var(--madeira); border-radius: 12px; box-shadow: var(--sombra); cursor: pointer;
+    }
+    .tc-it .ic { font-size: 2rem; line-height: 1; }
+    .tc-it.certa { background: #e3f5e1; border-color: var(--verde); }
+    .tc-it.tentada { background: #fff0d6; border-color: var(--laranja); }
+    .tc-vestido-linha { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 1.0625rem; font-weight: 600; }
+    .tc-vestido-linha span.v { font-size: 1.8rem; line-height: 1; display: inline-flex; gap: 2px; }
+
+    /* ----- Nível 3: termômetro ----- */
+    .tc-termo { width: min(100%, 120px); outline-offset: 4px; border-radius: 10px; cursor: pointer; }
+    .tc-termo svg { display: block; width: 100%; height: auto; max-height: 52vh; }
+    .tc-termo text { font-family: var(--fonte); }
+    .tc-leitura { display: flex; align-items: baseline; justify-content: center; gap: 6px; font-size: 2.2rem; font-weight: 600; color: var(--norte); }
+    .tc-leitura small { font-size: 1.25rem; color: var(--tinta-suave); }
+    .tc-botoes { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tc-botoes .geo-btn:not(.largo) { font-size: 1.6rem; }
+    .tc-botoes .geo-btn { min-height: 56px; }
+    .tc-botoes .largo { grid-column: 1 / -1; }
+
+    /* ----- Nível 4: potes, biruta, ligações ----- */
+    .tc-potes { display: grid; gap: 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+    .tc-pote {
+      appearance: none; display: grid; justify-items: center; gap: 0; padding: 4px; font-family: inherit; color: var(--tinta);
+      background: #fff; border: 3px solid var(--madeira); border-radius: 12px; box-shadow: var(--sombra); cursor: pointer; min-width: 0;
+    }
+    .tc-pote__dia { font-size: 1.125rem; font-weight: 600; }
+    .tc-pote svg { display: block; width: 100%; max-height: 27vh; height: auto; }
+    .tc-pote svg text { font-family: var(--fonte); }
+    .tc-pote.tentada { background: #fff0d6; border-color: var(--laranja); }
+    .tc-pote.certa { background: #e3f5e1; border-color: var(--verde); }
+    .tc-biruta { width: min(100%, 250px, 36vh); }
+    .tc-biruta svg { display: block; width: 100%; height: auto; }
+    .tc-biruta svg text { font-family: var(--fonte); }
+    .tc-legenda-cena { margin: 0; font-size: 1rem; text-align: center; color: var(--tinta-suave); }
+    .tc-alvos { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); width: 100%; }
+    .tc-alvo {
+      appearance: none; display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 4px 10px; font-family: inherit;
+      font-size: 1.25rem; font-weight: 600; color: var(--tinta); background: #fff; border: 3px dashed var(--madeira); border-radius: 12px; cursor: pointer; text-align: left;
+    }
+    .tc-alvo .ic { font-size: 2.2rem; line-height: 1; flex: none; }
+    .tc-alvo .lig { margin-left: auto; font-size: 1.0625rem; text-align: right; }
+    .tc-alvo.feito { background: #e3f5e1; border: 3px solid var(--verde); }
+    .tc-chips { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tc-chip {
+      appearance: none; display: grid; justify-items: center; gap: 2px; min-height: 76px; padding: 4px; font-family: inherit; font-size: 1rem; font-weight: 600;
+      color: var(--tinta); background: var(--pergaminho); border: 3px solid var(--madeira-clara); border-radius: 12px; box-shadow: var(--sombra); cursor: grab;
+    }
+    .tc-chip .ic { font-size: 2rem; line-height: 1; }
+    .tc-alvo.geo-alvo--ativo, .tc-caixa.geo-alvo--ativo { background: #fff3c4; }
+    .tc-tremer { animation: tc-tremer .4s; }
+    @keyframes tc-tremer { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+    /* ----- Nível 5: tempo ou clima ----- */
+    .tc-caixas { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+    .tc-caixa {
+      appearance: none; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 120px; padding: 8px; font-family: inherit;
+      color: var(--tinta); text-align: center; background: #fff; border: 4px dashed var(--madeira); border-radius: 14px; cursor: pointer;
+    }
+    .tc-caixa .ic { font-size: 2.8rem; line-height: 1; }
+    .tc-caixa .nm { font-size: 1.4rem; font-weight: 600; }
+    .tc-caixa .sb { font-size: 1rem; color: var(--tinta-suave); }
+    .tc-caixa.tempo { background: #e8f6ff; }
+    .tc-caixa.clima { background: #eaf7e2; }
+    .tc-carta {
+      appearance: none; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 84px; padding: 8px 12px; font-family: inherit;
+      text-align: left; color: var(--tinta); background: #fffdf3; border: 4px solid var(--madeira-clara); border-radius: 14px; box-shadow: var(--sombra); cursor: grab;
+    }
+    .tc-carta .ic { font-size: 2.6rem; line-height: 1; flex: none; }
+    .tc-carta .tx { font-size: 1.3rem; font-weight: 600; line-height: 1.25; }
+    .tc-carta .tx b { background: #ffe9a8; border-radius: 4px; padding: 0 1px; }
+    .tc-carta.geo-fantasma { width: auto; }
+
+    /* ----- Nível 6: diário ----- */
+    .tc-semana { display: grid; gap: 6px; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
+    @container (min-width: 440px) { .tc-semana { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+    .tc-dia {
+      appearance: none; display: grid; justify-items: center; gap: 0; padding: 4px 2px; font-family: inherit; font-size: 1rem; line-height: 1.2;
+      color: var(--tinta); background: #fff; border: 3px solid var(--madeira); border-radius: 10px; cursor: pointer; min-width: 0; min-height: 48px;
+    }
+    .tc-dia .d { font-weight: 600; font-size: 1.0625rem; color: var(--madeira); }
+    .tc-dia .i { font-size: 1.7rem; line-height: 1.15; }
+    .tc-dia .n { font-size: 1rem; }
+    .tc-dia .t { font-weight: 600; font-size: 1.0625rem; }
+    .tc-dia .m { font-size: 1rem; color: #1565c0; font-weight: 600; }
+    .tc-dia.inativo { cursor: default; background: #f6f1e2; }
+    .tc-dia.certa { background: #e3f5e1; border-color: var(--verde); }
+    .tc-dia.tentada { background: #fff0d6; border-color: var(--laranja); }
+    .tc-dia.tc-pisca { animation: tc-pisca .5s ease-in-out 3; }
+    @keyframes tc-pisca { 50% { background: #ffe58a; transform: scale(1.05); } }
+
+    /* ----- Nível 7: roda ----- */
+    .tc-roda { width: min(100%, 330px, 37vh); }
+    .tc-roda svg { display: block; width: 100%; height: auto; }
+    .tc-roda svg text { font-family: var(--fonte); }
+    .tc-setor { cursor: pointer; }
+    .tc-setor path.corpo { stroke: var(--madeira); stroke-width: 4; stroke-linejoin: round; transition: filter .2s; }
+    .tc-setor:hover path.corpo { filter: brightness(1.08); }
+    .tc-setor.geo-alvo--ativo path.corpo { stroke: var(--ouro); stroke-width: 8; }
+    .tc-setor:focus { outline: none; }
+    .tc-setor:focus-visible path.corpo { stroke: #0b57d0; stroke-width: 8; }
+    .tc-setor.tc-ok path.corpo { filter: brightness(1.12) saturate(1.2); }
+    .tc-setor.tc-tremer { animation: tc-tremer .4s; }
+
+    /* ----- Nível 8: cenas do destino ----- */
+    .tc-destino { width: 100%; max-width: 360px; margin: 0; }
+    .tc-destino > div { display: flex; justify-content: center; }
+    .tc-destino svg { display: block; width: min(100%, 34vh); height: auto; aspect-ratio: 2 / 1; border: 3px solid var(--madeira); border-radius: 12px; }
+    .tc-destino figcaption { margin-top: 2px; font-size: 1.0625rem; font-weight: 600; text-align: center; color: var(--madeira); }
+    .tc-leitura-grade { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+    .tc-instr { width: 120px; }
+    .tc-instr svg { display: block; width: 100%; height: auto; max-height: 30vh; }
+    .tc-instr svg text { font-family: var(--fonte); }
+    .tc-instr.pote { width: 130px; }
+
+    @media (min-width: 900px) {
+      .tc-janela, .tc-biruta { width: min(100%, 360px, 46vh); }
+      .tc-roda { width: min(100%, 420px, 50vh); }
+      .tc-termo { width: min(100%, 150px); }
+      .tc-termo svg { max-height: 58vh; }
+      .tc-destino svg { width: min(100%, 54vh); }
+      .tc-pote svg { max-height: 38vh; }
+      .tc-instr { width: 140px; }
+      .tc-instr.pote { width: 170px; }
+    }
+    @media (max-height: 520px) and (min-width: 700px) {
+      .tc-janela, .tc-biruta { width: min(100%, 200px, 56vh); }
+      .tc-roda { width: min(100%, 260px, 56vh); }
+      .tc-termo svg { max-height: 62vh; }
+      .tc-destino svg { width: min(100%, 60vh); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tc-gira, .tc-deriva, .tc-deriva2, .tc-gota, .tc-raio, .tc-sopra, .tc-folha, .tc-tremer, .tc-dia.tc-pisca { animation: none !important; }
+      .tc-raio { opacity: 1; }
+    }
+  </style>
+</head>
+<body data-jogo="tempo-e-clima">
+  <div id="geo-cabecalho"></div>
+  <main id="geo-jogo" class="geo-jogo">
+    <div class="geo-painel tc-palco" id="tc-palco">
+      <section class="tc-cena" id="tc-cena" aria-label="Cena"></section>
+      <section class="tc-bandeja" id="tc-bandeja" aria-label="Área de resposta"></section>
+    </div>
+  </main>
+
+  <script src="../shared/config.js"></script>
+  <script src="../shared/state.js"></script>
+  <script src="../data/jogos.js"></script>
+  <script src="../data/dicionario.js"></script>
+  <script src="../data/conteudos/tempo-e-clima.js"></script>
+  <script src="../shared/engine.js"></script>
+  <script>
+  (async function () {
+    'use strict';
+    const SLUG = 'tempo-e-clima';
+    const E = GEO.engine;
+    const C = GEO.conteudo(SLUG);
+    const h = E.h;
+    const TESTE = /[?&]teste=1/.test(location.search);   // só marca as respostas certas no HTML (testes automáticos)
+    const ctx = await E.iniciarJogo({ slug: SLUG, totalNiveis: C.niveis.length });
+
+    const palco = document.getElementById('tc-palco');
+    const cena = document.getElementById('tc-cena');
+    const bandeja = document.getElementById('tc-bandeja');
+    let uid = 0;
+
+    /* ---------- utilidades ---------- */
+    function limpar(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+    function fmt(txt, v) { return String(txt).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] !== undefined ? v[k] : m; }); }
+    function marcar(el, certo) { if (TESTE && certo) el.setAttribute('data-correto', '1'); }
+    function tremer(el) { if (!el) return; el.classList.remove('tc-tremer'); void el.getBoundingClientRect(); el.classList.add('tc-tremer'); }
+    function maiuscula(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+    function cartao(icone, texto) {
+      return h('div', { class: 'tc-cartao' },
+        h('span', { class: 'tc-cartao__ico', 'aria-hidden': 'true', text: icone }),
+        h('span', { class: 'tc-cartao__txt', html: texto }));
+    }
+    function amostra(arr, n) { return E.sortear(arr, n); }
+
+    /* Múltipla escolha com mensagens que ensinam.
+       o: { container, texto, icone, opcoes:[{id,texto,icone}], correta (id), colunas, desafio, acerto, erro(op), ordem, pausa } */
+    function escolher(o) {
+      return new Promise(function (resolver) {
+        const id = 'tc-q' + (++uid);
+        const topo = h('div', { class: 'tc-p__topo' },
+          o.icone ? h('span', { class: 'tc-p__ico', 'aria-hidden': 'true', text: o.icone }) : null,
+          h('p', { class: 'tc-p__txt', id: id, text: o.texto }));
+        const lista = h('div', { class: 'tc-p__ops tc-cols-' + (o.colunas || 1), role: 'group', 'aria-labelledby': id });
+        const retorno = h('p', { class: 'tc-p__ret', 'aria-live': 'polite' });
+        const bloco = h('div', { class: 'tc-p' }, topo, lista, retorno);
+        let feito = false;
+        (o.ordem ? o.opcoes : E.embaralhar(o.opcoes)).forEach(function (op) {
+          const b = h('button', { type: 'button', class: 'geo-btn geo-btn--secundario', 'data-id': String(op.id) },
+            op.icone ? h('span', { class: 'ic', 'aria-hidden': 'true', text: op.icone }) : null,
+            h('span', { text: op.texto }));
+          marcar(b, op.id === o.correta);
+          b.addEventListener('click', function () {
+            if (feito || E.dialogoAberto() || b.getAttribute('aria-disabled') === 'true') return;
+            if (op.id === o.correta) {
+              feito = true;
+              b.classList.add('certa');
+              Array.prototype.forEach.call(lista.children, function (x) { x.setAttribute('aria-disabled', 'true'); });
+              retorno.textContent = o.acerto || '';
+              o.desafio.acerto(o.acerto || null, { el: b, semToast: !!o.acerto });
+              E.esperar(o.pausa || 1100).then(function () {
+                if (bloco.parentNode) bloco.parentNode.removeChild(bloco);
+                resolver();
+              });
+            } else {
+              b.classList.add('tentada');
+              b.setAttribute('aria-disabled', 'true');
+              const msg = o.erro ? o.erro(op) : null;
+              o.desafio.erro(msg, { el: b });
+              retorno.textContent = msg || '';
+            }
+          });
+          lista.appendChild(b);
+        });
+        o.container.appendChild(bloco);
+        E.gradeNavegavel(lista, 'button', { colunas: o.colunas || 1 });
+        const primeira = lista.querySelector('button');
+        if (primeira) { try { primeira.focus({ preventScroll: true }); } catch (e) { primeira.focus(); } }
+      });
+    }
+
+    /* Escolher N itens certos entre vários (roupas e mala). */
+    function pegarItens(o) {
+      return new Promise(function (resolver) {
+        const ids = E.embaralhar(o.certos.concat(o.errados.map(function (x) { return x.id; })));
+        const erroDe = {}; o.errados.forEach(function (x) { erroDe[x.id] = x.msg; });
+        let pegos = 0;
+        const status = h('p', { class: 'tc-p__ret', 'aria-live': 'polite', text: 'Escolhidos: 0 de ' + o.qtd });
+        const grade = h('div', { class: 'tc-itens-grade', role: 'group', 'aria-label': 'Itens' });
+        ids.forEach(function (id) {
+          const it = C.roupas.itens[id];
+          const certo = o.certos.indexOf(id) >= 0;
+          const b = h('button', { type: 'button', class: 'tc-it', 'data-id': id, 'aria-label': it.nome },
+            h('span', { class: 'ic', 'aria-hidden': 'true', text: it.icone }),
+            h('span', { 'aria-hidden': 'true', text: it.nome }));
+          marcar(b, certo);
+          b.addEventListener('click', function () {
+            if (E.dialogoAberto() || b.getAttribute('aria-disabled') === 'true' || pegos >= o.qtd) return;
+            if (certo) {
+              pegos += 1;
+              b.classList.add('certa');
+              b.setAttribute('aria-disabled', 'true');
+              status.textContent = 'Escolhidos: ' + pegos + ' de ' + o.qtd;
+              o.aoPegar(id, it);
+              o.desafio.acerto('Boa escolha: ' + it.nome.toLowerCase() + '!', { el: b });
+              if (pegos >= o.qtd) {
+                E.esperar(1000).then(function () {
+                  if (bloco.parentNode) bloco.parentNode.removeChild(bloco);
+                  resolver();
+                });
+              }
+            } else {
+              b.classList.add('tentada');
+              b.setAttribute('aria-disabled', 'true');
+              o.desafio.erro(erroDe[id], { el: b });
+            }
+          });
+          grade.appendChild(b);
+        });
+        const bloco = h('div', { class: 'tc-p' }, o.topo || null, status, grade);
+        o.container.appendChild(bloco);
+        E.gradeNavegavel(grade, '.tc-it', { colunas: 3 });
+        const primeira = grade.querySelector('.tc-it');
+        if (primeira) { try { primeira.focus({ preventScroll: true }); } catch (e) { primeira.focus(); } }
+      });
+    }
+
+    /* =====================================================================
+     * Desenhos em SVG
+     * ===================================================================== */
+    function nuvem(x, y, s, cor) {
+      return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')" fill="' + cor + '" stroke="#5c4033" stroke-width="2.4" stroke-linejoin="round">' +
+        '<ellipse cx="0" cy="6" rx="34" ry="13"/><circle cx="-16" cy="-4" r="14"/><circle cx="6" cy="-12" r="18"/><circle cx="22" cy="-2" r="12"/></g>';
+    }
+    function gotas(n, x0, x1, y0) {
+      let s = '';
+      for (let i = 0; i < n; i++) {
+        const x = x0 + (x1 - x0) * (i + 0.5) / n;
+        const y = y0 + (i * 17) % 40;
+        s += '<line class="tc-gota" style="--d:' + (-(i * 0.17) % 0.8).toFixed(2) + 's" x1="' + x.toFixed(0) + '" y1="' + y + '" x2="' + (x - 4).toFixed(0) + '" y2="' + (y + 12) + '" stroke="#d6efff" stroke-width="3.2" stroke-linecap="round"/>';
+      }
+      return s;
+    }
+    function raios(cx, cy, r1, r2) {
+      let s = '';
+      for (let a = 0; a < 360; a += 45) {
+        const rad = a * Math.PI / 180;
+        s += '<line x1="' + (cx + r1 * Math.cos(rad)).toFixed(1) + '" y1="' + (cy + r1 * Math.sin(rad)).toFixed(1) + '" x2="' + (cx + r2 * Math.cos(rad)).toFixed(1) + '" y2="' + (cy + r2 * Math.sin(rad)).toFixed(1) + '"/>';
+      }
+      return s;
+    }
+    const MAR = '<rect y="132" width="200" height="70" fill="#2f86b5"/><path d="M0 142 Q12 135 25 142 T50 142 T75 142 T100 142 T125 142 T150 142 T175 142 T200 142 T225 142" stroke="#bfe6f5" stroke-width="3" fill="none"/><path d="M0 164 Q12 158 25 164 T50 164 T75 164 T100 164 T125 164 T150 164 T175 164 T200 164 T225 164" stroke="#79bddb" stroke-width="3" fill="none"/>';
+
+    function cenaJanela(id) {
+      const info = C.cenas[id];
+      let c = '';
+      if (id === 'sol') {
+        c = '<rect width="200" height="140" fill="#79cdf3"/><rect y="90" width="200" height="45" fill="#bfeaff"/>' + MAR +
+          '<g class="tc-gira" style="transform-origin:138px 58px"><g stroke="#f5a300" stroke-width="5" stroke-linecap="round">' + raios(138, 58, 30, 43) + '</g></g>' +
+          '<circle cx="138" cy="58" r="25" fill="#ffd23f" stroke="#f5a300" stroke-width="3"/>';
+      } else if (id === 'nublado') {
+        c = '<rect width="200" height="140" fill="#b9c7d3"/>' + MAR.replace('#2f86b5', '#5f93ad') +
+          '<g class="tc-deriva">' + nuvem(55, 52, 1.1, '#e9eef2') + '</g><g class="tc-deriva2">' + nuvem(135, 82, 1, '#d5dde3') + nuvem(110, 36, 0.8, '#f4f7f9') + '</g>';
+      } else if (id === 'chuva') {
+        c = '<rect width="200" height="140" fill="#7c8d9b"/>' + MAR.replace('#2f86b5', '#3b6f8c') +
+          '<g class="tc-deriva">' + nuvem(60, 44, 1.2, '#9aa7b2') + nuvem(140, 50, 1.1, '#8896a2') + '</g>' + gotas(11, 20, 180, 66);
+      } else if (id === 'vento') {
+        c = '<rect width="200" height="140" fill="#a5def5"/>' + MAR +
+          '<ellipse cx="62" cy="136" rx="52" ry="13" fill="#e8c98a" stroke="#5c4033" stroke-width="3"/>' +
+          '<path d="M60 132 Q66 104 92 78" stroke="#8b5a2b" stroke-width="8" fill="none" stroke-linecap="round"/>' +
+          '<g stroke="#2e9d4a" stroke-width="7" fill="none" stroke-linecap="round"><path d="M92 78 Q122 66 150 90"/><path d="M92 78 Q116 52 146 56"/><path d="M92 78 Q104 108 134 112"/><path d="M92 78 Q70 62 48 76"/></g>' +
+          '<g stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round"><path class="tc-sopra" style="--d:0s" d="M10 40 Q40 30 70 40"/><path class="tc-sopra" style="--d:-.6s" d="M30 66 Q70 56 110 66"/><path class="tc-sopra" style="--d:-1.1s" d="M0 100 Q40 90 80 100"/></g>' +
+          '<g fill="#3fae4f" stroke="#2a7a37" stroke-width="1.5"><ellipse class="tc-folha" style="--d:0s" cx="20" cy="90" rx="6" ry="3"/><ellipse class="tc-folha" style="--d:-.9s" cx="10" cy="60" rx="6" ry="3"/><ellipse class="tc-folha" style="--d:-1.7s" cx="30" cy="110" rx="6" ry="3"/></g>';
+      } else if (id === 'tempestade') {
+        c = '<rect width="200" height="140" fill="#4c4a6b"/>' + MAR.replace('#2f86b5', '#27506b') +
+          '<g class="tc-deriva">' + nuvem(60, 40, 1.25, '#6b6a85') + nuvem(142, 46, 1.15, '#585773') + '</g>' + gotas(10, 24, 176, 70) +
+          '<polygon class="tc-raio" points="108,64 88,102 102,102 90,134 124,90 108,90 120,64" fill="#ffe44d" stroke="#f5a300" stroke-width="2.5" stroke-linejoin="round"/>';
+      } else {
+        c = '<rect width="200" height="200" fill="#d4dce1"/>' + MAR.replace('#2f86b5', '#8fa9b6') +
+          '<ellipse cx="150" cy="138" rx="40" ry="10" fill="#a9b6bd"/><path d="M130 136 Q150 100 172 136Z" fill="#a9b6bd"/>' +
+          '<rect class="tc-deriva" x="-20" y="46" width="240" height="22" rx="11" fill="#ffffff" opacity=".75"/>' +
+          '<rect class="tc-deriva2" x="-20" y="82" width="240" height="26" rx="13" fill="#ffffff" opacity=".8"/>' +
+          '<rect class="tc-deriva" x="-20" y="122" width="240" height="24" rx="12" fill="#ffffff" opacity=".75"/>' +
+          '<rect class="tc-deriva2" x="-20" y="156" width="240" height="26" rx="13" fill="#ffffff" opacity=".7"/>';
+      }
+      return '<svg viewBox="-5 -5 210 210" data-cena="' + id + '" role="img" aria-label="Escotilha do navio. Na janela, ' + info.pista + '" focusable="false">' +
+        '<defs><clipPath id="tc-clip"><circle cx="100" cy="100" r="91"/></clipPath></defs>' +
+        '<g clip-path="url(#tc-clip)">' + c + '</g>' +
+        '<circle cx="100" cy="100" r="96" fill="none" stroke="#b8902a" stroke-width="12"/><circle cx="100" cy="100" r="102" fill="none" stroke="#5c4033" stroke-width="3"/><circle cx="100" cy="100" r="90" fill="none" stroke="#5c4033" stroke-width="3"/>' +
+        '<g fill="#5c4033"><circle cx="100" cy="4" r="3.5"/><circle cx="196" cy="100" r="3.5"/><circle cx="100" cy="196" r="3.5"/><circle cx="4" cy="100" r="3.5"/></g></svg>';
+    }
+
+    /* Termômetro vertical (0 a 40 °C) */
+    function yTermo(v) { return 250 - v / 40 * 220; }
+    function termometroSvg(v) {
+      let ticks = '';
+      for (let t = 0; t <= 40; t += 5) {
+        const y = yTermo(t);
+        ticks += '<line x1="45" y1="' + y + '" x2="56" y2="' + y + '" stroke="#5c4033" stroke-width="3"/>' +
+          '<line x1="84" y1="' + y + '" x2="96" y2="' + y + '" stroke="#5c4033" stroke-width="3"/>' +
+          '<text x="100" y="' + (y + 7) + '" font-size="22" font-weight="600" fill="#2b2118">' + t + '</text>';
+      }
+      return '<svg viewBox="0 0 130 300" role="img" aria-label="Termômetro de 0 a 40 graus Celsius" focusable="false">' +
+        '<circle cx="70" cy="272" r="24" fill="#fff" stroke="#5c4033" stroke-width="4"/>' +
+        '<rect x="56" y="16" width="28" height="248" rx="14" fill="#fff" stroke="#5c4033" stroke-width="4"/>' +
+        '<circle cx="70" cy="272" r="18" fill="#d32f2f"/>' +
+        '<rect class="tc-merc" x="63" y="' + yTermo(v) + '" width="14" height="' + (278 - yTermo(v)) + '" fill="#d32f2f"/>' +
+        ticks + '<text x="6" y="22" font-size="21" font-weight="600" fill="#5c4033">°C</text></svg>';
+    }
+    function criarTermometro(valor, interativo, aoMudar) {
+      const wrap = h('div', { class: 'tc-termo', html: termometroSvg(valor) });
+      const svg = wrap.firstChild;
+      const merc = svg.querySelector('.tc-merc');
+      let v = valor;
+      function set(n, som) {
+        n = Math.max(0, Math.min(40, Math.round(n / 5) * 5));
+        const mudou = n !== v;
+        v = n;
+        merc.setAttribute('y', yTermo(v)); merc.setAttribute('height', 278 - yTermo(v));
+        if (interativo) { wrap.setAttribute('aria-valuenow', v); wrap.setAttribute('aria-valuetext', v + ' graus Celsius'); }
+        if (som && mudou) E.som.tocar('clique', { tom: Math.floor(v / 10) });
+        if (aoMudar) aoMudar(v);
+      }
+      if (interativo) {
+        wrap.setAttribute('role', 'slider'); wrap.setAttribute('tabindex', '0');
+        wrap.setAttribute('aria-label', 'Termômetro. Use as setas para cima e para baixo.');
+        wrap.setAttribute('aria-valuemin', '0'); wrap.setAttribute('aria-valuemax', '40');
+        wrap.setAttribute('aria-valuenow', v); wrap.setAttribute('aria-valuetext', v + ' graus Celsius');
+        svg.addEventListener('click', function (ev) {
+          const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+          const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+          set((250 - p.y) / 220 * 40, true);
+        });
+        wrap.addEventListener('keydown', function (ev) {
+          if (E.dialogoAberto()) return;
+          if (ev.key === 'ArrowUp' || ev.key === 'w' || ev.key === 'ArrowRight') { ev.preventDefault(); set(v + 5, true); }
+          else if (ev.key === 'ArrowDown' || ev.key === 's' || ev.key === 'ArrowLeft') { ev.preventDefault(); set(v - 5, true); }
+        });
+      }
+      return { el: wrap, set: set, get: function () { return v; } };
+    }
+
+    /* Pote do pluviômetro (0 a 50 mm) */
+    function yPote(mm) { return 158 - mm / 50 * 130; }
+    function poteSvg(mm) {
+      let ticks = '';
+      for (let t = 0; t <= 50; t += 10) {
+        const y = yPote(t);
+        ticks += '<line x1="30" y1="' + y + '" x2="42" y2="' + y + '" stroke="#5c4033" stroke-width="3"/>' +
+          '<text x="27" y="' + (y + 6) + '" text-anchor="end" font-size="22" font-weight="600" fill="#2b2118">' + t + '</text>';
+      }
+      const y = yPote(mm);
+      const agua = mm > 0 ? '<rect x="42" y="' + y + '" width="40" height="' + (158 - y) + '" fill="#4aa3df"/><path d="M42 ' + y + ' q5 -5 10 0 t10 0 t10 0 t10 0" stroke="#bfe3ff" stroke-width="3" fill="none"/>' : '';
+      return '<svg viewBox="0 0 100 190" role="img" aria-hidden="true" focusable="false">' +
+        '<rect x="38" y="20" width="48" height="142" rx="6" fill="#eef9ff" stroke="#5c4033" stroke-width="4"/>' + agua +
+        '<rect x="38" y="20" width="48" height="142" rx="6" fill="none" stroke="#5c4033" stroke-width="4"/>' + ticks +
+        '<text x="92" y="16" text-anchor="end" font-size="20" font-weight="600" fill="#1565c0">mm</text>' +
+        '<rect x="30" y="162" width="64" height="8" rx="3" fill="#8b5a2b"/></svg>';
+    }
+
+    /* Biruta: meia listrada apontando para cima a partir da origem */
+    function meia(comp, w0, w1, n) {
+      let s = '';
+      for (let i = 0; i < n; i++) {
+        const y0 = -i * comp / n, y1 = -(i + 1) * comp / n;
+        const a = w0 + (w1 - w0) * i / n, b = w0 + (w1 - w0) * (i + 1) / n;
+        s += '<polygon points="' + (-a) + ',' + y0 + ' ' + a + ',' + y0 + ' ' + b + ',' + y1 + ' ' + (-b) + ',' + y1 + '" fill="' + (i % 2 ? '#ffffff' : '#ff7a00') + '" stroke="#5c4033" stroke-width="2.4" stroke-linejoin="round"/>';
+      }
+      return s;
+    }
+    function birutaCima(dir) {
+      const ang = C.direcoes[dir].angulo;
+      return '<svg viewBox="0 0 220 220" data-dir="' + dir + '" role="img" aria-label="Biruta vista de cima, com a rosa dos ventos em volta" focusable="false">' +
+        '<circle cx="110" cy="110" r="74" fill="#fffdf3" stroke="#c9b37e" stroke-width="3" stroke-dasharray="6 5"/>' +
+        '<path d="M110 40V180M40 110H180" stroke="#e3d3a7" stroke-width="3"/>' +
+        '<g transform="rotate(' + ang + ' 110 110) translate(110 110)">' + meia(66, 11, 4, 5) + '</g>' +
+        '<circle cx="110" cy="110" r="8" fill="#8b5a2b" stroke="#2b2118" stroke-width="3"/>' +
+        '<g font-size="26" font-weight="600" text-anchor="middle" fill="#2b2118"><text x="110" y="28" fill="#c8321f">N</text><text x="110" y="212">S</text><text x="206" y="119">L</text><text x="14" y="119">O</text></g></svg>';
+    }
+    function birutaLado(forte) {
+      const rot = forte ? 90 : 168;
+      return '<svg viewBox="0 0 220 220" data-forte="' + (forte ? 1 : 0) + '" role="img" aria-label="Biruta vista de lado, presa no mastro" focusable="false">' +
+        '<rect y="190" width="220" height="30" fill="#8bc34a"/><rect x="44" y="52" width="9" height="140" fill="#8b5a2b" stroke="#2b2118" stroke-width="2.4"/>' +
+        '<circle cx="48.5" cy="52" r="8" fill="#c9a227" stroke="#2b2118" stroke-width="2.4"/>' +
+        '<g transform="translate(52 54) rotate(' + rot + ')">' + meia(forte ? 138 : 118, 15, forte ? 6 : 8, 6) + '</g></svg>';
+    }
+
+    /* Roda das estações */
+    const SETORES = [
+      { id: 'verao', a0: 0, a1: 90, cor: '#ffd54f' },
+      { id: 'outono', a0: 90, a1: 180, cor: '#f0a45a' },
+      { id: 'inverno', a0: 180, a1: 270, cor: '#9ccdf5' },
+      { id: 'primavera', a0: 270, a1: 360, cor: '#f6b8d0' }
+    ];
+    function polar(r, a) { const rad = a * Math.PI / 180; return [150 + r * Math.sin(rad), 150 - r * Math.cos(rad)]; }
+    function rodaSvg() {
+      let g = '';
+      SETORES.forEach(function (s) {
+        const e = C.estacoes[s.id];
+        const p0 = polar(140, s.a0), p1 = polar(140, s.a1), mid = polar(80, (s.a0 + s.a1) / 2);
+        g += '<g class="tc-setor" data-est="' + s.id + '" role="button" tabindex="0" aria-label="' + e.nome + ', ' + e.mesesLongo + '">' +
+          '<path class="corpo" d="M150 150 L' + p0[0].toFixed(1) + ' ' + p0[1].toFixed(1) + ' A140 140 0 0 1 ' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1) + ' Z" fill="' + s.cor + '"/>' +
+          '<g aria-hidden="true" text-anchor="middle" fill="#2b2118" pointer-events="none">' +
+          '<text x="' + mid[0].toFixed(1) + '" y="' + (mid[1] - 8).toFixed(1) + '" font-size="30">' + e.icone + '</text>' +
+          '<text x="' + mid[0].toFixed(1) + '" y="' + (mid[1] + 14).toFixed(1) + '" font-size="21" font-weight="600">' + e.nome + '</text>' +
+          '<text x="' + mid[0].toFixed(1) + '" y="' + (mid[1] + 32).toFixed(1) + '" font-size="18">' + e.meses + '</text></g>' +
+          '<g class="pins" aria-hidden="true" pointer-events="none"></g></g>';
+      });
+      return '<svg viewBox="0 0 300 300" role="group" aria-label="Roda das estações do ano no Brasil" focusable="false">' + g +
+        '<circle cx="150" cy="150" r="24" fill="#fff6dc" stroke="#5c4033" stroke-width="4" pointer-events="none"/><text x="150" y="160" font-size="26" text-anchor="middle" pointer-events="none" aria-hidden="true">🇧🇷</text></svg>';
+    }
+
+    /* Destinos da viagem */
+    function destinoSvg(id) {
+      let c = '';
+      if (id === 'manaus') {
+        c = '<rect width="300" height="150" fill="#9bdcf2"/><circle cx="250" cy="30" r="16" fill="#fff3a6" opacity=".9"/>' +
+          '<rect y="62" width="300" height="46" fill="#2a8d4a"/>' +
+          '<g fill="#1b7a3a" stroke="#14583a" stroke-width="2"><circle cx="20" cy="62" r="24"/><circle cx="64" cy="54" r="28"/><circle cx="116" cy="60" r="26"/><circle cx="168" cy="52" r="30"/><circle cx="222" cy="58" r="27"/><circle cx="276" cy="56" r="28"/></g>' +
+          '<rect y="106" width="300" height="44" fill="#6fb3b0"/><path d="M0 118 q15 -6 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0" stroke="#d7f1ee" stroke-width="3" fill="none"/><path d="M0 136 q15 -6 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0" stroke="#4f938f" stroke-width="3" fill="none"/>' +
+          '<g stroke="#5c4033" stroke-width="2.5"><rect x="38" y="62" width="9" height="46" fill="#8b5a2b"/><rect x="250" y="58" width="9" height="50" fill="#8b5a2b"/></g>' +
+          '<g fill="#1b7a3a" stroke="#14583a" stroke-width="2.5"><ellipse cx="42" cy="48" rx="26" ry="20"/><ellipse cx="254" cy="44" rx="28" ry="22"/></g>' +
+          '<g class="tc-deriva">' + nuvem(130, 24, .7, '#f4f7f9') + '</g><text x="150" y="100" font-size="22" text-anchor="middle">🦜</text>';
+      } else if (id === 'sertao') {
+        c = '<rect width="300" height="150" fill="#ffe2a8"/><circle cx="236" cy="38" r="24" fill="#ff9f1a" stroke="#e07b00" stroke-width="3"/>' +
+          '<rect y="88" width="300" height="62" fill="#d9a05b"/><path d="M0 88 Q70 74 140 88 T300 84 V92 H0Z" fill="#c78d48"/>' +
+          '<g stroke="#8b5a2b" stroke-width="2.5" fill="none" stroke-linecap="round"><path d="M20 112 l22 8 l-8 12 l26 6"/><path d="M200 108 l24 6 l-6 14 l30 4"/><path d="M110 130 l18 -6 l10 10 l20 -2"/></g>' +
+          '<g fill="#3f9a4a" stroke="#1f6a2b" stroke-width="3" stroke-linejoin="round"><rect x="76" y="40" width="18" height="76" rx="9"/><rect x="52" y="62" width="14" height="38" rx="7"/><rect x="104" y="52" width="14" height="42" rx="7"/><rect x="52" y="90" width="38" height="12" rx="6"/><rect x="88" y="82" width="30" height="12" rx="6"/></g>' +
+          '<g stroke="#7a5a2a" stroke-width="3" fill="none" stroke-linecap="round"><path d="M190 120 l-8 -18 M190 120 l0 -22 M190 120 l9 -18"/></g>';
+      } else {
+        c = '<rect width="300" height="150" fill="#cfe8f5"/><circle cx="256" cy="32" r="16" fill="#fff6c9"/>' +
+          '<path d="M0 78 Q60 52 130 76 T300 70 V150 H0Z" fill="#8ccf6a"/><path d="M0 108 Q80 86 160 106 T300 100 V150 H0Z" fill="#6fbf55"/>' +
+          '<g fill="#ffffff" opacity=".95"><circle cx="30" cy="96" r="3"/><circle cx="64" cy="118" r="3"/><circle cx="104" cy="92" r="3"/><circle cx="150" cy="122" r="3"/><circle cx="190" cy="98" r="3"/><circle cx="236" cy="120" r="3"/><circle cx="274" cy="96" r="3"/><circle cx="84" cy="136" r="3"/><circle cx="210" cy="138" r="3"/></g>' +
+          '<g stroke="#5c4033" stroke-width="3" stroke-linecap="round"><path d="M0 112 H300" stroke-dasharray="1 0" opacity=".0"/><path d="M110 104 v26 M150 106 v26 M190 104 v26 M110 112 H190 M110 122 H190"/></g>' +
+          '<g stroke="#5c4033" stroke-width="3"><rect x="236" y="62" width="8" height="60" fill="#8b5a2b"/></g><g fill="#1f6b3a" stroke="#14583a" stroke-width="2.5"><path d="M214 66 Q240 40 266 66 Q240 60 214 66Z"/><path d="M220 52 Q240 30 260 52 Q240 46 220 52Z"/></g>' +
+          '<text x="44" y="64" font-size="22" aria-hidden="true">🥶</text>';
+      }
+      return '<svg viewBox="0 0 300 150" role="img" aria-label="' + C.viagem.destinos[id].nome + '. ' + C.viagem.destinos[id].pista + '" focusable="false">' + c + '</svg>';
+    }
+
+    /* =====================================================================
+     * Níveis
+     * ===================================================================== */
+    function prepararNivel() {
+      limpar(cena); limpar(bandeja);
+      palco.classList.remove('tc-lado');
+    }
+
+    /* 1. Como está o tempo? */
+    async function nivelJanela(d, desafio) {
+      const ids = Object.keys(C.cenas);
+      await E.rodadas({
+        itens: ids, quantidade: d.quantidade, pausa: 300,
+        jogar: async function (id) {
+          const c = C.cenas[id];
+          limpar(cena); limpar(bandeja);
+          cena.appendChild(h('div', { class: 'tc-janela', html: cenaJanela(id) }));
+          const outros = amostra(ids.filter(function (x) { return x !== id; }), 3);
+          await escolher({
+            container: bandeja, texto: 'Como está o tempo?', icone: '🔭', colunas: 2, desafio: desafio,
+            opcoes: [id].concat(outros).map(function (x) { return { id: x, texto: C.cenas[x].nome, icone: C.cenas[x].icone }; }),
+            correta: id,
+            acerto: 'Isso! ' + c.nome + ': ' + c.pista,
+            erro: function (op) { return 'Isso seria ' + C.cenas[op.id].nome.toLowerCase() + '. Na janela, ' + c.pista; }
+          });
+        }
+      });
+    }
+
+    /* 2. Vista o capitão */
+    async function nivelRoupas(d, desafio) {
+      const cap = ctx.personagem();
+      await E.rodadas({
+        itens: C.roupas.condicoes, quantidade: d.quantidade, pausa: 300,
+        jogar: async function (cond) {
+          limpar(cena); limpar(bandeja);
+          const vestido = h('span', { class: 'tc-vestido', role: 'img', 'aria-label': 'Itens que o capitão está vestindo' });
+          cena.appendChild(h('div', { class: 'tc-cond' },
+            cartao(cond.icone, cond.texto),
+            h('div', { class: 'tc-capitao' },
+              h('span', { class: 'tc-bau', 'aria-hidden': 'true', text: '🧰' }),
+              h('span', { class: 'geo-sprite ' + cap.classe, style: '--tam:88px', 'aria-hidden': 'true' }),
+              vestido)));
+          const certos = amostra(cond.certos, 2);
+          const errados = amostra(cond.errados, 4);
+          await pegarItens({
+            container: bandeja, certos: certos, errados: errados, qtd: 2, desafio: desafio,
+            aoPegar: function (id, it) { vestido.appendChild(h('span', { 'aria-hidden': 'true', text: it.icone })); E.som.tocar('soltar'); }
+          });
+        }
+      });
+    }
+
+    /* 3. O termômetro */
+    async function nivelTermometro(d, desafio) {
+      palco.classList.add('tc-lado');
+      const valores = E.embaralhar([0, 5, 10, 15, 20, 25, 30, 35, 40]);
+      const itens = [
+        { p: 'A', alvo: valores[0] }, { p: 'A', alvo: valores[1] }, { p: 'A', alvo: valores[2] },
+        { p: 'B' }, { p: 'B' }
+      ];
+      const cenasB = E.embaralhar(C.cenasTermometro);
+      let bi = 0;
+      await E.rodadas({
+        itens: itens, embaralhar: false, pausa: 300,
+        jogar: async function (r) {
+          limpar(cena); limpar(bandeja);
+          palco.classList.add('tc-lado');
+          if (r.p === 'A') {
+            const inicios = [5, 10, 15, 20, 25, 30].filter(function (x) { return x !== r.alvo; });
+            const inicio = inicios[Math.floor(Math.random() * inicios.length)];
+            const leitura = h('output', { 'aria-hidden': 'true', text: String(inicio) });
+            const termo = criarTermometro(inicio, true, function (v) { leitura.textContent = String(v); });
+            if (TESTE) termo.el.setAttribute('data-alvo', r.alvo);
+            cena.appendChild(termo.el);
+            const subir = h('button', { type: 'button', class: 'geo-btn', 'aria-label': 'Subir 5 graus', text: '▲' });
+            const descer = h('button', { type: 'button', class: 'geo-btn', 'aria-label': 'Descer 5 graus', text: '▼' });
+            const pronto = h('button', { type: 'button', class: 'geo-btn geo-btn--principal largo', text: C.textos.pronto });
+            subir.addEventListener('click', function () { termo.set(termo.get() + 5, true); });
+            descer.addEventListener('click', function () { termo.set(termo.get() - 5, true); });
+            bandeja.appendChild(cartao('🌡️', fmt(C.textos.marqueCurto, { v: '<b>' + r.alvo + '</b>' })));
+            bandeja.appendChild(h('div', { class: 'tc-leitura' }, leitura, h('small', { text: '°C' })));
+            bandeja.appendChild(h('div', { class: 'tc-botoes' }, subir, descer, pronto));
+            ctx.setInstrucao(fmt(C.textos.marque, { v: r.alvo }), { falar: false });
+            try { termo.el.focus({ preventScroll: true }); } catch (e) { termo.el.focus(); }
+            await new Promise(function (fim) {
+              function confirmar() {
+                if (E.dialogoAberto()) return;
+                const v = termo.get();
+                if (v === r.alvo) {
+                  desafio.acerto('Isso! O termômetro marca ' + v + ' °C.', { el: termo.el });
+                  pronto.setAttribute('aria-disabled', 'true');
+                  E.esperar(900).then(fim);
+                  termo.el.removeEventListener('keydown', teclar);
+                  pronto.removeEventListener('click', confirmar);
+                } else {
+                  const n = Math.abs(v - r.alvo) / 5;
+                  const modelo = v < r.alvo ? C.textos.subir : C.textos.descer;
+                  desafio.erro(fmt(modelo, { v: v, n: n, r: C.textos.risquinho[n === 1 ? 0 : 1] }), { el: termo.el });
+                }
+              }
+              function teclar(ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); confirmar(); } }
+              pronto.addEventListener('click', confirmar);
+              termo.el.addEventListener('keydown', teclar);
+            });
+          } else {
+            const cc = cenasB[bi % cenasB.length]; bi += 1;
+            const outras = amostra(C.cenasTermometro.filter(function (x) { return Math.abs(x.temp - cc.temp) >= 15; }), 2);
+            const termo = criarTermometro(cc.temp, false);
+            termo.el.style.cursor = 'default';
+            if (TESTE) termo.el.setAttribute('data-valor', cc.temp);
+            cena.appendChild(termo.el);
+            ctx.setInstrucao(fmt(C.textos.cenaTermo, { v: cc.temp }), { falar: false });
+            await escolher({
+              container: bandeja, texto: C.textos.cenaPergunta, icone: '🌡️', colunas: 1, desafio: desafio,
+              opcoes: [cc].concat(outras).map(function (x) { return { id: x.nome, texto: x.nome, icone: x.icone }; }),
+              correta: cc.nome,
+              acerto: fmt(C.textos.termoAcerto, { v: cc.temp }),
+              erro: function (op) {
+                const w = C.cenasTermometro.filter(function (x) { return x.nome === op.id; })[0];
+                return fmt(C.textos.cenaTermoErro, { w: w.temp, v: cc.temp });
+              }
+            });
+          }
+        }
+      });
+      palco.classList.remove('tc-lado');
+    }
+
+    /* 4. Chuva e vento */
+    function sorteioChuva(tipo) {
+      const todos = [0, 10, 20, 30, 40, 50];
+      let v;
+      if (tipo === 'nao') v = [0].concat(amostra([10, 20, 30, 40, 50], 2));
+      else if (tipo === 'menos') v = amostra([10, 20, 30, 40, 50], 3);
+      else v = amostra(todos, 3);
+      return E.embaralhar(v);
+    }
+    async function nivelInstrumentos(d, desafio) {
+      const tiposChuva = amostra(['mais', 'nao', 'menos'], 2);
+      const dirs = Object.keys(C.direcoes);
+      const itens = [
+        { t: 'chuva', tipo: tiposChuva[0] }, { t: 'chuva', tipo: tiposChuva[1] },
+        { t: 'biruta', dir: dirs[Math.floor(Math.random() * 4)] },
+        { t: 'forca', forte: Math.random() < 0.5 },
+        { t: 'ligar' }
+      ];
+      await E.rodadas({
+        itens: itens, embaralhar: false, pausa: 300,
+        jogar: async function (r) {
+          limpar(cena); limpar(bandeja);
+          if (r.t === 'chuva') {
+            const cp = C.chuvaPerguntas[r.tipo];
+            const mms = sorteioChuva(r.tipo);
+            const alvoMm = r.tipo === 'nao' ? 0 : (r.tipo === 'menos' ? Math.min.apply(null, mms) : Math.max.apply(null, mms));
+            desafio.setDica(cp.dica);
+            ctx.setInstrucao(cp.texto, { falar: false });
+            const potes = h('div', { class: 'tc-potes', role: 'group', 'aria-label': 'Pluviômetros' });
+            cena.appendChild(potes);
+            bandeja.appendChild(cartao('🧪', cp.texto));
+            await new Promise(function (fim) {
+              mms.forEach(function (mm, i) {
+                const dia = C.dias3[i];
+                const b = h('button', { type: 'button', class: 'tc-pote', 'data-mm': mm, 'aria-label': dia + ': pluviômetro com ' + mm + ' milímetros', html: '<span class="tc-pote__dia">' + dia + '</span>' + poteSvg(mm) });
+                marcar(b, mm === alvoMm);
+                b.addEventListener('click', function () {
+                  if (E.dialogoAberto() || b.getAttribute('aria-disabled') === 'true') return;
+                  if (mm === alvoMm) {
+                    b.classList.add('certa');
+                    Array.prototype.forEach.call(potes.children, function (x) { x.setAttribute('aria-disabled', 'true'); });
+                    desafio.acerto('Isso! ' + dia + ' teve ' + mm + ' mm de chuva.', { el: b });
+                    E.esperar(900).then(fim);
+                  } else {
+                    b.classList.add('tentada'); b.setAttribute('aria-disabled', 'true');
+                    desafio.erro(fmt(cp.erro, { dia: dia, mm: mm }), { el: b });
+                  }
+                });
+                potes.appendChild(b);
+              });
+              E.gradeNavegavel(potes, '.tc-pote', { colunas: 3 });
+              potes.firstChild.focus({ preventScroll: true });
+            });
+          } else if (r.t === 'biruta') {
+            desafio.setDica(C.biruta.dica);
+            ctx.setInstrucao(C.biruta.pergunta, { falar: false });
+            cena.appendChild(h('div', { class: 'tc-biruta', html: birutaCima(r.dir) }));
+            cena.appendChild(h('p', { class: 'tc-legenda-cena', text: 'Biruta vista de cima' }));
+            await escolher({
+              container: bandeja, texto: C.biruta.pergunta, icone: '🎏', colunas: 2, desafio: desafio,
+              opcoes: Object.keys(C.direcoes).map(function (k) { return { id: k, texto: C.direcoes[k].nome + ' (' + k + ')' }; }),
+              correta: r.dir,
+              acerto: fmt(C.biruta.acerto, { dir: C.direcoes[r.dir].nome }),
+              erro: function () { return C.biruta.erro; }
+            });
+          } else if (r.t === 'forca') {
+            const f = C.biruta.forca;
+            desafio.setDica(f.dica);
+            ctx.setInstrucao(f.pergunta, { falar: false });
+            cena.appendChild(h('div', { class: 'tc-biruta', html: birutaLado(r.forte) }));
+            cena.appendChild(h('p', { class: 'tc-legenda-cena', text: 'Biruta vista de lado' }));
+            await escolher({
+              container: bandeja, texto: f.pergunta, icone: '🎏', colunas: 2, desafio: desafio,
+              opcoes: [{ id: 'forte', texto: 'Forte', icone: '💨' }, { id: 'fraco', texto: 'Fraco', icone: '🍃' }],
+              correta: r.forte ? 'forte' : 'fraco',
+              acerto: r.forte ? f.forte : f.fraco,
+              erro: function () { return r.forte ? f.erroForte : f.erroFraco; }
+            });
+          } else {
+            const L = C.ligacoes;
+            desafio.setDica(L.dica);
+            ctx.setInstrucao(L.instrucao, { falar: false });
+            const alvos = h('div', { class: 'tc-alvos', role: 'group', 'aria-label': 'Instrumentos' });
+            E.embaralhar(Object.keys(L.alvos)).forEach(function (k) {
+              const a = L.alvos[k];
+              alvos.appendChild(h('button', { type: 'button', class: 'tc-alvo', 'data-alvo': k, 'aria-label': a.nome },
+                h('span', { class: 'ic', 'aria-hidden': 'true', text: a.icone }),
+                h('span', { 'aria-hidden': 'true', text: a.nome }),
+                h('span', { class: 'lig', 'aria-hidden': 'true' })));
+            });
+            cena.appendChild(alvos);
+            const chips = h('div', { class: 'tc-chips', role: 'group', 'aria-label': 'O que cada instrumento mede' });
+            E.embaralhar(L.itens).forEach(function (it) {
+              const chip = h('button', { type: 'button', class: 'tc-chip', 'data-id': it.id, 'data-alvo-certo': TESTE ? it.alvo : null, 'aria-label': it.nome },
+                h('span', { class: 'ic', 'aria-hidden': 'true', text: it.icone }),
+                h('span', { 'aria-hidden': 'true', text: it.nome }));
+              chips.appendChild(chip);
+            });
+            bandeja.appendChild(chips);
+            const gc = E.gradeNavegavel(chips, '.tc-chip', { colunas: 3 });
+            E.gradeNavegavel(alvos, '.tc-alvo', { colunas: 1 });
+            let faltam = L.itens.length;
+            await new Promise(function (fim) {
+              const dnd = E.arrastarSoltar({
+                container: palco, itens: '.tc-chip', alvos: '.tc-alvo',
+                aoSoltar: function (item, alvo) {
+                  const it = L.itens.filter(function (x) { return x.id === item.getAttribute('data-id'); })[0];
+                  const k = alvo.getAttribute('data-alvo');
+                  if (it.alvo !== k) { desafio.erro(it.erro, { el: alvo }); tremer(alvo); return false; }
+                  desafio.acerto(it.acerto, { el: alvo });
+                  E.som.tocar('soltar');
+                  alvo.classList.add('feito');
+                  alvo.querySelector('.lig').textContent = it.icone + ' ' + it.nome;
+                  alvo.setAttribute('aria-label', L.alvos[k].nome + ' mede ' + it.nome.toLowerCase());
+                  alvo.setAttribute('aria-disabled', 'true');
+                  const prox = item.nextElementSibling || item.previousElementSibling;
+                  item.parentNode.removeChild(item);
+                  gc.atualizar();
+                  faltam -= 1;
+                  if (faltam > 0) { if (prox) prox.focus(); }
+                  else { dnd.destruir(); E.esperar(1000).then(fim); }
+                  return true;
+                }
+              });
+            });
+          }
+        }
+      });
+    }
+
+    /* 5. Tempo ou clima? */
+    function textoComChave(el, texto, palavra) {
+      const i = texto.indexOf(palavra);
+      if (i < 0) { el.textContent = texto; return; }
+      el.appendChild(document.createTextNode(texto.slice(0, i)));
+      el.appendChild(h('b', { text: palavra }));
+      el.appendChild(document.createTextNode(texto.slice(i + palavra.length)));
+    }
+    async function nivelFrases(d, desafio) {
+      const tempos = amostra(C.frases.filter(function (f) { return f.tipo === 'tempo'; }), d.quantidade / 2);
+      const climas = amostra(C.frases.filter(function (f) { return f.tipo === 'clima'; }), d.quantidade / 2);
+      const itens = E.embaralhar(tempos.concat(climas));
+      const caixas = h('div', { class: 'tc-caixas', role: 'group', 'aria-label': 'Caixas' });
+      ['tempo', 'clima'].forEach(function (k) {
+        const cx = C.caixas[k];
+        caixas.appendChild(h('button', { type: 'button', class: 'tc-caixa ' + k, 'data-caixa': k, 'aria-label': cx.nome + ' (' + cx.sub + ')' },
+          h('span', { class: 'ic', 'aria-hidden': 'true', text: cx.icone }),
+          h('span', { class: 'nm', 'aria-hidden': 'true', text: cx.nome }),
+          h('span', { class: 'sb', 'aria-hidden': 'true', text: cx.sub })));
+      });
+      cena.appendChild(caixas);
+      E.gradeNavegavel(caixas, '.tc-caixa', { colunas: 2 });
+      let atual = null, fimRodada = null;
+      const dnd = E.arrastarSoltar({
+        container: palco, itens: '.tc-carta', alvos: '.tc-caixa',
+        aoSoltar: function (item, alvo) {
+          if (!atual) return false;
+          const k = alvo.getAttribute('data-caixa');
+          if (k !== atual.tipo) {
+            desafio.erro(fmt(atual.tipo === 'tempo' ? C.fraseMsgs.erroTempo : C.fraseMsgs.erroClima, { p: atual.palavra }), { el: alvo });
+            tremer(alvo); return false;
+          }
+          desafio.acerto(fmt(atual.tipo === 'tempo' ? C.fraseMsgs.acertoTempo : C.fraseMsgs.acertoClima, { p: atual.palavra }), { el: alvo });
+          E.som.tocar('soltar');
+          const f = fimRodada; fimRodada = null; atual = null; f();
+          return true;
+        }
+      });
+      await E.rodadas({
+        itens: itens, embaralhar: false, pausa: 300,
+        jogar: async function (fr) {
+          limpar(bandeja);
+          const tx = h('span', { class: 'tx', 'aria-hidden': 'true' });
+          textoComChave(tx, fr.texto, fr.palavra);
+          const carta = h('button', { type: 'button', class: 'tc-carta', 'data-tipo': TESTE ? fr.tipo : null, 'aria-label': 'Carta: ' + fr.texto + ' Arraste para Tempo ou Clima.' },
+            h('span', { class: 'ic', 'aria-hidden': 'true', text: '📜' }), tx);
+          bandeja.appendChild(carta);
+          bandeja.appendChild(h('p', { class: 'tc-dica-baixa', text: 'Arraste a carta para uma caixa.' }));
+          atual = fr;
+          try { carta.focus({ preventScroll: true }); } catch (e) { carta.focus(); }
+          await new Promise(function (res) { fimRodada = res; });
+          carta.classList.add('certa');
+          await E.esperar(700);
+        }
+      });
+      dnd.destruir();
+      limpar(bandeja);
+    }
+
+    /* 6. Diário de bordo */
+    const FAIXA_TEMP = { sol: [26, 34], nublado: [18, 25], chuva: [15, 23], vento: [14, 22], tempestade: [20, 28] };
+    function gerarSemana() {
+      const tipos = Object.keys(C.tiposDia);
+      for (let t = 0; t < 1500; t++) {
+        const dias = C.dias.map(function () {
+          const tp = tipos[Math.floor(Math.random() * tipos.length)];
+          const f = FAIXA_TEMP[tp];
+          const temp = f[0] + Math.floor(Math.random() * (f[1] - f[0] + 1));
+          let mm = 0;
+          if (tp === 'chuva') mm = 5 * (1 + Math.floor(Math.random() * 6));
+          if (tp === 'tempestade') mm = 30 + 5 * Math.floor(Math.random() * 5);
+          return { tipo: tp, temp: temp, mm: mm };
+        });
+        const unico = function (campo, extremo) {
+          const vals = dias.map(function (x) { return x[campo]; });
+          const alvo = extremo(vals);
+          return vals.filter(function (v) { return v === alvo; }).length === 1;
+        };
+        const mx = function (a) { return Math.max.apply(null, a); }, mn = function (a) { return Math.min.apply(null, a); };
+        const chuvas = dias.filter(function (x) { return x.mm > 0; }).length;
+        const sois = dias.filter(function (x) { return x.tipo === 'sol'; }).length;
+        const cont = {}; dias.forEach(function (x) { cont[x.tipo] = (cont[x.tipo] || 0) + 1; });
+        const maior = mx(Object.keys(cont).map(function (k) { return cont[k]; }));
+        const modas = Object.keys(cont).filter(function (k) { return cont[k] === maior; });
+        if (chuvas >= 1 && chuvas <= 4 && sois >= 1 && maior >= 2 && modas.length === 1 && unico('temp', mx) && unico('temp', mn) && unico('mm', mx)) return dias;
+      }
+      return [
+        { tipo: 'sol', temp: 31, mm: 0 }, { tipo: 'sol', temp: 29, mm: 0 }, { tipo: 'chuva', temp: 20, mm: 15 },
+        { tipo: 'tempestade', temp: 22, mm: 40 }, { tipo: 'nublado', temp: 17, mm: 0 }, { tipo: 'sol', temp: 33, mm: 0 }, { tipo: 'vento', temp: 19, mm: 0 }
+      ];
+    }
+    async function nivelDiario(d, desafio) {
+      const semana = gerarSemana();
+      const tabela = h('div', { class: 'tc-semana', role: 'group', 'aria-label': 'Diário de bordo da semana' });
+      const celulas = semana.map(function (x, i) {
+        const td = C.tiposDia[x.tipo], dia = C.dias[i];
+        const b = h('button', { type: 'button', class: 'tc-dia inativo', 'data-i': i, 'aria-label': dia.nome + ': ' + td.nome + ', ' + x.temp + ' graus, ' + x.mm + ' milímetros de chuva' },
+          h('span', { class: 'd', 'aria-hidden': 'true', text: dia.abrev }),
+          h('span', { class: 'i', 'aria-hidden': 'true', text: td.icone }),
+          h('span', { class: 'n', 'aria-hidden': 'true', text: td.nome }),
+          h('span', { class: 't', 'aria-hidden': 'true', text: x.temp + ' °C' }),
+          h('span', { class: 'm', 'aria-hidden': 'true', text: x.mm + ' mm' }));
+        tabela.appendChild(b);
+        return b;
+      });
+      cena.appendChild(tabela);
+      E.gradeNavegavel(tabela, '.tc-dia', { colunas: 4 });
+      const mx = function (k) { return Math.max.apply(null, semana.map(function (x) { return x[k]; })); };
+      const mn = function (k) { return Math.min.apply(null, semana.map(function (x) { return x[k]; })); };
+      const idxDe = function (f) { const r = []; semana.forEach(function (x, i) { if (f(x)) r.push(i); }); return r; };
+      const chuvosos = idxDe(function (x) { return x.mm > 0; });
+      const soleados = idxDe(function (x) { return x.tipo === 'sol'; });
+      let ativo = false, alvoDia = null, aoDia = null;
+      function pisca(lista) {
+        lista.forEach(function (i) { celulas[i].classList.remove('tc-pisca'); void celulas[i].offsetWidth; celulas[i].classList.add('tc-pisca'); });
+        setTimeout(function () { lista.forEach(function (i) { celulas[i].classList.remove('tc-pisca'); }); }, 1700);
+      }
+      function ativar(sim) { ativo = sim; celulas.forEach(function (c) { c.classList.toggle('inativo', !sim); c.setAttribute('aria-disabled', sim ? 'false' : 'true'); }); }
+      celulas.forEach(function (b, i) {
+        b.addEventListener('click', function () {
+          if (!ativo || E.dialogoAberto() || !aoDia) return;
+          aoDia(i, b);
+        });
+      });
+      const modelos = Object.keys(C.diarioPerguntas);
+      const sorteadas = amostra(modelos, d.quantidade).map(function (k) { return { k: k, dia: Math.floor(Math.random() * 7) }; });
+      const M = C.diarioMsgs;
+      await E.rodadas({
+        itens: sorteadas, embaralhar: false, pausa: 300,
+        jogar: async function (q) {
+          limpar(bandeja); ativar(false);
+          const modelo = C.diarioPerguntas[q.k];
+          const texto = fmt(modelo.texto, { em: C.dias[q.dia].em });
+          desafio.setDica(modelo.dica);
+          ctx.setInstrucao(texto, { falar: false });
+          const porDia = (q.k === 'mais-quente' || q.k === 'mais-frio' || q.k === 'mais-chuva');
+          if (porDia) {
+            const alvoI = semana.findIndex(function (x, i) {
+              return q.k === 'mais-quente' ? x.temp === mx('temp') : q.k === 'mais-frio' ? x.temp === mn('temp') : x.mm === mx('mm');
+            });
+            bandeja.appendChild(cartao('📔', texto));
+            celulas.forEach(function (c, i) { c.removeAttribute('data-correto'); marcar(c, i === alvoI); });
+            ativar(true);
+            await new Promise(function (fim) {
+              aoDia = function (i, b) {
+                const x = semana[i], td = C.tiposDia[x.tipo];
+                if (celulas[i].classList.contains('certa')) return;
+                if (i === alvoI) {
+                  b.classList.add('certa'); ativar(false);
+                  desafio.acerto(fmt(M.acertoDia, { dia: maiuscula(C.dias[i].nome), icone: td.icone, t: x.temp, mm: x.mm }), { el: b });
+                  E.esperar(1000).then(fim);
+                } else {
+                  b.classList.add('tentada');
+                  desafio.erro(fmt(q.k === 'mais-quente' ? M.quente : q.k === 'mais-frio' ? M.frio : M.chuva, { dia: maiuscula(C.dias[i].nome), t: x.temp, mm: x.mm }), { el: b });
+                }
+              };
+              celulas[0].focus({ preventScroll: true });
+            });
+            celulas.forEach(function (c) { c.classList.remove('certa', 'tentada'); });
+          } else if (q.k === 'contar-chuva' || q.k === 'contar-sol') {
+            const resp = q.k === 'contar-chuva' ? chuvosos.length : soleados.length;
+            await escolher({
+              container: bandeja, texto: texto, icone: '📔', colunas: 4, ordem: true, desafio: desafio,
+              opcoes: [0, 1, 2, 3, 4, 5, 6, 7].map(function (n) { return { id: n, texto: String(n) }; }),
+              correta: resp,
+              acerto: fmt(M.acertoNum, { n: resp }),
+              erro: function () { pisca(q.k === 'contar-chuva' ? chuvosos : soleados); return q.k === 'contar-chuva' ? M.contar : M.contarSol; }
+            });
+          } else if (q.k === 'guarda-chuva') {
+            const x = semana[q.dia];
+            const sim = x.mm > 0;
+            await escolher({
+              container: bandeja, texto: texto, icone: '☂️', colunas: 2, desafio: desafio,
+              opcoes: [{ id: 'sim', texto: 'Sim', icone: '☂️' }, { id: 'nao', texto: 'Não', icone: '🙅' }],
+              correta: sim ? 'sim' : 'nao',
+              acerto: sim ? fmt(M.guardaSim, { mm: x.mm }) : M.guardaNao,
+              erro: function () { pisca([q.dia]); return sim ? fmt(M.guardaSim, { mm: x.mm }) : M.guardaNao; }
+            });
+          } else {
+            const cont = {}; semana.forEach(function (x) { cont[x.tipo] = (cont[x.tipo] || 0) + 1; });
+            const moda = Object.keys(cont).sort(function (a, b) { return cont[b] - cont[a]; })[0];
+            const outros = amostra(Object.keys(C.tiposDia).filter(function (k) { return k !== moda; }), 3);
+            await escolher({
+              container: bandeja, texto: texto, icone: '📔', colunas: 2, desafio: desafio,
+              opcoes: [moda].concat(outros).map(function (k) { return { id: k, texto: C.tiposDia[k].nome, icone: C.tiposDia[k].icone }; }),
+              correta: moda,
+              acerto: 'Isso! ' + C.tiposDia[moda].nome + ' apareceu ' + cont[moda] + ' vezes.',
+              erro: function (op) {
+                pisca(idxDe(function (x) { return x.tipo === op.id; }));
+                return M.tempoMais;
+              }
+            });
+          }
+          ativar(false);
+        }
+      });
+    }
+
+    /* 7. As quatro estações */
+    async function nivelEstacoes(d, desafio) {
+      const roda = h('div', { class: 'tc-roda', html: rodaSvg() });
+      cena.appendChild(roda);
+      const setores = {};
+      Array.prototype.forEach.call(roda.querySelectorAll('.tc-setor'), function (g) { setores[g.getAttribute('data-est')] = g; });
+      E.gradeNavegavel(roda.firstChild, '.tc-setor', { colunas: 2 });
+      const pinsUsados = { verao: 0, outono: 0, inverno: 0, primavera: 0 };
+      const cartas = amostra(C.cartasEstacao, d.quantidade).map(function (c) { return { k: 'carta', c: c }; });
+      const perguntas = C.perguntasEstacao.map(function (p) { return { k: 'pergunta', p: p }; });
+      let atual = null, fimRodada = null;
+      const dnd = E.arrastarSoltar({
+        container: palco, itens: '.tc-carta', alvos: '.tc-setor',
+        aoSoltar: function (item, alvo) {
+          if (!atual) return false;
+          const est = alvo.getAttribute('data-est');
+          if (est !== atual.est) {
+            desafio.erro('Essa carta não é de ' + C.estacoes[est].nome.toLowerCase() + '. ' + atual.pista, { el: alvo });
+            tremer(alvo); return false;
+          }
+          desafio.acerto(atual.porque, { el: alvo });
+          E.som.tocar('soltar');
+          alvo.classList.add('tc-ok');
+          const s = SETORES.filter(function (x) { return x.id === est; })[0];
+          const n = pinsUsados[est]++;
+          const pos = polar(124, (s.a0 + s.a1) / 2 + (n - 1) * 24);
+          const pin = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          pin.setAttribute('x', pos[0].toFixed(1)); pin.setAttribute('y', (pos[1] + 7).toFixed(1));
+          pin.setAttribute('font-size', '22'); pin.setAttribute('text-anchor', 'middle'); pin.textContent = atual.icone;
+          alvo.querySelector('.pins').appendChild(pin);
+          const f = fimRodada; fimRodada = null; atual = null; f();
+          return true;
+        }
+      });
+      await E.rodadas({
+        itens: cartas.concat(perguntas), embaralhar: false, pausa: 300,
+        jogar: async function (r) {
+          limpar(bandeja);
+          if (r.k === 'carta') {
+            const c = r.c;
+            ctx.setInstrucao(C.niveis[6].instrucao, { falar: false });
+            const carta = h('button', { type: 'button', class: 'tc-carta', 'data-id': c.id, 'data-est': TESTE ? c.est : null, 'aria-label': 'Carta: ' + c.texto + '. Arraste para a estação certa na roda.' },
+              h('span', { class: 'ic', 'aria-hidden': 'true', text: c.icone }),
+              h('span', { class: 'tx', 'aria-hidden': 'true', text: c.texto }));
+            bandeja.appendChild(carta);
+            bandeja.appendChild(h('p', { class: 'tc-dica-baixa', text: 'Arraste a carta para a roda.' }));
+            atual = c;
+            try { carta.focus({ preventScroll: true }); } catch (e) { carta.focus(); }
+            await new Promise(function (res) { fimRodada = res; });
+            carta.classList.add('certa');
+            await E.esperar(700);
+          } else {
+            const p = r.p;
+            ctx.setInstrucao(p.texto, { falar: false });
+            await escolher({
+              container: bandeja, texto: p.texto, icone: p.icone, colunas: 1, desafio: desafio,
+              opcoes: p.opcoes.map(function (k) { return { id: k, texto: C.estacoes[k].nome, icone: C.estacoes[k].icone }; }),
+              correta: p.correta, acerto: p.explicacao,
+              erro: function (op) { return 'Não é ' + C.estacoes[op.id].nome.toLowerCase() + '. ' + p.pistaErro; }
+            });
+          }
+        }
+      });
+      dnd.destruir();
+    }
+
+    /* 8. Previsão para a viagem */
+    function opcoesNumero(valor, passo, max) {
+      const base = [valor];
+      const cand = E.embaralhar([-2, -1, 1, 2, 3].map(function (k) { return valor + k * passo; }).filter(function (v) { return v >= 0 && v <= max; }));
+      return E.embaralhar(base.concat(cand.slice(0, 2)));
+    }
+    async function nivelViagem(d, desafio) {
+      const V = C.viagem;
+      const itens = [];
+      Object.keys(V.destinos).forEach(function (k) { itens.push({ t: 'clima', destino: k }); itens.push({ t: 'mala', destino: k }); });
+      V.leitura.forEach(function (x) { itens.push({ t: 'leitura', x: x, destino: x.destino }); });
+      V.frasesLugar.forEach(function (x) { itens.push({ t: 'frase', x: x, destino: x.destino }); });
+      await E.rodadas({
+        itens: itens, quantidade: d.quantidade, pausa: 300,
+        jogar: async function (r) {
+          limpar(cena); limpar(bandeja);
+          const dest = V.destinos[r.destino];
+          if (r.t !== 'leitura') cena.appendChild(h('figure', { class: 'tc-destino' }, h('div', { html: destinoSvg(r.destino) }),
+            h('figcaption', { text: dest.nome })));
+          if (r.t === 'clima') {
+            desafio.setDica(V.dicas.clima);
+            ctx.setInstrucao(V.perguntaClima, { falar: false });
+            await escolher({
+              container: bandeja, texto: V.perguntaClima, icone: '🌍', colunas: 1, desafio: desafio,
+              opcoes: Object.keys(V.climas).map(function (k) { return { id: k, texto: V.climas[k] }; }),
+              correta: r.destino,
+              acerto: 'Isso! ' + V.climas[r.destino] + '. ' + dest.pista,
+              erro: function () { return 'Não é esse. ' + dest.pista; }
+            });
+          } else if (r.t === 'mala') {
+            desafio.setDica(V.dicas.mala);
+            const texto = fmt(V.perguntaMala, { curto: dest.curto });
+            ctx.setInstrucao(texto, { falar: false });
+            const mala = h('span', { class: 'v', role: 'img', 'aria-label': 'Itens na mala' });
+            const linha = h('div', { class: 'tc-vestido-linha' }, h('span', { 'aria-hidden': 'true', text: '🧳 Mala:' }), mala);
+            await pegarItens({
+              container: bandeja, certos: amostra(dest.mala.certos, 2), errados: amostra(dest.mala.errados, 3), qtd: 2, desafio: desafio,
+              topo: linha,
+              aoPegar: function (id, it) { mala.appendChild(h('span', { 'aria-hidden': 'true', text: it.icone })); E.som.tocar('soltar'); }
+            });
+          } else if (r.t === 'leitura') {
+            const x = r.x;
+            const termo = x.instrumento === 'termometro';
+            desafio.setDica(V.dicas.leitura);
+            ctx.setInstrucao(x.texto, { falar: false });
+            const instr = termo ? criarTermometro(x.valor, false).el : h('div', { class: 'tc-instr pote', html: poteSvg(x.valor) });
+            if (termo) { instr.classList.add('tc-instr'); instr.style.cursor = 'default'; }
+            const dir = h('div', null);
+            const un = termo ? ' °C' : ' mm';
+            const nums = termo ? opcoesNumero(x.valor, 5, 40) : opcoesNumero(x.valor, 10, 50);
+            const grade = h('div', { class: 'tc-leitura-grade' }, instr, dir);
+            bandeja.appendChild(grade);
+            await escolher({
+              container: dir, texto: termo ? 'Quantos graus?' : 'Quantos milímetros?', colunas: 1, desafio: desafio,
+              opcoes: nums.map(function (n) { return { id: n, texto: n + un }; }),
+              correta: x.valor,
+              acerto: 'Isso! Marca ' + x.valor + un + '.',
+              erro: function (op) { return 'Marca ' + op.id + un + '? Olhe de novo onde o ' + (termo ? 'vermelho' : 'azul') + ' termina.'; }
+            });
+          } else {
+            const x = r.x;
+            desafio.setDica(V.dicas.frase);
+            ctx.setInstrucao(V.perguntaFrase, { falar: false });
+            const tx = h('span', { class: 'tc-cartao__txt' });
+            textoComChave(tx, x.texto, x.palavra);
+            bandeja.appendChild(h('div', { class: 'tc-cartao' }, h('span', { class: 'tc-cartao__ico', 'aria-hidden': 'true', text: '📜' }), tx));
+            await escolher({
+              container: bandeja, texto: V.perguntaFrase, colunas: 2, desafio: desafio,
+              opcoes: [{ id: 'tempo', texto: 'Tempo', icone: '⛅' }, { id: 'clima', texto: 'Clima', icone: '🌍' }],
+              correta: x.tipo,
+              acerto: fmt(x.tipo === 'tempo' ? C.fraseMsgs.acertoTempo : C.fraseMsgs.acertoClima, { p: x.palavra }),
+              erro: function () { return fmt(x.tipo === 'tempo' ? C.fraseMsgs.erroTempo : C.fraseMsgs.erroClima, { p: x.palavra }); }
+            });
+          }
+        }
+      });
+    }
+
+    /* ---------- Fluxo dos níveis ---------- */
+    const FUNCOES = {
+      janela: nivelJanela, roupas: nivelRoupas, termometro: nivelTermometro, instrumentos: nivelInstrumentos,
+      frases: nivelFrases, diario: nivelDiario, estacoes: nivelEstacoes, viagem: nivelViagem
+    };
+    async function jogarNivel(n) {
+      const d = C.niveis[n - 1];
+      ctx.setNivel(n);
+      ctx.setInstrucao(d.instrucao, { falar: false });
+      ctx.setDica(d.dica);
+      prepararNivel();
+      window.scrollTo(0, 0);
+      const desafio = E.criarDesafio({ dica: d.dica });
+      await FUNCOES[d.tipo](d, desafio);
+      return E.nivelConcluido({
+        slug: SLUG, nivel: n,
+        estrelas: E.calcularEstrelas(desafio.erros),
+        curiosidade: d.curiosidade, termos: d.termosDesbloqueados
+      });
+    }
+
+    if (ctx.primeiraVez && ctx.nivelInicial === 1) await E.abertura({ slug: SLUG });
+    let n = ctx.nivelInicial;
+    while (n <= C.niveis.length) {
+      const resp = await jogarNivel(n);
+      if (resp !== 'repetir') n += 1;
+    }
+    await E.quizFinal({ slug: SLUG });
+  })();
+  </script>
+</body>
+</html>
