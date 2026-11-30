@@ -904,15 +904,21 @@
         elTesouro.classList.remove('aberto');
         elTesouro.classList.toggle('oculto', !d.tesouroVisivel);
 
+        // Primeiro monta a rodada (X, capitão, enfeites) com o mapa ainda no giro antigo; só depois gira.
+        // Assim todos os elementos já existem quando o giro começa e giram ao contrário junto com o mapa,
+        // ficando sempre em pé (antes, enfeites criados no meio do giro apareciam deitados).
         const giroAntes = giroTotal;
-        sortearGiro(d);
-        aplicarGiro();
-        const girou = giroTotal !== giroAntes;
         const vet = sortearPosicoes(d, i, estado.usados);
         partes = vet ? vet.map((p) => ({ dir: p.dir, passos: p.passos, feitos: 0 })) : [];
         desenhar();
         sortearEnfeites();
         pintarCartao(d);
+        void jogo.offsetWidth;                                   // fixa o estilo atual antes de girar
+        sortearGiro(d);
+        aplicarGiro();
+        const girou = giroTotal !== giroAntes;
+        jogo.classList.toggle('girando', girou);
+        if (girou) setTimeout(() => jogo.classList.remove('girando'), 1600);
 
         const instr = vet ? '' : (i === 0 ? d.instrucao : (d.instrucaoRodada || T.outroTesouro));
         ctx.setInstrucao(vet ? (i === 0 ? '' : T.outraPista) : instr, { falar: false });
