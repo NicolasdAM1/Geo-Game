@@ -22,7 +22,7 @@
       background: #fffaf0; border: 4px solid var(--madeira); border-radius: 12px;
       box-shadow: var(--sombra); overflow: hidden; line-height: 0;
     }
-    .modo-mapa .bi-mapa-caixa { max-width: min(100%, 500px, 62vh); }
+    .modo-mapa .bi-mapa-caixa { max-width: min(100%, var(--mapa-max, 500px)); }
     .bi-mapa svg { display: block; width: 100%; height: auto; }
     .bi-fonte { margin: 0; font-size: 1rem; line-height: 1.3; color: var(--tinta-suave); text-align: center; }
     .bi-fonte b { color: var(--tinta); }
@@ -32,78 +32,112 @@
     .modo-mapa .bi-reg:hover { filter: brightness(1.12); }
     .bi-reg:focus, .bi-reg:focus-visible { outline: none; box-shadow: none; }
     .bi-reg.bi-certo { filter: brightness(1.08) saturate(1.1); }
-    .bi-reg.bi-tentou { animation: bi-tremer .4s; }
+    /* Área de toque ampliada (invisível) sobre os biomas pequenos */
+    .bi-hit { fill: transparent; stroke: transparent; stroke-width: 26px; stroke-linejoin: round; pointer-events: none; }
+    .modo-mapa .bi-hit { pointer-events: all; cursor: pointer; }
+    .modo-mapa .bi-hit.bi-hit-grande { stroke-width: 0; }
     .bi-contorno { fill: none; stroke: var(--tinta); stroke-width: 2.5; stroke-linejoin: round; pointer-events: none; }
     .bi-sombra { fill: rgba(43, 33, 24, .22); pointer-events: none; }
     .bi-anel-b { fill: none; stroke: #ffffff; stroke-width: 9; stroke-linejoin: round; pointer-events: none; }
     .bi-anel-a { fill: none; stroke: var(--tinta); stroke-width: 4.5; stroke-dasharray: 10 6; stroke-linejoin: round; pointer-events: none; }
-    .bi-rot-t { font-family: var(--fonte); font-size: 28px; font-weight: 600; fill: #ffffff; stroke: var(--tinta); stroke-width: 6px; paint-order: stroke; stroke-linejoin: round; text-anchor: middle; }
+    .bi-rot-t { font-family: var(--fonte); font-size: 28px; font-weight: 600; fill: #ffffff; stroke: var(--tinta); stroke-width: 6px; paint-order: stroke; stroke-linejoin: round; text-anchor: middle; pointer-events: none; }
     .bi-rot-t.fim { text-anchor: end; }
-    .bi-lider { stroke: var(--tinta); stroke-width: 2.5; fill: none; }
-    .bi-lider-ponto { fill: var(--tinta); }
+    .bi-lider { stroke: var(--tinta); stroke-width: 2.5; fill: none; pointer-events: none; }
+    .bi-lider-ponto { fill: var(--tinta); pointer-events: none; }
     .bi-norte { font-family: var(--fonte); font-size: 26px; font-weight: 600; fill: var(--norte); }
 
     .bi-barco {
+      --tam: 44px;
       position: absolute; z-index: 2; pointer-events: none;
       transform: translate(-50%, -88%);
       transition: left 1s ease-in-out, top 1s ease-in-out;
       filter: drop-shadow(0 2px 1px rgba(43, 33, 24, .6));
     }
+    .modo-cartas .bi-barco { --tam: 30px; }
     .bi-barco.chegou { animation: bi-pulo .5s; }
     @keyframes bi-pulo { 0%,100% { margin-top: 0; } 40% { margin-top: -10px; } }
     @keyframes bi-tremer { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+    @keyframes bi-surgir { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
     .bi-lateral { display: grid; gap: 10px; align-content: start; min-width: 0; }
-    .bi-status { margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--madeira); }
+    .bi-status { margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--madeira); line-height: 1.25; }
 
     /* Alvos (biomas) */
-    .bi-slots { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+    .bi-slots { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
     .bi-slot {
-      appearance: none; display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 2px 8px;
+      appearance: none; display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: center; gap: 2px 8px;
       min-height: 56px; padding: 6px 8px; text-align: left; font-size: 1.125rem; font-weight: 600; color: var(--tinta);
       background: #ffffff; border: 3px solid var(--madeira); border-radius: 12px; box-shadow: var(--sombra); cursor: pointer;
     }
-    .bi-slot svg { width: 34px; height: 34px; grid-row: span 2; align-self: center; }
-    .bi-slot__nome { line-height: 1.15; }
+    .bi-slot svg { width: 30px; height: 30px; grid-row: span 2; align-self: center; }
+    .bi-slot__nome { line-height: 1.1; }
     .bi-slot__minis { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px; min-height: 0; font-size: 1.4rem; line-height: 1.1; }
     .bi-slot.bi-tremer { animation: bi-tremer .4s; border-color: var(--laranja); }
     .bi-slot.bi-ok { background: #e3f5e1; border-color: var(--verde); }
 
     /* Cartas */
-    .bi-cartas { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+    .bi-cartas { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .bi-carta {
-      appearance: none; display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 6px 8px;
-      text-align: left; color: var(--tinta); background: var(--pergaminho); border: 3px solid var(--madeira-clara);
-      border-radius: 12px; box-shadow: var(--sombra); cursor: grab; font-size: 1.125rem; line-height: 1.15;
+      appearance: none; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px;
+      min-height: 64px; padding: 6px 8px; text-align: left; color: var(--tinta); background: var(--pergaminho);
+      border: 3px solid var(--madeira-clara); border-radius: 12px; box-shadow: var(--sombra); cursor: grab;
+      font-size: 1.125rem; line-height: 1.15;
     }
-    .bi-carta__ico { font-size: 2.1rem; line-height: 1; flex: none; }
-    .bi-carta__txt { display: flex; flex-direction: column; min-width: 0; }
-    .bi-carta__txt small { font-size: 1rem; font-weight: 400; color: var(--tinta-suave); }
-    .bi-carta__txt b { font-weight: 600; overflow-wrap: break-word; hyphens: auto; }
-    @media (max-width: 400px) { .bi-carta { font-size: 1rem; } .bi-carta__txt small { font-size: 1rem; } .bi-carta__ico { font-size: 1.8rem; } }
+    .bi-carta__topo { display: flex; align-items: center; gap: 6px; }
+    .bi-carta__ico { font-size: 1.8rem; line-height: 1; flex: none; }
+    .bi-carta__tipo {
+      font-size: 1rem; line-height: 1.1; font-weight: 600; color: var(--tinta-suave);
+      background: rgba(92, 64, 51, .12); border-radius: 999px; padding: 1px 8px;
+    }
+    .bi-carta__nome { font-weight: 600; overflow-wrap: break-word; hyphens: auto; }
     .bi-carta.geo-fantasma { width: auto; }
+    .bi-carta.bi-ok { background: #e3f5e1; border-color: var(--verde); }
+    .bi-carta.bi-errada { opacity: .55; border-style: dashed; cursor: default; }
+    .bi-carta.bi-neutra { opacity: .6; cursor: default; }
+    .bi-carta.bi-tremer { animation: bi-tremer .4s; }
 
     /* Pistas e ficha (níveis de mapa) */
-    .bi-pistas, .bi-ficha { padding: 12px; background: var(--pergaminho); border: 3px solid var(--madeira); border-radius: 12px; }
-    .bi-pistas h3, .bi-ficha h3 { margin: 0 0 6px; font-size: 1.25rem; color: var(--madeira); }
-    .bi-pistas ul { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
-    .bi-pistas li { display: flex; align-items: center; gap: 10px; font-size: 1.125rem; font-weight: 600; }
-    .bi-pistas li .ico { font-size: 2rem; line-height: 1; flex: none; }
-    .bi-ficha p { margin: 0 0 6px; font-size: 1.125rem; }
-    .bi-ficha .geo-btn { margin-top: 6px; }
-    .bi-barra-ac { display: flex; flex-wrap: wrap; gap: 8px; }
+    .bi-pistas, .bi-ficha { padding: 8px 12px; background: var(--pergaminho); border: 3px solid var(--madeira); border-radius: 12px; }
+    .bi-cab-pistas { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 4px; }
+    .bi-pistas h3, .bi-ficha h3 { margin: 0; font-size: 1.25rem; color: var(--madeira); }
+    .bi-pistas ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+    .bi-pistas li { display: flex; align-items: center; gap: 10px; font-size: 1.125rem; font-weight: 600; line-height: 1.2; min-height: 38px; }
+    .bi-pistas li .ico { font-size: 1.7rem; line-height: 1; flex: none; width: 1.9rem; text-align: center; }
+    .bi-pistas li.nova { animation: bi-surgir .4s; }
+    .bi-pistas li.escondida { color: var(--tinta-suave); font-weight: 400; opacity: .75; }
+    .bi-pistas .geo-btn--icone { flex: none; }
+    .bi-ficha p { margin: 0 0 4px; font-size: 1.125rem; line-height: 1.25; }
+    .bi-ficha .geo-btn { margin-top: 4px; }
 
+    /* Celular em pé: faixa do mapa pequena no alto, pistas acima do mapa */
+    @media (max-width: 699px) {
+      .bi-palco { gap: 8px; padding: 6px; }
+      .bi-palco.modo-cartas { grid-template-columns: 136px minmax(0, 1fr); }
+      .modo-cartas .bi-mapa, .modo-cartas .bi-lateral { display: contents; }
+      .modo-cartas .bi-mapa-caixa { grid-column: 1; grid-row: 1 / span 2; max-width: none; align-self: start; }
+      .modo-cartas .bi-status { grid-column: 2; grid-row: 1; align-self: center; }
+      .modo-cartas .bi-fonte { grid-column: 2; grid-row: 2; text-align: left; align-self: start; font-size: 1rem; }
+      .modo-cartas .bi-slots { grid-column: 1 / -1; grid-row: 3; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+      .modo-cartas .bi-cartas { grid-column: 1 / -1; }
+      .bi-slot { grid-template-columns: 1fr; padding: 4px 6px; min-height: 48px; font-size: 1.0625rem; }
+      .bi-slot svg { display: none; }
+      .bi-slot__minis { grid-column: 1; }
+      .bi-palco.modo-mapa { display: flex; flex-direction: column; }
+      .modo-mapa .bi-lateral { order: -1; min-height: var(--lateral-min, 0); align-content: stretch; }
+      .modo-mapa .bi-pistas, .modo-mapa .bi-ficha { display: flex; flex-direction: column; justify-content: center; }
+    }
     @media (min-width: 700px) {
       .bi-palco { grid-template-columns: minmax(0, 44%) minmax(0, 1fr); gap: 16px; align-items: start; }
       .bi-mapa-caixa { max-width: min(100%, 420px, 66vh); }
-      .modo-mapa .bi-mapa-caixa { max-width: min(100%, 520px, 70vh); }
       .modo-mapa { grid-template-columns: minmax(0, 52%) minmax(0, 1fr); }
     }
     @media (max-height: 520px) and (min-width: 700px) {
-      .bi-mapa-caixa, .modo-mapa .bi-mapa-caixa { max-width: min(100%, 300px, 78vh); }
+      .bi-mapa-caixa { max-width: min(100%, 300px, 78vh); }
+      .modo-mapa .bi-mapa-caixa { max-width: min(100%, var(--mapa-max, 300px)); }
     }
     @media (prefers-reduced-motion: reduce) {
       .bi-barco { transition: none; }
+      .bi-pistas li.nova { animation: none; }
     }
   </style>
 </head>
@@ -122,7 +156,7 @@
             <g aria-hidden="true"><path d="M34 70V22M34 22l-9 14M34 22l9 14" stroke="#c8321f" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text class="bi-norte" x="52" y="40">N</text></g>
             <g data-rotulo="amazonia" aria-hidden="true" hidden><text class="bi-rot-t" x="205" y="150"><tspan x="205" dy="0">Amazônia</tspan></text></g><g data-rotulo="cerrado" aria-hidden="true" hidden><text class="bi-rot-t" x="318" y="266"><tspan x="318" dy="0">Cerrado</tspan></text></g><g data-rotulo="caatinga" aria-hidden="true" hidden><text class="bi-rot-t" x="442" y="222"><tspan x="442" dy="0">Caatinga</tspan></text></g><g data-rotulo="mata-atlantica" aria-hidden="true" hidden><line class="bi-lider" x1="386" y1="402" x2="425" y2="440"/><circle class="bi-lider-ponto" cx="386" cy="402" r="4"/><text class="bi-rot-t" x="455" y="468"><tspan x="455" dy="0">Mata</tspan><tspan x="455" dy="30">Atlântica</tspan></text></g><g data-rotulo="pantanal" aria-hidden="true" hidden><line class="bi-lider" x1="176" y1="388" x2="228" y2="340"/><circle class="bi-lider-ponto" cx="228" cy="340" r="4"/><text class="bi-rot-t fim" x="170" y="398"><tspan x="170" dy="0">Pantanal</tspan></text></g><g data-rotulo="pampa" aria-hidden="true" hidden><line class="bi-lider" x1="190" y1="514" x2="264" y2="490"/><circle class="bi-lider-ponto" cx="264" cy="490" r="4"/><text class="bi-rot-t" x="150" y="524"><tspan x="150" dy="0">Pampa</tspan></text></g>
           </svg>
-          <span class="bi-barco geo-sprite" id="bi-barco" aria-hidden="true" style="--tam:44px"></span>
+          <span class="bi-barco geo-sprite" id="bi-barco" aria-hidden="true"></span>
         </div>
         <figcaption class="bi-fonte"><b>Fonte: IBGE, 2019</b> – mapa simplificado para fins educativos</figcaption>
       </figure>
@@ -142,13 +176,16 @@
     const SLUG = 'biomas-do-brasil';
     const E = GEO.engine;
     const C = GEO.conteudo(SLUG);
+    const T = C.textos;
     const ctx = await E.iniciarJogo({ slug: SLUG, totalNiveis: C.niveis.length });
 
     const palco = document.getElementById('bi-palco');
     const lateral = document.getElementById('bi-lateral');
     const svg = document.getElementById('bi-svg');
+    const caixaMapa = document.getElementById('bi-mapa-caixa');
     const barco = document.getElementById('bi-barco');
     const ORDEM = ['amazonia', 'cerrado', 'caatinga', 'mata-atlantica', 'pantanal', 'pampa'];
+    const TIPOS = ['Fauna', 'Flora', 'Clima', 'Paisagem'];
     // Posição (em unidades do viewBox 540x540) onde o barco "desembarca" em cada bioma.
     const ANCORA = {
       'amazonia': [205, 128], 'cerrado': [318, 240], 'caatinga': [440, 198],
@@ -162,10 +199,80 @@
     const anelB = svg.querySelector('.bi-anel-b');
     const anelA = svg.querySelector('.bi-anel-a');
 
+    // Áreas de toque ampliadas (invisíveis) para os biomas pequenos; só valem nos níveis de mapa.
+    const hit = {};
+    ORDEM.forEach(function (b) {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', reg[b].getAttribute('d'));
+      p.setAttribute('data-bioma', b);
+      p.setAttribute('aria-hidden', 'true');
+      p.setAttribute('class', 'bi-hit' + (b === 'pantanal' || b === 'pampa' ? '' : ' bi-hit-grande'));
+      svg.insertBefore(p, svg.querySelector('.bi-anel-b'));
+      hit[b] = p;
+    });
+
+    function um(lista) { return E.sortear(lista); }
+    function fmt(txt, o) { return txt.replace(/\{(\w+)\}/g, function (m, k) { return o[k] !== undefined ? o[k] : ''; }); }
     function nomeBioma(b) { return C.biomas[b].nome; }
-    function esperar(ms) { return new Promise(function (r) { setTimeout(r, E.ehMovimentoReduzido() ? 0 : ms); }); }
+    function deBioma(b) { return C.biomas[b].de; }
     function limpar(el) { while (el.firstChild) el.removeChild(el.firstChild); }
-    function el(tag, props) { return E.h.apply(null, arguments); }
+    function carta(id) { return C.cartas[id]; }
+    function valeEm(id, b) { const c = carta(id); return c.bioma === b || (c.tambem || []).indexOf(b) >= 0; }
+    function ambigua(id) { return !!carta(id).tambem; }
+    function cartasDo(b) { return Object.keys(C.cartas).filter(function (id) { return carta(id).bioma === b; }); }
+    // Carta sem sobreposição com nenhum dos biomas indicados (não gera dúvida no nível).
+    function limpaPara(id, biomas) { return !(carta(id).tambem || []).some(function (x) { return biomas.indexOf(x) >= 0; }); }
+
+    /* ---------- Sorteios ---------- */
+    // `porBioma` cartas de cada bioma, cobrindo os quatro tipos quando possível.
+    function sortearCartas(biomas, porBioma) {
+      let melhor = null, melhorTipos = -1;
+      for (let t = 0; t < 400; t++) {
+        const escolha = [];
+        biomas.forEach(function (b) {
+          const pool = cartasDo(b).filter(function (id) { return limpaPara(id, biomas); });
+          E.sortear(pool, porBioma).forEach(function (id) { escolha.push(id); });
+        });
+        const tipos = {};
+        escolha.forEach(function (id) { tipos[carta(id).tipo] = true; });
+        const n = Object.keys(tipos).length;
+        if (n > melhorTipos) { melhor = escolha; melhorTipos = n; }
+        if (n >= Math.min(4, escolha.length)) break;
+      }
+      return E.embaralhar(melhor);
+    }
+    function montarIntruso(r, biomasNivel) {
+      const outros = biomasNivel.filter(function (x) { return x !== r.bioma; });
+      const proprias = cartasDo(r.bioma).filter(function (id) { return limpaPara(id, outros); });
+      const intrusas = cartasDo(r.intruso).filter(function (id) { return !valeEm(id, r.bioma); });
+      const intruso = um(intrusas);
+      const certas = E.sortear(proprias, 3);
+      return { bioma: r.bioma, intruso: intruso, ids: E.embaralhar(certas.concat([intruso])) };
+    }
+    function montarFicha(b) {
+      const dele = cartasDo(b);
+      const porTipo = function (t) { return dele.filter(function (id) { return carta(id).tipo === t; }); };
+      const certas = [um(porTipo('Fauna')), um(porTipo('Flora')), um(porTipo('Clima').concat(porTipo('Paisagem')))];
+      const outrosB = E.sortear(ORDEM.filter(function (x) { return x !== b; }), 3);
+      const erradas = outrosB.map(function (o) {
+        return um(cartasDo(o).filter(function (id) { return !valeEm(id, b); }));
+      });
+      return { bioma: b, certas: certas, ids: E.embaralhar(certas.concat(erradas)) };
+    }
+    // Pistas de um bioma: 1ª de fauna ou flora (a mais reveladora), as outras de tipos diferentes.
+    function pistasDe(b, n) {
+      const pool = cartasDo(b).filter(function (id) { return !ambigua(id); });
+      const primeira = um(pool.filter(function (id) { return /^(Fauna|Flora)$/.test(carta(id).tipo); }));
+      const ids = [primeira];
+      const usados = [carta(primeira).tipo];
+      while (ids.length < n) {
+        let resto = pool.filter(function (id) { return ids.indexOf(id) < 0 && usados.indexOf(carta(id).tipo) < 0; });
+        if (!resto.length) resto = pool.filter(function (id) { return ids.indexOf(id) < 0; });
+        const id = um(resto);
+        ids.push(id); usados.push(carta(id).tipo);
+      }
+      return ids.map(function (id) { return { icone: carta(id).icone, texto: carta(id).pista }; });
+    }
 
     /* ---------- Barco (personagem escolhido) ---------- */
     function aplicarPersonagem() {
@@ -180,9 +287,8 @@
       barco.style.top = (xy[1] / 540 * 100) + '%';
       if (!animar) { void barco.offsetWidth; barco.style.transition = ''; }
     }
-    async function moverBarco(bioma) {
+    function moverBarco(bioma) {
       posicionarBarco(ANCORA[bioma], true);
-      await esperar(1000);
       barco.classList.remove('chegou'); void barco.offsetWidth; barco.classList.add('chegou');
     }
 
@@ -196,6 +302,8 @@
     }
     function modoCartas(biomas) {
       palco.classList.remove('modo-mapa'); palco.classList.add('modo-cartas');
+      palco.style.removeProperty('--lateral-min');
+      caixaMapa.style.removeProperty('--mapa-max');
       svg.setAttribute('role', 'img');
       svg.setAttribute('aria-label', 'Mapa do Brasil com os biomas deste nível: ' + biomas.map(nomeBioma).join(', ') + '.');
       ORDEM.forEach(function (b) {
@@ -225,12 +333,24 @@
       });
       mostrarAnel(null);
     }
+    // O mapa ocupa o que sobra da tela abaixo das pistas (sem rolar, em pé ou deitado).
+    function ajustarMapa() {
+      if (!palco.classList.contains('modo-mapa')) return;
+      const fig = caixaMapa.parentNode;
+      const cap = fig.querySelector('.bi-fonte');
+      const topo = fig.getBoundingClientRect().top + (window.pageYOffset || 0);
+      const livre = window.innerHeight - topo - (cap ? cap.offsetHeight : 0) - 44;
+      const px = Math.max(200, Math.min(520, Math.floor(livre)));
+      caixaMapa.style.setProperty('--mapa-max', px + 'px');
+    }
+    window.addEventListener('resize', ajustarMapa);
     ORDEM.forEach(function (b) {
-      const r = reg[b];
-      r.addEventListener('mouseenter', function () { if (palco.classList.contains('modo-mapa')) mostrarAnel(b); });
-      r.addEventListener('mouseleave', function () { mostrarAnel(null); });
-      r.addEventListener('focus', function () { if (palco.classList.contains('modo-mapa')) mostrarAnel(b); });
-      r.addEventListener('blur', function () { mostrarAnel(null); });
+      [reg[b], hit[b]].forEach(function (r) {
+        r.addEventListener('mouseenter', function () { if (palco.classList.contains('modo-mapa')) mostrarAnel(b); });
+        r.addEventListener('mouseleave', function () { if (palco.classList.contains('modo-mapa')) mostrarAnel(null); });
+      });
+      reg[b].addEventListener('focus', function () { if (palco.classList.contains('modo-mapa')) mostrarAnel(b); });
+      reg[b].addEventListener('blur', function () { if (palco.classList.contains('modo-mapa')) mostrarAnel(null); });
     });
     svg.addEventListener('keydown', function (ev) {
       if (!palco.classList.contains('modo-mapa') || E.dialogoAberto()) return;
@@ -244,7 +364,7 @@
       if (novo !== null) { ev.preventDefault(); reg[ORDEM[novo]].focus(); }
     });
 
-    /* ---------- Nível de cartas ---------- */
+    /* ---------- Peças das telas de cartas ---------- */
     function criarSlot(b) {
       const svgSw = '<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><rect x="2" y="2" width="36" height="36" rx="7" fill="url(#pat-' + b + ')" stroke="#2b2118" stroke-width="2.5"/></svg>';
       const slot = E.h('button', { type: 'button', class: 'bi-slot', 'data-bioma': b, 'aria-label': nomeBioma(b) + '. Nenhuma carta aqui ainda.', html: svgSw });
@@ -257,30 +377,43 @@
       return slot;
     }
     function criarCarta(id) {
-      const c = C.cartas[id];
+      const c = carta(id);
       return E.h('button', { type: 'button', class: 'bi-carta', 'data-id': id, 'aria-label': c.tipo + ': ' + c.nome },
-        E.h('span', { class: 'bi-carta__ico', 'aria-hidden': 'true', text: c.icone }),
-        E.h('span', { class: 'bi-carta__txt', 'aria-hidden': 'true' },
-          E.h('small', { text: c.tipo }), E.h('b', { text: c.nome })));
+        E.h('span', { class: 'bi-carta__topo', 'aria-hidden': 'true' },
+          E.h('span', { class: 'bi-carta__ico', text: c.icone }),
+          E.h('span', { class: 'bi-carta__tipo', text: c.tipo })),
+        E.h('span', { class: 'bi-carta__nome', 'aria-hidden': 'true', text: c.nome }));
+    }
+    function criarStatus() { return E.h('p', { class: 'bi-status', role: 'status', 'aria-live': 'polite' }); }
+    function criarCartas(ids) {
+      const div = E.h('div', { class: 'bi-cartas', role: 'group', 'aria-label': 'Cartas' });
+      ids.forEach(function (id) { div.appendChild(criarCarta(id)); });
+      return div;
+    }
+    function marcar(el, classe) {
+      el.classList.remove(classe); void el.offsetWidth; el.classList.add(classe);
     }
 
+    /* ---------- Nível de cartas: ligar cada carta ao bioma ---------- */
     async function jogarCartas(d) {
       modoCartas(d.biomas);
       limpar(lateral);
-      const status = E.h('p', { class: 'bi-status', role: 'status', 'aria-live': 'polite' });
+      const ids = sortearCartas(d.biomas, d.porBioma);
+      const status = criarStatus();
       const slots = E.h('div', { class: 'bi-slots', role: 'group', 'aria-label': 'Biomas' });
-      const cartas = E.h('div', { class: 'bi-cartas', role: 'group', 'aria-label': 'Cartas' });
       d.biomas.forEach(function (b) { slots.appendChild(criarSlot(b)); });
-      E.embaralhar(d.cartas).forEach(function (id) { cartas.appendChild(criarCarta(id)); });
+      const cartas = criarCartas(ids);
       lateral.appendChild(status); lateral.appendChild(slots); lateral.appendChild(cartas);
       posicionarBarco(INICIO, false);
 
       const gradeCartas = E.gradeNavegavel(cartas, '.bi-carta');
-      const gradeSlots = E.gradeNavegavel(slots, '.bi-slot');
+      E.gradeNavegavel(slots, '.bi-slot');
       const desafio = E.criarDesafio();
-      let faltam = d.cartas.length;
+      const total = ids.length;
+      let faltam = total;
       function atualizarStatus() {
-        status.textContent = faltam === 1 ? 'Falta 1 carta.' : 'Faltam ' + faltam + ' cartas.';
+        status.textContent = faltam === 1 ? T.faltam1 : fmt(T.faltamN, { n: faltam });
+        ctx.setRodada(total - faltam + 1, total);
       }
       atualizarStatus();
 
@@ -288,16 +421,17 @@
         const dnd = E.arrastarSoltar({
           container: palco, itens: '.bi-carta', alvos: '.bi-slot',
           aoSoltar: function (item, alvo) {
-            const carta = C.cartas[item.getAttribute('data-id')];
+            const id = item.getAttribute('data-id');
+            const c = carta(id);
             const b = alvo.getAttribute('data-bioma');
-            if (carta.bioma !== b) {
-              desafio.erro('Essa carta não é de ' + nomeBioma(b) + '. Tente de novo!');
-              alvo.classList.remove('bi-tremer'); void alvo.offsetWidth; alvo.classList.add('bi-tremer');
+            if (!valeEm(id, b)) {
+              desafio.erro(fmt(T.cartaErrada, { carta: c.nome, de: deBioma(b) }), { el: alvo });
+              marcar(alvo, 'bi-tremer');
               return false;
             }
-            desafio.acerto(carta.fato);
+            desafio.acerto(c.fato, { el: alvo });
             faltam -= 1;
-            alvo.querySelector('.bi-slot__minis').appendChild(E.h('span', { text: carta.icone }));
+            alvo.querySelector('.bi-slot__minis').appendChild(E.h('span', { text: c.icone }));
             alvo.classList.add('bi-ok');
             const qtd = alvo.querySelectorAll('.bi-slot__minis span').length;
             alvo.setAttribute('aria-label', nomeBioma(b) + '. ' + qtd + (qtd === 1 ? ' carta colocada.' : ' cartas colocadas.'));
@@ -309,9 +443,10 @@
             if (faltam > 0) {
               if (proxima) proxima.focus();
             } else {
-              status.textContent = 'Todas as cartas no lugar!';
+              status.textContent = T.todas;
+              ctx.setRodada(total + 1, total);
               dnd.destruir();
-              setTimeout(fim, 1300);
+              E.esperar(1300).then(fim);
             }
             return true;
           }
@@ -320,31 +455,106 @@
       return desafio;
     }
 
-    /* ---------- Nível de mapa ---------- */
-    function montarPistas(rodada, i, total) {
+    /* ---------- Nível "Quem é o intruso?" ---------- */
+    async function jogarIntruso(d) {
       limpar(lateral);
-      const lista = E.h('ul');
-      rodada.pistas.forEach(function (p) {
-        lista.appendChild(E.h('li', null,
-          E.h('span', { class: 'ico', 'aria-hidden': 'true', text: p.icone }), E.h('span', { text: p.texto })));
+      const status = criarStatus();
+      lateral.appendChild(status);
+      const desafio = E.criarDesafio();
+      let cartasEl = null;
+      await E.rodadas({
+        itens: d.rodadas, quantidade: d.quantidade,
+        jogar: async function (r) {
+          const rod = montarIntruso(r, d.biomas);
+          modoCartas([rod.bioma]);
+          mostrarAnel(rod.bioma);
+          if (cartasEl) cartasEl.parentNode.removeChild(cartasEl);
+          cartasEl = criarCartas(rod.ids);
+          lateral.appendChild(cartasEl);
+          E.gradeNavegavel(cartasEl, '.bi-carta');
+          status.textContent = fmt(T.intrusoPergunta, { de: deBioma(rod.bioma) });
+          desafio.setDica(C.biomas[rod.bioma].dica + ' ' + d.dica);
+          moverBarco(rod.bioma);
+          await new Promise(function (fim) {
+            cartasEl.addEventListener('click', function aoClicar(ev) {
+              const el = ev.target.closest ? ev.target.closest('.bi-carta') : null;
+              if (!el || E.dialogoAberto() || el.classList.contains('bi-errada')) return;
+              const id = el.getAttribute('data-id');
+              if (id === rod.intruso) {
+                cartasEl.removeEventListener('click', aoClicar);
+                const c = carta(id);
+                desafio.acerto(fmt(T.intrusoAcerto, { carta: c.nome, deReal: deBioma(c.bioma) }), { el: el });
+                el.classList.add('bi-ok');
+                Array.prototype.forEach.call(cartasEl.querySelectorAll('.bi-carta'), function (o) { if (o !== el) o.classList.add('bi-neutra'); });
+                fim();
+              } else {
+                desafio.erro(fmt(T.intrusoErro, { carta: carta(id).nome, de: deBioma(rod.bioma) }), { el: el });
+                el.classList.add('bi-errada'); el.setAttribute('aria-disabled', 'true');
+              }
+            });
+          });
+        }
       });
-      const textoFalado = 'Pista. ' + rodada.pistas.map(function (p) { return p.texto; }).join(' ');
-      const ouvir = E.h('button', { type: 'button', class: 'geo-btn geo-btn--secundario', onclick: function () { E.falar(textoFalado); } }, '🔊 Ouvir a pista');
-      const caixa = E.h('div', { class: 'bi-pistas', role: 'region', 'aria-live': 'polite', 'aria-label': 'Pistas' },
-        E.h('h3', { text: 'Pista ' + (i + 1) + ' de ' + total }), lista, ouvir);
-      lateral.appendChild(caixa);
-      return caixa;
+      return desafio;
     }
-    function montarFicha(b, ultima) {
+
+    /* ---------- Nível "Monte a ficha" ---------- */
+    async function jogarFicha(d) {
+      limpar(lateral);
+      const status = criarStatus();
+      lateral.appendChild(status);
+      const desafio = E.criarDesafio();
+      let cartasEl = null;
+      const biomas = E.sortear(ORDEM, d.quantidade);
+      await E.rodadas({
+        itens: biomas, embaralhar: false,
+        jogar: async function (b) {
+          const rod = montarFicha(b);
+          modoCartas([b]);
+          mostrarAnel(b);
+          if (cartasEl) cartasEl.parentNode.removeChild(cartasEl);
+          cartasEl = criarCartas(rod.ids);
+          lateral.appendChild(cartasEl);
+          E.gradeNavegavel(cartasEl, '.bi-carta');
+          let faltam = rod.certas.length;
+          status.textContent = fmt(T.fichaPergunta, { de: deBioma(b), n: faltam });
+          desafio.setDica(C.biomas[b].dica + ' ' + d.dica);
+          moverBarco(b);
+          await new Promise(function (fim) {
+            cartasEl.addEventListener('click', function aoClicar(ev) {
+              const el = ev.target.closest ? ev.target.closest('.bi-carta') : null;
+              if (!el || E.dialogoAberto() || el.classList.contains('bi-errada') || el.classList.contains('bi-ok')) return;
+              const id = el.getAttribute('data-id');
+              const c = carta(id);
+              if (rod.certas.indexOf(id) >= 0) {
+                desafio.acerto(c.fato, { el: el });
+                el.classList.add('bi-ok'); el.setAttribute('aria-disabled', 'true');
+                faltam -= 1;
+                if (faltam > 0) { status.textContent = fmt(T.fichaFaltam, { de: deBioma(b), n: faltam }); return; }
+                cartasEl.removeEventListener('click', aoClicar);
+                status.textContent = fmt(T.fichaPronta, { de: deBioma(b) });
+                Array.prototype.forEach.call(cartasEl.querySelectorAll('.bi-carta'), function (o) { if (!o.classList.contains('bi-ok')) o.classList.add('bi-neutra'); });
+                E.celebrar({ intensidade: 1, origem: el });
+                fim();
+              } else {
+                desafio.erro(fmt(T.fichaErro, { carta: c.nome, deReal: deBioma(c.bioma), de: deBioma(b) }), { el: el });
+                el.classList.add('bi-errada'); el.setAttribute('aria-disabled', 'true');
+              }
+            });
+          });
+        }
+      });
+      return desafio;
+    }
+
+    /* ---------- Nível de mapa: pistas ---------- */
+    function montarFichaBioma(b, ultima) {
       limpar(lateral);
       const f = C.biomas[b];
       const btn = E.h('button', { type: 'button', class: 'geo-btn geo-btn--principal' }, ultima ? 'Concluir ✔' : 'Continuar ➜');
       const caixa = E.h('div', { class: 'bi-ficha', role: 'region', 'aria-live': 'polite', 'aria-label': 'Ficha do bioma' },
-        E.h('h3', { text: f.icone + ' ' + f.nome }),
-        E.h('p', { html: 'Ocupa cerca de <b>' + f.area + '</b> do território do Brasil (IBGE).' }),
-        E.h('p', { text: 'Onde fica: ' + f.onde }),
-        E.h('p', { text: f.fato }),
-        btn);
+        E.h('div', { class: 'bi-cab-pistas' }, E.h('h3', { text: f.icone + ' ' + f.nome }), btn),
+        E.h('p', { html: 'Fica ' + f.lugar + '. Ocupa cerca de <b>' + f.area + '</b> do Brasil (IBGE). ' + f.fato }));
       lateral.appendChild(caixa);
       return btn;
     }
@@ -352,40 +562,86 @@
     async function jogarMapa(d) {
       modoMapa(d.rotulos);
       posicionarBarco(INICIO, false);
-      const rodadas = d.embaralhar ? E.embaralhar(d.rodadas) : d.rodadas.slice();
+      limpar(lateral);
+      const biomas = d.quantidade < ORDEM.length ? E.sortear(ORDEM, d.quantidade) : E.embaralhar(ORDEM);
+      const itens = biomas.map(function (b) { return { bioma: b, pistas: pistasDe(b, d.pistas) }; });
       const desafio = E.criarDesafio();
-      let atual = null;
-      let aguardando = null;
+      let atual = null, aguardando = null, reveladas = 0, redesenhar = null;
+      const ultimaIdx = itens.length - 1;
 
       function aoClicar(ev) {
-        const r = ev.target.closest ? ev.target.closest('.bi-reg') : null;
+        const r = ev.target.closest ? ev.target.closest('.bi-reg, .bi-hit') : null;
         if (!r || !aguardando || E.dialogoAberto()) return;
         const b = r.getAttribute('data-bioma');
-        if (b === atual.bioma) { const f = aguardando; aguardando = null; f(b); }
-        else {
-          desafio.erro('Esse não é o bioma das pistas. Tente de novo!');
-          r.classList.remove('bi-tentou'); void r.getBBox; r.classList.add('bi-tentou');
-          setTimeout(function () { r.classList.remove('bi-tentou'); }, 450);
+        if (b === atual.bioma) { const f = aguardando; aguardando = null; f(b); return; }
+        const f = C.biomas[b];
+        let msg = fmt(T.mapaErro, { esse: f.art === 'o' ? 'Esse' : 'Essa', art: f.art, nome: f.nome, lugar: f.lugar });
+        desafio.erro(msg, { el: reg[b] });
+        if (d.progressivo && reveladas < atual.pistas.length) {
+          reveladas += 1; redesenhar(true);
+          E.toast(T.novaPista, 'info');
         }
       }
       svg.addEventListener('click', aoClicar);
 
-      for (let i = 0; i < rodadas.length; i++) {
-        atual = rodadas[i];
-        ctx.setDica(atual.dica || d.dica);
-        const painel = montarPistas(atual, i, rodadas.length);
-        const b = await new Promise(function (res) { aguardando = res; });
-        // Acertou: revela o nome, leva o barco, mostra a ficha.
-        desafio.acerto('Isso mesmo! É ' + (b === 'pampa' || b === 'caatinga' || b === 'amazonia' ? 'a ' : b === 'mata-atlantica' ? 'a ' : 'o ') + nomeBioma(b) + '!');
-        reg[b].classList.add('bi-certo');
-        rotulos[b].removeAttribute('hidden');
-        reg[b].setAttribute('aria-label', nomeBioma(b));
-        mostrarAnel(null);
-        moverBarco(b);
-        const btn = montarFicha(b, i === rodadas.length - 1);
-        btn.focus();
-        await new Promise(function (res) { btn.addEventListener('click', res, { once: true }); });
-      }
+      await E.rodadas({
+        itens: itens, embaralhar: false, pausa: 150,
+        jogar: async function (rod, i) {
+          atual = rod;
+          reveladas = d.progressivo ? 1 : rod.pistas.length;
+          desafio.setDica(C.biomas[rod.bioma].dica);
+          const lista = E.h('ul');
+          const ouvir = E.h('button', {
+            type: 'button', class: 'geo-btn geo-btn--secundario geo-btn--icone', 'aria-label': T.ouvirPista, title: T.ouvirPista,
+            onclick: function () {
+              E.falar('Pista. ' + rod.pistas.slice(0, reveladas).map(function (p) { return p.texto; }).join(' '));
+            }
+          }, '🔊');
+          const caixa = E.h('div', { class: 'bi-pistas', role: 'region', 'aria-label': 'Pistas' },
+            E.h('div', { class: 'bi-cab-pistas' }, E.h('h3', { text: T.pistaTitulo }), ouvir), lista);
+          redesenhar = function (nova) {
+            limpar(lista);
+            rod.pistas.forEach(function (p, k) {
+              if (k < reveladas) {
+                lista.appendChild(E.h('li', { class: nova && k === reveladas - 1 ? 'nova' : '' },
+                  E.h('span', { class: 'ico', 'aria-hidden': 'true', text: p.icone }), E.h('span', { text: p.texto })));
+              } else {
+                lista.appendChild(E.h('li', { class: 'escondida', 'aria-hidden': 'true' },
+                  E.h('span', { class: 'ico', text: '🔒' }), E.h('span', { text: T.pistaEscondida })));
+              }
+            });
+          };
+          limpar(lateral); lateral.appendChild(caixa);
+          redesenhar(false);
+          if (i === 0) {
+            // Reserva a altura da maior tela (pistas ou fichas) para o mapa não "pular" entre as rodadas.
+            palco.style.removeProperty('--lateral-min');
+            window.scrollTo(0, 0);
+            let maior = lateral.offsetHeight;
+            ORDEM.forEach(function (x) { montarFichaBioma(x, false); maior = Math.max(maior, lateral.offsetHeight); });
+            limpar(lateral); lateral.appendChild(caixa);
+            palco.style.setProperty('--lateral-min', maior + 'px');
+          }
+          ajustarMapa();
+
+          const b = await new Promise(function (res) { aguardando = res; });
+          // Acertou: revela o nome, leva o barco, mostra a ficha.
+          let msg = fmt(T.mapaAcerto, { art: C.biomas[b].art, nome: nomeBioma(b) });
+          const rapido = d.progressivo && reveladas === 1 && rod.pistas.length > 1;
+          if (rapido) msg += ' ' + T.descobriu;
+          desafio.acerto(msg, { el: reg[b] });
+          if (rapido) E.celebrar({ intensidade: 1, origem: reg[b] });
+          reg[b].classList.add('bi-certo');
+          rotulos[b].removeAttribute('hidden');
+          reg[b].setAttribute('aria-label', nomeBioma(b));
+          mostrarAnel(null);
+          moverBarco(b);
+          const btn = montarFichaBioma(b, i === ultimaIdx);
+          ajustarMapa();
+          btn.focus({ preventScroll: true });
+          await new Promise(function (res) { btn.addEventListener('click', res, { once: true }); });
+        }
+      });
       svg.removeEventListener('click', aoClicar);
       return desafio;
     }
@@ -397,7 +653,11 @@
       ctx.setInstrucao(d.instrucao, { falar: false });
       ctx.setDica(d.dica);
       window.scrollTo(0, 0);
-      const desafio = d.tipo === 'cartas' ? await jogarCartas(d) : await jogarMapa(d);
+      let desafio;
+      if (d.tipo === 'cartas') desafio = await jogarCartas(d);
+      else if (d.tipo === 'intruso') desafio = await jogarIntruso(d);
+      else if (d.tipo === 'ficha') desafio = await jogarFicha(d);
+      else desafio = await jogarMapa(d);
       return E.nivelConcluido({
         slug: SLUG, nivel: n,
         estrelas: E.calcularEstrelas(desafio.erros),
@@ -405,13 +665,7 @@
       });
     }
 
-    const jaJogou = Object.keys(GEO.state.getJogo(SLUG).niveis || {}).length > 0;
-    if (ctx.nivelInicial === 1 && !jaJogou) {
-      await E.dialogo({
-        titulo: 'Biomas do Brasil', icone: '🌳', texto: C.instrucaoGeral,
-        botoes: [{ rotulo: 'Vamos lá!', valor: 'ok', principal: true }]
-      });
-    }
+    if (ctx.primeiraVez && ctx.nivelInicial === 1) await E.abertura({ slug: SLUG });
     let n = ctx.nivelInicial;
     while (n <= C.niveis.length) {
       const resp = await jogarNivel(n);
