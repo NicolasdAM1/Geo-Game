@@ -575,3 +575,48 @@ img { max-width: 100%; }
 .geo-escolha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .geo-escolha__item { flex-direction: column; padding: 14px 8px; }
 .geo-escolha__item[aria-pressed="true"] { border-color: var(--ouro); background: #ffe9a8; }
+
+/* ---------- Instrução do momento: "O que fazer agora" bem visível ---------- */
+.geo-cab .geo-cab__instrucao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 14px 8px 10px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--tinta);
+  background: #fff3b0;
+  border: 3px solid var(--ouro);
+  border-left: 10px solid var(--laranja);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 rgba(43, 33, 24, 0.18);
+}
+.geo-cab .geo-cab__instrucao::before {
+  content: '👉';
+  flex: none;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.geo-cab .geo-cab__instrucao[hidden] { display: none; }
+.geo-cab__instrucao--nova { animation: geo-instr-nova 1.2s ease-out; }
+@keyframes geo-instr-nova {
+  0%   { background: #ffd84d; transform: scale(1.04); box-shadow: 0 0 0 6px rgba(255, 152, 0, 0.45); }
+  60%  { background: #ffe680; transform: scale(1); }
+  100% { background: #fff3b0; box-shadow: 0 3px 0 rgba(43, 33, 24, 0.18); }
+}
+@media (min-width: 720px) {
+  .geo-cab .geo-cab__instrucao { font-size: 1.375rem; }
+}
+@media (max-width: 600px) {
+  .geo-cab .geo-cab__instrucao { font-size: 1.125rem; padding: 6px 10px 6px 8px; gap: 6px; border-left-width: 8px; }
+  .geo-cab .geo-cab__instrucao::before { font-size: 1.25rem; }
+}
+@media (max-height: 520px) {
+  .geo-cab .geo-cab__instrucao { font-size: 1.0625rem; padding: 4px 10px 4px 8px; gap: 6px; border-width: 2px; border-left-width: 6px; }
+  .geo-cab .geo-cab__instrucao::before { font-size: 1.125rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .geo-cab__instrucao--nova { animation: none; }
+}

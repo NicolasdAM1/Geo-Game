@@ -1042,7 +1042,7 @@
       var elNivel = h('p', { class: 'geo-cab__nivel' });
       var elSegs = h('div', { class: 'geo-segmentos', 'aria-hidden': 'true' });
       for (var i = 0; i < total; i++) elSegs.appendChild(h('i'));
-      var elInstrucao = h('p', { class: 'geo-cab__instrucao', 'aria-live': 'polite', id: 'geo-instrucao' });
+      var elInstrucao = h('p', { class: 'geo-cab__instrucao', 'aria-live': 'polite', id: 'geo-instrucao', hidden: true });
       var elRodadas = h('div', { class: 'geo-rodadas', hidden: true });
       var btnOuvir = temFala() ? h('button', { type: 'button', class: 'geo-btn geo-btn--secundario geo-cab__ouvir', 'aria-label': 'Ouvir a instrução', title: 'Ouvir a instrução', onclick: function () { falar(instrucaoAtual || objetivo); } },
         h('span', { 'aria-hidden': 'true', text: '🔊' }), h('span', { class: 'geo-cab__rot', text: 'Ouvir' })) : null;
@@ -1062,8 +1062,7 @@
       } }, CFG.papagaio.emoji + ' Dica');
       var elAvatar = h('span', { class: 'geo-sprite', style: '--tam:44px', 'aria-hidden': 'true' });
       var btnAvatar = h('button', { type: 'button', class: 'geo-btn geo-btn--icone geo-btn--secundario geo-cab__avatar', onclick: trocar }, elAvatar);
-      var wide = window.matchMedia && window.matchMedia('(min-width: 720px) and (min-height: 521px)').matches;
-      var elObj = objetivo ? h('details', Object.assign({ class: 'geo-cab__obj' }, wide ? { open: '' } : {}),
+      var elObj = objetivo ? h('details', { class: 'geo-cab__obj' },   // recolhido: a instrução do momento é o destaque
         h('summary', {}, h('span', { 'aria-hidden': 'true', text: '🎯' }), h('span', { class: 'geo-cab__obj-txt', text: ' Objetivo da aventura' })), h('p', { text: objetivo })) : null;
 
       host.appendChild(h('div', { class: 'geo-cab' },
@@ -1133,8 +1132,16 @@
           GEO.state.registrarUltimo(slug, nivel);
         },
         setInstrucao: function (texto, o) {
+          var mudou = (texto || '') !== instrucaoAtual;
           instrucaoAtual = texto || '';
           elInstrucao.textContent = instrucaoAtual;
+          elInstrucao.hidden = !instrucaoAtual;
+          // Destaque rápido quando a instrução muda, para a criança perceber que tem tarefa nova.
+          if (mudou && instrucaoAtual && !ehMovimentoReduzido()) {
+            elInstrucao.classList.remove('geo-cab__instrucao--nova');
+            void elInstrucao.offsetWidth;
+            elInstrucao.classList.add('geo-cab__instrucao--nova');
+          }
           if (o && o.falar) falar(instrucaoAtual);
         },
         setDica: function (d) { dicaAtual = d; if (jogoAtual) jogoAtual.dicaAtual = d; },
