@@ -118,6 +118,7 @@
       <button type="button" class="geo-btn geo-btn--secundario" id="btn-capitao"></button>
       <button type="button" class="geo-btn geo-btn--secundario" id="btn-album">📖 Meu Álbum e Dicionário</button>
       <button type="button" class="geo-btn geo-btn--secundario" id="btn-prof">👩‍🏫 Área do Professor</button>
+      <button type="button" class="geo-btn geo-btn--secundario" id="btn-instalar" hidden>📲 Instalar o GEO</button>
     </div>
 
     <section class="hub-filtro" aria-labelledby="titulo-filtro">
@@ -359,6 +360,49 @@
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       navigator.serviceWorker.register('sw.js').catch(function () {});
     }
+
+    // Instalar como aplicativo (PWA): celular, Mac, Windows, Chromebook.
+    (function instalarApp() {
+      var btn = $('btn-instalar');
+      var pedido = null;
+      var instalado = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+      if (instalado || location.protocol === 'file:') return;
+      btn.hidden = false;
+      window.addEventListener('beforeinstallprompt', function (ev) { ev.preventDefault(); pedido = ev; });
+      window.addEventListener('appinstalled', function () { btn.hidden = true; E.toast('GEO instalado! Procure o ícone na sua tela.', 'sucesso'); });
+
+      function instrucoes() {
+        var ua = navigator.userAgent || '';
+        var ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        var android = /Android/.test(ua);
+        var safariMac = /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox/.test(ua);
+        var firefox = /Firefox/.test(ua);
+        if (ios) return ['No iPhone ou iPad (Safari):', 'Toque no botão Compartilhar (quadrado com seta para cima).', 'Escolha "Adicionar à Tela de Início".', 'Toque em "Adicionar". O ícone do GEO aparece na sua tela.'];
+        if (android) return ['No Android (Chrome):', 'Toque no menu ⋮ no canto de cima.', 'Escolha "Instalar app" ou "Adicionar à tela inicial".', 'Confirme. O ícone do GEO aparece na sua tela.'];
+        if (safariMac) return ['No Mac (Safari):', 'Abra o menu Arquivo.', 'Escolha "Adicionar ao Dock".', 'O GEO abre como aplicativo pelo Dock.'];
+        if (firefox) return ['No Firefox:', 'O Firefox não instala aplicativos da web.', 'Abra este endereço no Chrome ou no Edge.', 'Lá, clique no ícone de instalar na barra de endereço.'];
+        return ['No computador (Chrome ou Edge):', 'Clique no ícone de instalar (monitor com seta) na barra de endereço,', 'ou abra o menu ⋮ e escolha "Instalar GEO" / "Aplicativos › Instalar este site como aplicativo".', 'O GEO abre em janela própria, como um aplicativo.'];
+      }
+
+      btn.addEventListener('click', function () {
+        if (pedido) {
+          var p = pedido; pedido = null;
+          p.prompt();
+          if (p.userChoice) p.userChoice.then(function (r) { if (r && r.outcome === 'accepted') btn.hidden = true; });
+          return;
+        }
+        var passos = instrucoes();
+        var lista = passos.slice(1).map(function (t, i) { return '<li>' + (i + 1) + '. ' + t + '</li>'; }).join('');
+        E.dialogo({
+          titulo: 'Instalar o GEO',
+          icone: '📲',
+          texto: passos[0],
+          html: '<ol data-narrar style="list-style:none;padding:0;margin:8px 0;display:grid;gap:8px;font-size:1.125rem">' + lista + '</ol>' +
+                '<p style="margin:8px 0 0">Depois de instalado, o GEO funciona até sem internet.</p>',
+          botoes: [{ rotulo: 'Entendi!', valor: true, principal: true }]
+        });
+      });
+    })();
   })();
   </script>
 </body>

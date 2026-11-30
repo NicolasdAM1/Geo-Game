@@ -1,6 +1,6 @@
 /* GEO – Service Worker. Cache versionado para uso offline.
  * Caminhos relativos ao escopo do SW (o site roda em /Geo-Game/ no GitHub Pages). */
-const VERSAO = 'geo-v2';
+const VERSAO = 'geo-v3';
 const CACHE_APP = VERSAO;
 const CACHE_FONTES = VERSAO + '-fontes';
 
@@ -11,11 +11,21 @@ const ARQUIVOS = [
   './Assets/GataPirata.png',
   './Assets/X-MarksTheSpot.png',
   './Frontend/biomas-do-brasil.html',
+  './Frontend/regioes-e-estados.html',
+  './Frontend/relevo-e-paisagens.html',
+  './Frontend/ciclo-da-agua.html',
+  './Frontend/tempo-e-clima.html',
+  './Frontend/campo-e-cidade.html',
   './Frontend/continentes-e-oceanos.html',
   './Frontend/mapas-e-legendas.html',
   './Frontend/meu-lugar.html',
   './Frontend/rosa-dos-ventos.html',
   './data/conteudos/biomas-do-brasil.js',
+  './data/conteudos/regioes-e-estados.js',
+  './data/conteudos/relevo-e-paisagens.js',
+  './data/conteudos/ciclo-da-agua.js',
+  './data/conteudos/tempo-e-clima.js',
+  './data/conteudos/campo-e-cidade.js',
   './data/conteudos/continentes-e-oceanos.js',
   './data/conteudos/mapas-e-legendas.js',
   './data/conteudos/meu-lugar.js',
