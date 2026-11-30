@@ -1,4 +1,3 @@
-/* Catálogo GEO – MESMO conteúdo de jogos.json (fallback para file://). Mantenha os dois em sincronia. */
 window.GEO_CATALOGO = {
   "versao": 1,
   "jogos": [
@@ -202,7 +201,7 @@ window.GEO_CATALOGO = {
       "slug": "regioes-e-estados",
       "titulo": "Regiões e Estados",
       "trilha": "brasil",
-      "status": "em-breve",
+      "status": "jogavel",
       "arquivo": "Frontend/regioes-e-estados.html",
       "icone": "🇧🇷",
       "descricao": "Monte o quebra-cabeça do Brasil: cinco regiões, 26 estados e o Distrito Federal!",
@@ -280,7 +279,7 @@ window.GEO_CATALOGO = {
       "slug": "ciclo-da-agua",
       "titulo": "Ciclo da Água",
       "trilha": "natureza",
-      "status": "em-breve",
+      "status": "jogavel",
       "arquivo": "Frontend/ciclo-da-agua.html",
       "icone": "💧",
       "descricao": "Viaje com a Gotinha: suba com o Sol, vire nuvem, caia como chuva e volte ao mar!",
@@ -320,7 +319,7 @@ window.GEO_CATALOGO = {
       "slug": "tempo-e-clima",
       "titulo": "Tempo e Clima",
       "trilha": "natureza",
-      "status": "em-breve",
+      "status": "jogavel",
       "arquivo": "Frontend/tempo-e-clima.html",
       "icone": "⛅",
       "descricao": "Seja meteorologista do navio: leia o termômetro, meça a chuva e descubra o clima!",
@@ -361,7 +360,7 @@ window.GEO_CATALOGO = {
       "slug": "campo-e-cidade",
       "titulo": "Campo e Cidade",
       "trilha": "meu-lugar",
-      "status": "em-breve",
+      "status": "jogavel",
       "arquivo": "Frontend/campo-e-cidade.html",
       "icone": "🚜",
       "descricao": "Do sítio à feira: descubra os trabalhos do campo e da cidade e o que um manda para o outro.",

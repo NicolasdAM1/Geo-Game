@@ -9,8 +9,15 @@ const { chromium } = require('playwright');
 const PORTA = process.env.GEO_PORT || '8000';
 const BASE = (process.env.GEO_URL || 'http://localhost:' + PORTA).replace(/\/$/, '');
 const DOCS = path.join(__dirname, '..', 'docs');
-const JOGOS = ['rosa-dos-ventos', 'meu-lugar', 'mapas-e-legendas', 'continentes-e-oceanos', 'biomas-do-brasil'];
-const BREVE = ['regioes-e-estados', 'relevo-e-paisagens'];
+// Lista de jogos lida do catálogo: todo jogo com status "jogavel" é verificado.
+const CATALOGO = JSON.parse(fs.readFileSync(path.join(DOCS, 'data/jogos.json'), 'utf8')).jogos;
+const JOGOS = CATALOGO.filter((j) => j.status === 'jogavel').map((j) => j.slug);
+const NUM_BREVE = CATALOGO.filter((j) => j.status === 'em-breve').length;
+const TRILHAS = {
+  'rosa-dos-ventos': 'orientacao', 'meu-lugar': 'meu-lugar', 'mapas-e-legendas': 'orientacao',
+  'continentes-e-oceanos': 'mundo', 'biomas-do-brasil': 'brasil', 'regioes-e-estados': 'brasil',
+  'relevo-e-paisagens': 'natureza', 'ciclo-da-agua': 'natureza', 'tempo-e-clima': 'natureza', 'campo-e-cidade': 'meu-lugar'
+};
 const TAMANHOS = [[360, 740], [740, 360], [768, 1024], [1024, 768], [1366, 768]];
 const PERSONAGEM = JSON.stringify({ versao: 1, personagem: 'maurujo', jogos: {}, dicionario: [], ultimo: null });
 
@@ -48,10 +55,9 @@ function verificarDados() {
   const lista = json.jogos;
   const jog = lista.filter((j) => j.status === 'jogavel').map((j) => j.slug).sort();
   const breve = lista.filter((j) => j.status === 'em-breve').map((j) => j.slug);
-  ok(G, '5 jogáveis esperados', JSON.stringify(jog) === JSON.stringify(JOGOS.slice().sort()), jog.join(','));
-  ok(G, '5 em breve', breve.length === 5, breve.join(','));
-  const trilhas = { 'rosa-dos-ventos': 'orientacao', 'meu-lugar': 'meu-lugar', 'mapas-e-legendas': 'orientacao', 'continentes-e-oceanos': 'mundo', 'biomas-do-brasil': 'brasil' };
-  ok(G, 'trilhas dos jogáveis corretas', JOGOS.every((s) => (lista.find((j) => j.slug === s) || {}).trilha === trilhas[s]));
+  ok(G, '10 jogos no catálogo (' + jog.length + ' jogáveis, ' + breve.length + ' em breve)', lista.length === 10 && jog.length + breve.length === 10, jog.join(','));
+  ok(G, 'trilhas corretas', lista.every((j) => j.trilha === TRILHAS[j.slug]), lista.map((j) => j.slug + ':' + j.trilha).join(','));
+  ok(G, 'jogáveis têm totalNiveis > 0', lista.filter((j) => j.status === 'jogavel').every((j) => j.totalNiveis > 0));
   ok(G, 'arquivos dos jogáveis existem', jog.every((s) => fs.existsSync(path.join(DOCS, lista.find((j) => j.slug === s).arquivo))));
 
   const dicCtx = { window: {} };
@@ -144,13 +150,16 @@ async function navegacao(browser) {
   await page.goto(BASE + '/index.html'); await page.waitForSelector('.jogo-card');
   const breves = page.locator('.jogo-card--breve');
   const nb = await breves.count();
-  ok(G, 'hub mostra 5 cards "Em breve"', nb === 5, 'achou ' + nb);
-  const antes = page.url();
-  let links = 0;
-  for (let i = 0; i < nb; i++) links += await breves.nth(i).locator('a[href]').count();
-  await breves.first().click({ force: true }).catch(() => {});
-  await page.waitForTimeout(300);
-  ok(G, 'cards "Em breve" não navegam (sem links, URL igual)', links === 0 && page.url() === antes, 'links=' + links);
+  ok(G, 'hub mostra ' + NUM_BREVE + ' cards "Em breve"', nb === NUM_BREVE, 'achou ' + nb);
+  ok(G, 'hub mostra ' + JOGOS.length + ' cards jogáveis', (await page.locator('.jogo-card').count()) - nb === JOGOS.length);
+  if (nb) {
+    const antes = page.url();
+    let links = 0;
+    for (let i = 0; i < nb; i++) links += await breves.nth(i).locator('a[href]').count();
+    await breves.first().click({ force: true }).catch(() => {});
+    await page.waitForTimeout(300);
+    ok(G, 'cards "Em breve" não navegam (sem links, URL igual)', links === 0 && page.url() === antes, 'links=' + links);
+  }
   await ctx.close();
 }
 
