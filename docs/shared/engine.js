@@ -51,8 +51,28 @@
 
   function sorteio(lista) { return lista[Math.floor(Math.random() * lista.length)]; }
 
+  /* sortear(lista, n) → n itens diferentes, em ordem aleatória (n omitido = 1 item, sem array). */
+  function sortear(lista, n) {
+    if (n === undefined || n === null) return sorteio(lista || []);
+    return embaralhar(lista).slice(0, Math.max(0, n));
+  }
+
+  /* embaralharOpcoes(opcoes, correta) → { opcoes, correta } com a resposta certa em posição sorteada. */
+  function embaralharOpcoes(opcoes, correta) {
+    var marcadas = (opcoes || []).map(function (o, i) { return { o: o, certa: i === correta }; });
+    var mist = embaralhar(marcadas);
+    var idx = 0;
+    mist.forEach(function (m, i) { if (m.certa) idx = i; });
+    return { opcoes: mist.map(function (m) { return m.o; }), correta: idx };
+  }
+
   var mqMovimento = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   function ehMovimentoReduzido() { return !!(mqMovimento && mqMovimento.matches); }
+
+  /* esperar(ms) → Promise. Com movimento reduzido a pausa encolhe (máx. 150 ms). */
+  function esperar(ms) {
+    return new Promise(function (r) { setTimeout(r, ehMovimentoReduzido() ? Math.min(ms, 150) : ms); });
+  }
 
   function ehCampoDeTexto(el) {
     if (!el || !el.tagName) return false;
@@ -109,6 +129,169 @@
   function clicar(el) {
     if (typeof el.click === 'function') el.click();
     else el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  }
+
+  /* ------------------------------------------------------------------
+   * Efeitos sonoros (WebAudio, sintetizados – sem arquivos)
+   * O áudio só é criado depois do primeiro toque/tecla (regra de autoplay).
+   * ---------------------------------------------------------------- */
+
+  var AudioCtx = window.AudioContext || window.webkitAudioContext;
+  var audio = null, audioLiberado = false;
+
+  function liberarAudio() {
+    audioLiberado = true;
+    if (audio && audio.state === 'suspended') { try { audio.resume(); } catch (e) {} }
+  }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (tipo) {
+    window.addEventListener(tipo, liberarAudio, { capture: true, passive: true });
+  });
+
+  function somLigado() {
+    try { return !GEO.state || !GEO.state.getSom || GEO.state.getSom(); } catch (e) { return true; }
+  }
+
+  function contextoAudio() {
+    if (!AudioCtx || !audioLiberado) return null;
+    try {
+      if (!audio) audio = new AudioCtx();
+      if (audio.state === 'suspended') audio.resume();
+      return audio;
+    } catch (e) { return null; }
+  }
+
+  /* Uma nota: freq (Hz), início (s a partir de agora), duração (s), forma de onda, volume, freq final (glissando). */
+  function nota(ac, freq, inicio, dur, forma, vol, freqFim) {
+    var t0 = ac.currentTime + inicio;
+    var osc = ac.createOscillator();
+    var g = ac.createGain();
+    osc.type = forma || 'triangle';
+    osc.frequency.setValueAtTime(freq, t0);
+    if (freqFim) osc.frequency.exponentialRampToValueAtTime(freqFim, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.12, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g); g.connect(ac.destination);
+    osc.start(t0); osc.stop(t0 + dur + 0.03);
+  }
+
+  // Cada som é uma lista de notas [freq, início, duração, forma, volume, freqFim]
+  var SONS = {
+    clique:  [[520, 0, 0.05, 'square', 0.04]],
+    passo:   [[330, 0, 0.06, 'triangle', 0.07, 392]],
+    pegar:   [[440, 0, 0.07, 'triangle', 0.08, 587]],
+    soltar:  [[587, 0, 0.08, 'triangle', 0.08, 392]],
+    acerto:  [[659, 0, 0.10, 'triangle', 0.13], [988, 0.09, 0.18, 'triangle', 0.13]],
+    erro:    [[311, 0, 0.12, 'sine', 0.13, 262], [233, 0.11, 0.2, 'sine', 0.11, 208]],
+    dica:    [[1175, 0, 0.07, 'square', 0.05], [1568, 0.08, 0.07, 'square', 0.05], [1175, 0.16, 0.09, 'square', 0.05]],
+    rodada:  [[523, 0, 0.09, 'triangle', 0.11], [784, 0.08, 0.14, 'triangle', 0.11]],
+    estrela: [[1047, 0, 0.16, 'triangle', 0.12], [1568, 0.05, 0.2, 'sine', 0.07]],
+    nivel:   [[523, 0, 0.12, 'triangle', 0.12], [659, 0.11, 0.12, 'triangle', 0.12], [784, 0.22, 0.12, 'triangle', 0.12], [1047, 0.33, 0.32, 'triangle', 0.13]],
+    selo:    [[523, 0, 0.14, 'square', 0.06], [523, 0.15, 0.07, 'square', 0.06], [523, 0.23, 0.07, 'square', 0.06], [659, 0.31, 0.14, 'square', 0.06],
+              [784, 0.46, 0.14, 'square', 0.06], [1047, 0.61, 0.5, 'square', 0.07], [784, 0.61, 0.5, 'triangle', 0.09], [1319, 0.75, 0.4, 'triangle', 0.08]]
+  };
+
+  /* som.tocar(nome[, { tom }]) – tom (0, 1, 2...) sobe o som em terças (bom para sequências de acertos/estrelas). */
+  function tocarSom(nome, opts) {
+    if (!somLigado()) return false;
+    var def = SONS[nome];
+    var ac = def && contextoAudio();
+    if (!ac) return false;
+    var fator = opts && opts.tom ? Math.pow(2, (Math.min(opts.tom, 8) * 2) / 12) : 1;
+    try {
+      def.forEach(function (n) { nota(ac, n[0] * fator, n[1], n[2], n[3], n[4], n[5] ? n[5] * fator : 0); });
+    } catch (e) { return false; }
+    return true;
+  }
+
+  var som = {
+    tocar: tocarSom,
+    ligado: somLigado,
+    disponivel: function () { return !!AudioCtx; },
+    definir: function (ligado) {
+      if (GEO.state && GEO.state.setSom) GEO.state.setSom(!!ligado);
+      if (ligado) { liberarAudio(); tocarSom('acerto'); }
+    },
+    alternar: function () { som.definir(!somLigado()); return somLigado(); },
+    nomes: function () { return Object.keys(SONS); }
+  };
+
+  /* ------------------------------------------------------------------
+   * Efeitos visuais de retorno: acerto (brilho), erro (tremor suave), confete
+   * ---------------------------------------------------------------- */
+
+  function animarClasse(el, classe, ms) {
+    if (!el || !el.classList) return;
+    el.classList.remove(classe);
+    // força o reinício da animação se a classe acabou de sair
+    try { void el.getBoundingClientRect(); } catch (e) {}
+    el.classList.add(classe);
+    setTimeout(function () { el.classList.remove(classe); }, ms);
+  }
+
+  /* feedbackAcerto(el[, { som:false, tom }]) – brilho verde + "pulo" no elemento e som de acerto. */
+  function feedbackAcerto(el, opts) {
+    opts = opts || {};
+    animarClasse(el, 'geo-fx-acerto', 700);
+    if (opts.som !== false) tocarSom('acerto', { tom: opts.tom });
+  }
+  /* feedbackErro(el[, { som:false }]) – tremor suave no elemento e som gentil de "tente de novo". */
+  function feedbackErro(el, opts) {
+    opts = opts || {};
+    animarClasse(el, 'geo-fx-erro', 500);
+    if (opts.som !== false) tocarSom('erro');
+  }
+
+  var CORES_CONFETE = ['#f1c40f', '#c8321f', '#2e7d32', '#ff9800', '#ffffff', '#7ac6e9', '#8b5a2b'];
+
+  /* celebrar({ intensidade: 1|2|3, origem: el, som: 'nivel'|'selo'|false }) – confete em "pixels".
+   * Não desenha nada com prefers-reduced-motion (o som continua). */
+  function celebrar(opts) {
+    opts = opts || {};
+    if (opts.som) tocarSom(opts.som);
+    if (ehMovimentoReduzido() || !document.body) return;
+    var canvas = document.createElement('canvas');
+    if (!canvas.getContext) return;
+    var W = window.innerWidth, H = window.innerHeight;
+    canvas.width = W; canvas.height = H;
+    canvas.className = 'geo-confete';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas);
+    var c2 = canvas.getContext('2d');
+    var intensidade = Math.min(3, Math.max(1, opts.intensidade || 2));
+    var n = Math.round((W < 500 ? 28 : 44) * intensidade);
+    var ox = W / 2, oy = H * 0.38;
+    if (opts.origem && opts.origem.getBoundingClientRect) {
+      var r = opts.origem.getBoundingClientRect();
+      ox = r.left + r.width / 2; oy = r.top + r.height / 2;
+    }
+    var ps = [];
+    for (var i = 0; i < n; i++) {
+      var ang = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.5;
+      var vel = 4 + Math.random() * (5 + intensidade * 2.5);
+      ps.push({
+        x: ox, y: oy, vx: Math.cos(ang) * vel, vy: Math.sin(ang) * vel - 2,
+        t: 5 + Math.round(Math.random() * 2) * 3, cor: CORES_CONFETE[i % CORES_CONFETE.length],
+        giro: Math.random() * 6, vg: (Math.random() - 0.5) * 0.4
+      });
+    }
+    var inicio = null, DUR = 1500 + intensidade * 300;
+    function quadro(agora) {
+      if (inicio === null) inicio = agora;
+      var dt = agora - inicio;
+      c2.clearRect(0, 0, W, H);
+      c2.globalAlpha = dt > DUR - 400 ? Math.max(0, (DUR - dt) / 400) : 1;
+      ps.forEach(function (p) {
+        p.vy += 0.22; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.giro += p.vg;
+        var larg = p.t * Math.abs(Math.cos(p.giro)) + 1;
+        c2.fillStyle = p.cor;
+        c2.fillRect(Math.round(p.x - larg / 2), Math.round(p.y - p.t / 2), Math.round(larg), p.t);
+      });
+      if (dt < DUR) requestAnimationFrame(quadro);
+      else if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+    }
+    requestAnimationFrame(quadro);
+    setTimeout(function () { if (canvas.parentNode) canvas.parentNode.removeChild(canvas); }, DUR + 1500);
   }
 
   /* ------------------------------------------------------------------
@@ -277,6 +460,7 @@
     var limpar = function () {
       setTimeout(function () { if (alvo && alvo.classList) alvo.classList.remove('geo-destaque'); }, 5000);
     };
+    tocarSom('dica');
     var p = dialogo({
       titulo: 'Dica do ' + CFG.papagaio.nome,
       icone: CFG.papagaio.emoji,
@@ -314,7 +498,7 @@
   function criarDesafio(opts) {
     opts = opts || {};
     var dica = opts.dica;
-    var erros = 0, seguidos = 0;
+    var erros = 0, seguidos = 0, acertos = 0;
 
     function textoDaDica() {
       var d = dica !== undefined && dica !== null ? dica : (jogoAtual && jogoAtual.dicaAtual);
@@ -322,15 +506,23 @@
     }
 
     var desafio = {
-      acerto: function (msg) {
-        seguidos = 0;
+      // acerto(msg?, { el, silencioso, semToast, tom }) – el recebe o brilho de acerto
+      acerto: function (msg, o) {
+        o = o || {};
+        seguidos = 0; acertos += 1;
         var m = mensagensDoJogo().acerto || MSG_ACERTO;
-        toast('🎉 ' + (msg || sorteio(m)), 'sucesso');
+        if (!o.semToast) toast('🎉 ' + (msg || sorteio(m)), 'sucesso');
+        if (o.el) feedbackAcerto(o.el, { som: !o.silencioso, tom: o.tom });
+        else if (!o.silencioso) tocarSom('acerto', { tom: o.tom });
       },
-      erro: function (msg) {
+      // erro(msg?, { el, silencioso, semToast }) – el recebe o tremor suave
+      erro: function (msg, o) {
+        o = o || {};
         erros += 1; seguidos += 1;
         var m = mensagensDoJogo().erro || MSG_ERRO;
-        toast('💪 ' + (msg || sorteio(m)), 'erro');
+        if (!o.semToast) toast('💪 ' + (msg || sorteio(m)), 'erro');
+        if (o.el) feedbackErro(o.el, { som: !o.silencioso });
+        else if (!o.silencioso) tocarSom('erro');
         if (seguidos >= CFG.errosParaDica) {
           seguidos = 0;
           if (!dialogoAberto()) mostrarDica(textoDaDica());
@@ -339,20 +531,21 @@
       // Troca a dica SEM zerar erros nem a contagem seguida.
       setDica: function (novaDica) { dica = novaDica; },
       reset: function (novaDica) {
-        erros = 0; seguidos = 0;
+        erros = 0; seguidos = 0; acertos = 0;
         if (novaDica !== undefined) dica = novaDica;
       }
     };
     Object.defineProperty(desafio, 'erros', { get: function () { return erros; }, enumerable: true });
     Object.defineProperty(desafio, 'errosSeguidos', { get: function () { return seguidos; }, enumerable: true });
+    Object.defineProperty(desafio, 'acertos', { get: function () { return acertos; }, enumerable: true });
     return desafio;
   }
 
   function htmlEstrelas(n, max) {
     max = max || 3;
     var s = '';
-    for (var i = 1; i <= max; i++) s += '<span class="' + (i <= n ? 'cheia' : 'vazia') + '">★</span>';
-    return '<span class="geo-estrelas" role="img" aria-label="' + n + ' de ' + max + ' estrelas">' + s + '</span>' +
+    for (var i = 1; i <= max; i++) s += '<span class="' + (i <= n ? 'cheia' : 'vazia') + '" style="animation-delay:' + (0.25 + (i - 1) * 0.32) + 's">★</span>';
+    return '<span class="geo-estrelas geo-estrelas--anima" role="img" aria-label="' + n + ' de ' + max + ' estrelas">' + s + '</span>' +
            '<p><strong>' + n + ' de ' + max + ' estrelas</strong></p>';
   }
 
@@ -364,6 +557,7 @@
   function nivelConcluido(opts) {
     opts = opts || {};
     var estrelas = Math.min(3, Math.max(1, opts.estrelas || 1));
+    var antes = GEO.state.estrelasDoNivel ? GEO.state.estrelasDoNivel(opts.slug, opts.nivel) : 0;
     GEO.state.salvarNivel(opts.slug, opts.nivel, estrelas, (jogoAtual && jogoAtual.slug === opts.slug) ? jogoAtual.totalNiveis : undefined);
 
     var novos = [];
@@ -375,8 +569,11 @@
     });
 
     var total = opts.ultimo !== undefined ? opts.ultimo : (jogoAtual && jogoAtual.slug === opts.slug && opts.nivel >= jogoAtual.totalNiveis);
-    var html = htmlEstrelas(estrelas);
-    var narrar = 'Nível concluído! ' + estrelas + ' de 3 estrelas.';
+    var tituloFim = estrelas === 3 ? 'Perfeito, ' + tratamento() + '!' : (estrelas === 2 ? 'Muito bem!' : 'Você conseguiu!');
+    var html = '<p class="geo-sr">Nível concluído!</p>' + htmlEstrelas(estrelas);
+    var narrar = 'Nível concluído! ' + tituloFim + ' ' + estrelas + ' de 3 estrelas.';
+    if (antes && estrelas > antes) html += '<p class="geo-recorde">🏆 Novo recorde neste nível!</p>';
+    else if (estrelas < 3 && !opts.semIncentivo) html += '<p class="geo-incentivo">Quer as 3 estrelas? Repita o nível sem errar!</p>';
     if (opts.curiosidade) {
       html += '<p>🦜 <strong>Você sabia?</strong> <span data-narrar>' + escapar(opts.curiosidade) + '</span></p>';
       narrar += ' Você sabia? ' + opts.curiosidade;
@@ -387,9 +584,14 @@
       narrar += ' Nova palavra no Dicionário: ' + t.termo + '. ' + (t.definicao || '');
     });
 
+    // Comemoração: estrelas surgem uma a uma (com som) e confete conforme o resultado.
+    tocarSom('nivel');
+    for (var k = 0; k < estrelas; k++) (function (i) { setTimeout(function () { tocarSom('estrela', { tom: i }); }, 650 + i * 320); })(k);
+    if (!opts.semConfete) setTimeout(function () { celebrar({ intensidade: estrelas }); }, 150);
+
     return dialogo({
-      titulo: 'Nível concluído!',
-      icone: '🏴‍☠️',
+      titulo: opts.titulo || tituloFim,
+      icone: opts.icone || '🏴‍☠️',
       html: html,
       narrar: narrar,
       botoes: [
@@ -408,7 +610,7 @@
     opts = opts || {};
     var slug = opts.slug;
     var conteudo = GEO.conteudo ? GEO.conteudo(slug) : null;
-    var perguntas = opts.perguntas || (conteudo && conteudo.quiz) || [];
+    var perguntas = (opts.perguntas || (conteudo && conteudo.quiz) || []).slice(); // cópia: as opções são embaralhadas
     var info = infoJogo(slug);
     var selo = opts.selo || (info && info.selo) || { nome: 'Selo do Explorador', icone: '🏅' };
     var indice = 0;
@@ -427,8 +629,14 @@
       return d;
     }
 
+    var errosQuiz = 0;
     function mostrarPergunta() {
       var p = perguntas[indice];
+      // Opções em ordem sorteada (a certa nunca fica sempre no mesmo lugar). Desligue com embaralhar:false ou p.fixa.
+      if (opts.embaralhar !== false && !p.fixa && !p._mist) {
+        var mist = embaralharOpcoes(p.opcoes || [], p.correta);
+        p = perguntas[indice] = Object.assign({}, p, { opcoes: mist.opcoes, correta: mist.correta, _mist: true });
+      }
       corpo.textContent = '';
       var retorno = h('p', { class: 'geo-quiz__retorno', 'aria-live': 'polite' });
       var perguntaId = novoId('geo-q');
@@ -446,6 +654,7 @@
           if (botao.getAttribute('aria-disabled') === 'true') return;
           if (i === p.correta) {
             botao.classList.add('certa');
+            feedbackAcerto(botao);
             botao.appendChild(h('span', { 'aria-hidden': 'true', text: ' ✔' }));
             Array.prototype.forEach.call(lista.children, function (b) { b.setAttribute('aria-disabled', 'true'); });
             retorno.textContent = '🎉 Muito bem! ' + (p.explicacao || '');
@@ -454,6 +663,8 @@
             if (indice + 1 >= perguntas.length) proximo.focus();
           } else {
             botao.classList.add('tentada');
+            errosQuiz += 1;
+            feedbackErro(botao);
             botao.setAttribute('aria-disabled', 'true');
             botao.appendChild(h('span', { 'aria-hidden': 'true', text: ' ↻' }));
             retorno.textContent = '💪 Quase! Tente outra opção. ' + (p.dica || p.explicacao || '');
@@ -462,7 +673,10 @@
         lista.appendChild(botao);
       });
 
-      corpo.appendChild(h('p', { class: 'geo-quiz__passo', text: 'Pergunta ' + (indice + 1) + ' de ' + perguntas.length }));
+      corpo.appendChild(h('p', { class: 'geo-quiz__passo', text: 'Quiz final · Pergunta ' + (indice + 1) + ' de ' + perguntas.length }));
+      var pips = h('div', { class: 'geo-rodadas geo-rodadas--quiz', 'aria-hidden': 'true' });
+      perguntas.forEach(function (_, k) { pips.appendChild(h('i', { class: k < indice ? 'feita' : (k === indice ? 'atual' : '') })); });
+      corpo.appendChild(pips);
       corpo.appendChild(iconeEl(p.icone));
       corpo.appendChild(h('p', { class: 'geo-quiz__pergunta', id: perguntaId, text: p.pergunta }));
       var narrar = botaoNarrar(function () {
@@ -480,10 +694,14 @@
       GEO.state.concluirJogo(slug);
       GEO.state.concederSelo(slug);
       corpo.textContent = '';
-      corpo.appendChild(h('div', { class: 'geo-caixa__icone', 'aria-hidden': 'true', text: selo.icone || '🏅' }));
+      corpo.appendChild(h('div', { class: 'geo-selo', 'aria-hidden': 'true' }, h('span', { class: 'geo-selo__raios' }), h('span', { class: 'geo-selo__medalha', text: selo.icone || '🏅' })));
       var titulo = h('h2', { tabindex: '-1', text: 'Você ganhou o ' + selo.nome + '!' });
       corpo.appendChild(titulo);
-      corpo.appendChild(h('p', { text: 'Parabéns, ' + (personagemAtual() ? personagemAtual().tratamento.toLowerCase() : 'marujo') + '! O selo já está no seu Álbum.' }));
+      corpo.appendChild(h('p', { text: 'Parabéns, ' + tratamento() + '! O selo já está no seu Álbum.' }));
+      var totalEst = GEO.state.estrelasDoJogo(slug), maxEst = ((jogoAtual && jogoAtual.slug === slug && jogoAtual.totalNiveis) || (info && info.totalNiveis) || 0) * 3;
+      if (maxEst) corpo.appendChild(h('p', { class: 'geo-incentivo', text: '⭐ Você juntou ' + totalEst + ' de ' + maxEst + ' estrelas.' + (totalEst < maxEst ? ' Jogue de novo para pegar todas!' : ' Tesouro completo!') }));
+      celebrar({ intensidade: 3, som: 'selo' });
+      setTimeout(function () { celebrar({ intensidade: 2 }); }, 700);
       var nar = botaoNarrar(function () { return 'Você ganhou o ' + selo.nome + '! Parabéns!'; });
       if (nar) corpo.appendChild(h('div', { class: 'geo-caixa__topo' }, nar));
       corpo.appendChild(h('div', { class: 'geo-caixa__botoes' },
@@ -622,6 +840,7 @@
       selecionado = item;
       item.classList.add('geo-selecionado');
       item.setAttribute('aria-pressed', 'true');
+      tocarSom('pegar');
       toast('Agora escolha onde colocar', 'info');
     }
     function tentar(item, alvo, viaClique) {
@@ -675,6 +894,7 @@
         f.style.width = caixa.width + 'px';
         f.style.height = caixa.height + 'px';
         document.body.appendChild(f);
+        tocarSom('pegar');
         arraste.fantasma = f;
         arraste.item.classList.add('geo-arrastando');
       }
@@ -748,6 +968,7 @@
     return o;
   }
   function personagemAtual() { return personagemObj(GEO.state.getPersonagem()); }
+  function tratamento() { var p = personagemAtual(); return p ? p.tratamento.toLowerCase() : 'marujo'; }
 
   /* Diálogo de escolha: Promise<id|null>. Se obrigatorio, Esc não fecha. */
   function escolherPersonagem(obrigatorio) {
@@ -822,7 +1043,19 @@
       var elSegs = h('div', { class: 'geo-segmentos', 'aria-hidden': 'true' });
       for (var i = 0; i < total; i++) elSegs.appendChild(h('i'));
       var elInstrucao = h('p', { class: 'geo-cab__instrucao', 'aria-live': 'polite', id: 'geo-instrucao' });
-      var btnOuvir = temFala() ? h('button', { type: 'button', class: 'geo-btn geo-btn--secundario geo-cab__ouvir', 'aria-label': 'Ouvir a instrução', onclick: function () { falar(instrucaoAtual || objetivo); } }, '🔊 Ouvir') : null;
+      var elRodadas = h('div', { class: 'geo-rodadas', hidden: true });
+      var btnOuvir = temFala() ? h('button', { type: 'button', class: 'geo-btn geo-btn--secundario geo-cab__ouvir', 'aria-label': 'Ouvir a instrução', title: 'Ouvir a instrução', onclick: function () { falar(instrucaoAtual || objetivo); } },
+        h('span', { 'aria-hidden': 'true', text: '🔊' }), h('span', { class: 'geo-cab__rot', text: 'Ouvir' })) : null;
+      var btnSom = som.disponivel() ? h('button', { type: 'button', class: 'geo-btn geo-btn--icone geo-btn--secundario geo-cab__som', onclick: function () { som.alternar(); pintarSom(); toast(somLigado() ? '🎵 Sons ligados' : '🔇 Sons desligados', 'info'); } }) : null;
+      function pintarSom() {
+        if (!btnSom) return;
+        var lig = somLigado();
+        btnSom.textContent = lig ? '🎵' : '🔇';
+        btnSom.setAttribute('aria-pressed', lig ? 'true' : 'false');
+        btnSom.setAttribute('aria-label', 'Sons do jogo: ' + (lig ? 'ligados' : 'desligados'));
+        btnSom.title = lig ? 'Desligar os sons' : 'Ligar os sons';
+      }
+      pintarSom();
       var btnDica = h('button', { type: 'button', class: 'geo-btn geo-btn--hub geo-cab__dica', onclick: function () {
         var d = typeof dicaAtual === 'function' ? dicaAtual() : dicaAtual;
         mostrarDica(d);
@@ -837,7 +1070,7 @@
         h('a', { class: 'geo-btn geo-btn--hub geo-cab__voltar', href: url('index.html'), 'aria-label': 'Voltar ao Hub' }, h('span', { 'aria-hidden': 'true', text: '⬅ ' }), h('span', null, h('span', { class: 'geo-cab__ext' }, 'Voltar ao '), 'Hub')),
         h('h1', { class: 'geo-cab__titulo', text: (icone ? icone + ' ' : '') + titulo }),
         btnAvatar,
-        h('div', { class: 'geo-cab__info' }, h('div', { class: 'geo-cab__progresso' }, elNivel, elSegs), elInstrucao, h('div', { class: 'geo-cab__acoes' }, btnOuvir, btnDica)),
+        h('div', { class: 'geo-cab__info' }, h('div', { class: 'geo-cab__progresso' }, elNivel, elSegs, elRodadas), elInstrucao, h('div', { class: 'geo-cab__acoes' }, btnOuvir, btnDica, btnSom)),
         elObj
       ));
 
@@ -867,6 +1100,18 @@
         });
       }
 
+      /* Rodadas dentro do nível: bolinhas no cabeçalho ("Rodada 2 de 4"). total 0 esconde. */
+      function pintarRodada(atual, totalRodadas) {
+        elRodadas.textContent = '';
+        if (!totalRodadas || totalRodadas < 2) { elRodadas.hidden = true; return; }
+        elRodadas.hidden = false;
+        atual = Math.min(totalRodadas + 1, Math.max(1, atual || 1));
+        elRodadas.appendChild(h('span', { class: 'geo-sr', text: 'Rodada ' + Math.min(atual, totalRodadas) + ' de ' + totalRodadas }));
+        for (var r = 1; r <= totalRodadas; r++) elRodadas.appendChild(h('i', { class: r < atual ? 'feita' : (r === atual ? 'atual' : ''), 'aria-hidden': 'true' }));
+      }
+
+      var jogoSalvo = GEO.state.getJogo(slug);
+      var primeiraVez = !Object.keys(jogoSalvo.niveis || {}).length && !jogoSalvo.concluido;
       var salvo = Math.min(total, Math.max(1, GEO.state.getJogo(slug).nivelAtual));
       var doUrl = lerNivelDaUrl();
       var nivelInicial = doUrl ? Math.min(total, doUrl) : salvo;
@@ -878,10 +1123,13 @@
         slug: slug,
         totalNiveis: total,
         nivelInicial: nivelInicial,
+        primeiraVez: primeiraVez,
         nivel: function () { return nivel; },
+        setRodada: pintarRodada,
         setNivel: function (n) {
           nivel = Math.min(total, Math.max(1, n));
           pintarNivel();
+          pintarRodada(0, 0);
           GEO.state.registrarUltimo(slug, nivel);
         },
         setInstrucao: function (texto, o) {
@@ -898,6 +1146,128 @@
       registrarServiceWorker();
       return ctx;
     });
+  }
+
+  /* ------------------------------------------------------------------
+   * Rodadas, perguntas e abertura (ritmo e variedade dentro do nível)
+   * ---------------------------------------------------------------- */
+
+  /* rodadas({ itens, quantidade?, embaralhar?, pausa?, jogar(item, indice, total) → Promise }) → Promise<void>
+   * Sorteia `quantidade` desafios de `itens` (todos, se omitido), mostra as bolinhas de rodada no
+   * cabeçalho e chama `jogar` para cada um, em sequência. Cada vez que o nível é jogado, a ordem
+   * (e a seleção, se quantidade < itens.length) muda → rejogabilidade. */
+  function rodadas(opts) {
+    opts = opts || {};
+    var lista = (opts.itens || []).slice();
+    if (opts.embaralhar !== false) lista = embaralhar(lista);
+    if (opts.quantidade && opts.quantidade < lista.length) lista = lista.slice(0, opts.quantidade);
+    var ctx = jogoAtual && jogoAtual.ctx;
+    var total = lista.length;
+    var pausa = opts.pausa === undefined ? 700 : opts.pausa;
+    var i = 0;
+    function proxima() {
+      if (i >= total) { if (ctx) ctx.setRodada(total + 1, total); return Promise.resolve(); }
+      if (ctx) ctx.setRodada(i + 1, total);
+      var indice = i;
+      return Promise.resolve(opts.jogar(lista[indice], indice, total)).then(function () {
+        i += 1;
+        if (ctx) ctx.setRodada(i + 1, total);
+        if (i < total) { tocarSom('rodada'); return esperar(pausa).then(proxima); }
+        return esperar(Math.min(pausa, 400));
+      });
+    }
+    return proxima();
+  }
+
+  /* perguntar({ container, texto, icone?, opcoes:[texto | {texto, icone}], correta, desafio?,
+   *             explicacao?, embaralhar?, manter?, focar?, colunas? }) → Promise<{ erros }>
+   * Pergunta de múltipla escolha DENTRO da página (não é modal). Opções em ordem sorteada,
+   * teclado (setas + Enter), retorno gentil; errou → a opção fica marcada e a criança tenta outra. */
+  function perguntar(opts) {
+    opts = opts || {};
+    var cont = opts.container || document.getElementById('geo-jogo') || document.body;
+    var ops = (opts.opcoes || []).map(function (o) { return typeof o === 'string' ? { texto: o } : o; });
+    var correta = opts.correta || 0;
+    if (opts.embaralhar !== false) { var mist = embaralharOpcoes(ops, correta); ops = mist.opcoes; correta = mist.correta; }
+    var errosLocais = 0;
+    var id = novoId('geo-p');
+    var bloco = h('div', { class: 'geo-pergunta' });
+    if (opts.icone) bloco.appendChild(h('div', { class: 'geo-pergunta__icone', 'aria-hidden': 'true', text: opts.icone }));
+    bloco.appendChild(h('p', { class: 'geo-pergunta__texto', id: id, text: opts.texto || '' }));
+    var lista = h('div', { class: 'geo-pergunta__opcoes' + (opts.colunas === 2 ? ' geo-pergunta__opcoes--2' : ''), role: 'group', 'aria-labelledby': id });
+    var retorno = h('p', { class: 'geo-pergunta__retorno', 'aria-live': 'polite' });
+    bloco.appendChild(lista); bloco.appendChild(retorno);
+    return new Promise(function (resolver) {
+      var acabou = false;
+      ops.forEach(function (op, i) {
+        var b = h('button', { type: 'button', class: 'geo-btn geo-btn--secundario' });
+        if (op.icone) b.appendChild(h('span', { class: 'geo-pergunta__op-icone', 'aria-hidden': 'true', text: op.icone }));
+        b.appendChild(h('span', { text: op.texto }));
+        b.addEventListener('click', function () {
+          if (acabou || dialogoAberto() || b.getAttribute('aria-disabled') === 'true') return;
+          if (i === correta) {
+            acabou = true;
+            b.classList.add('certa');
+            b.appendChild(h('span', { 'aria-hidden': 'true', text: ' ✔' }));
+            Array.prototype.forEach.call(lista.children, function (x) { x.setAttribute('aria-disabled', 'true'); });
+            retorno.textContent = opts.explicacao ? '🎉 ' + opts.explicacao : '';
+            if (opts.desafio) opts.desafio.acerto(undefined, { el: b, semToast: !!opts.explicacao });
+            else feedbackAcerto(b);
+            esperar(opts.explicacao ? 1800 : 900).then(function () {
+              if (!opts.manter && bloco.parentNode) bloco.parentNode.removeChild(bloco);
+              resolver({ erros: errosLocais });
+            });
+          } else {
+            errosLocais += 1;
+            b.classList.add('tentada');
+            b.setAttribute('aria-disabled', 'true');
+            b.appendChild(h('span', { 'aria-hidden': 'true', text: ' ↻' }));
+            if (opts.desafio) opts.desafio.erro(undefined, { el: b });
+            else { feedbackErro(b); toast('💪 ' + sorteio(mensagensDoJogo().erro || MSG_ERRO), 'erro'); }
+          }
+        });
+        lista.appendChild(b);
+      });
+      cont.appendChild(bloco);
+      gradeNavegavel(lista, 'button', { colunas: opts.colunas === 2 ? 2 : 1 });
+      if (opts.focar !== false) { var primeira = lista.querySelector('button'); if (primeira) try { primeira.focus({ preventScroll: true }); } catch (e) { primeira.focus(); } }
+    });
+  }
+
+  /* abertura({ slug, texto?, passos?: [{icone, texto}], botao? }) → Promise
+   * Tela de boas-vindas do jogo: capitão, missão, "como jogar" em 2–3 passos com ícone e o selo a ganhar.
+   * Sem texto/passos, usa GEO.conteudo(slug).abertura = { texto, passos } ou instrucaoGeral. */
+  function abertura(opts) {
+    opts = opts || {};
+    var slug = opts.slug || (jogoAtual && jogoAtual.slug);
+    var c = (GEO.conteudo && GEO.conteudo(slug)) || {};
+    var ab = c.abertura || {};
+    var info = infoJogo(slug) || {};
+    var texto = opts.texto || ab.texto || c.instrucaoGeral || info.descricao || '';
+    var passos = opts.passos || ab.passos || [];
+    var p = personagemAtual();
+    var corpo = h('div', { class: 'geo-abertura' });
+    corpo.appendChild(h('div', { class: 'geo-abertura__cena', 'aria-hidden': 'true' },
+      p ? h('span', { class: 'geo-sprite ' + p.classe, style: '--tam:72px' }) : null,
+      h('span', { class: 'geo-abertura__icone', text: info.icone || '🗺️' }),
+      h('span', { class: 'geo-abertura__loro', text: CFG.papagaio.emoji })));
+    var textoEl = h('p', { class: 'geo-abertura__texto', text: texto });
+    corpo.appendChild(textoEl);
+    if (passos.length) {
+      var ol = h('ol', { class: 'geo-abertura__passos' });
+      passos.forEach(function (ps) {
+        ol.appendChild(h('li', {}, h('span', { class: 'geo-abertura__passo-icone', 'aria-hidden': 'true', text: ps.icone || '⭐' }), h('span', { text: ps.texto })));
+      });
+      corpo.appendChild(ol);
+    }
+    if (info.selo) corpo.appendChild(h('p', { class: 'geo-abertura__premio' }, h('span', { 'aria-hidden': 'true', text: (info.selo.icone || '🏅') + ' ' }), 'Prêmio: ' + info.selo.nome));
+    var nar = botaoNarrar(function () { return (info.titulo ? info.titulo + '. ' : '') + texto + ' ' + passos.map(function (x) { return x.texto; }).join('. '); });
+    if (nar) corpo.appendChild(h('div', { class: 'geo-caixa__topo' }, nar));
+    var m;
+    corpo.appendChild(h('div', { class: 'geo-caixa__botoes' },
+      h('button', { type: 'button', class: 'geo-btn geo-btn--principal', onclick: function () { tocarSom('rodada'); m.fechar(true); } }, opts.botao || ab.botao || '⛵ Zarpar!')));
+    m = modal({ titulo: opts.titulo || ab.titulo || info.titulo || 'Nova aventura', conteudo: corpo });
+    return m.promessa;
   }
 
   /* ------------------------------------------------------------------
@@ -923,6 +1293,17 @@
     embaralhar: embaralhar,
     ehMovimentoReduzido: ehMovimentoReduzido,
     dialogoAberto: dialogoAberto,
+    // Sensação de jogo, ritmo e variedade (v1.1):
+    som: som,
+    feedbackAcerto: feedbackAcerto,
+    feedbackErro: feedbackErro,
+    celebrar: celebrar,
+    rodadas: rodadas,
+    perguntar: perguntar,
+    abertura: abertura,
+    sortear: sortear,
+    embaralharOpcoes: embaralharOpcoes,
+    esperar: esperar,
     // Extras úteis (usados pelo Hub; jogos podem ignorar):
     modal: modal,
     escolherPersonagem: escolherPersonagem,

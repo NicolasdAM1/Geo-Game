@@ -224,6 +224,237 @@ window.GEO_DICIONARIO = {
       "definicao": "É uma grande planície que alaga na época das chuvas. Ali vivem jacarés, tuiuiús e capivaras. Fica no Centro-Oeste do Brasil e é Patrimônio Natural da Humanidade.",
       "jogo": "biomas-do-brasil",
       "icone": "🐊"
+    },
+    {
+      "id": "regiao",
+      "termo": "Região",
+      "definicao": "É um grupo de estados vizinhos que têm coisas parecidas. O IBGE divide o Brasil em cinco regiões: Norte, Nordeste, Centro-Oeste, Sudeste e Sul.",
+      "jogo": "regioes-e-estados",
+      "icone": "🧩"
+    },
+    {
+      "id": "estado",
+      "termo": "Estado",
+      "definicao": "É cada uma das partes em que o Brasil é dividido. Cada estado tem nome, governo e capital. O Brasil tem 26 estados e o Distrito Federal.",
+      "jogo": "regioes-e-estados",
+      "icone": "🗺️"
+    },
+    {
+      "id": "capital",
+      "termo": "Capital",
+      "definicao": "É a cidade onde fica o governo de um estado ou de um país. Curitiba é a capital do Paraná. Brasília é a capital do Brasil.",
+      "jogo": "regioes-e-estados",
+      "icone": "🏛️"
+    },
+    {
+      "id": "sigla",
+      "termo": "Sigla",
+      "definicao": "É um jeito curto de escrever um nome usando poucas letras. Cada estado do Brasil tem uma sigla de duas letras, como PR para Paraná e BA para Bahia.",
+      "jogo": "regioes-e-estados",
+      "icone": "🔤"
+    },
+    {
+      "id": "distrito-federal",
+      "termo": "Distrito Federal",
+      "definicao": "É um pedaço pequeno do Brasil, no meio do Centro-Oeste, onde fica Brasília, a capital do país. Não é um estado, mas aparece no mapa junto com eles.",
+      "jogo": "regioes-e-estados",
+      "icone": "⭐"
+    },
+    {
+      "id": "divisa",
+      "termo": "Divisa",
+      "definicao": "É a linha que separa um estado do outro no mapa. Estados que encostam um no outro são vizinhos. Entre dois países, essa linha se chama fronteira.",
+      "jogo": "regioes-e-estados",
+      "icone": "〰️"
+    },
+    {
+      "id": "relevo",
+      "termo": "Relevo",
+      "definicao": "É a forma do chão da Terra. O chão não é todo igual: tem partes altas, baixas, planas e inclinadas, como montanhas, planaltos, planícies e vales.",
+      "jogo": "relevo-e-paisagens",
+      "icone": "🏞️"
+    },
+    {
+      "id": "montanha",
+      "termo": "Montanha",
+      "definicao": "É uma parte do relevo bem alta, com lados inclinados. Várias montanhas juntas formam uma serra. O ponto mais alto do Brasil é o Pico da Neblina, no Amazonas.",
+      "jogo": "relevo-e-paisagens",
+      "icone": "⛰️"
+    },
+    {
+      "id": "planalto",
+      "termo": "Planalto",
+      "definicao": "É um terreno alto e quase plano em cima, com beiradas que descem. Parece uma mesa gigante. Brasília fica no Planalto Central.",
+      "jogo": "relevo-e-paisagens",
+      "icone": "🟫"
+    },
+    {
+      "id": "planicie",
+      "termo": "Planície",
+      "definicao": "É um terreno baixo e bem plano. Os rios correm devagar por ela e deixam areia e barro pelo caminho. O Pantanal é uma grande planície.",
+      "jogo": "relevo-e-paisagens",
+      "icone": "🌾"
+    },
+    {
+      "id": "depressao",
+      "termo": "Depressão",
+      "definicao": "É um terreno mais baixo do que as terras que ficam em volta dele. Parece um prato fundo no meio de terras mais altas.",
+      "jogo": "relevo-e-paisagens",
+      "icone": "🥣"
+    },
+    {
+      "id": "vale",
+      "termo": "Vale",
+      "definicao": "É a parte baixa que fica entre morros ou montanhas. Quase sempre corre um rio no fundo do vale.",
+      "jogo": "relevo-e-paisagens",
+      "icone": "🏔️"
+    },
+    {
+      "id": "paisagem-modificada",
+      "termo": "Paisagem Modificada",
+      "definicao": "É a paisagem que as pessoas mudaram, construindo casas, estradas, pontes e plantações. Quando quase não há mudanças feitas por pessoas, chamamos de paisagem natural.",
+      "jogo": "relevo-e-paisagens",
+      "icone": "🏗️"
+    },
+    {
+      "id": "ciclo-da-agua",
+      "termo": "Ciclo da Água",
+      "definicao": "É a viagem sem fim que a água faz na natureza. Ela sobe para o ar, forma nuvens, cai como chuva e volta para os rios e o mar.",
+      "jogo": "ciclo-da-agua",
+      "icone": "🔄"
+    },
+    {
+      "id": "evaporacao",
+      "termo": "Evaporação",
+      "definicao": "É quando o calor do Sol transforma a água líquida em vapor. O vapor é invisível e sobe para o ar. É assim que a roupa seca no varal.",
+      "jogo": "ciclo-da-agua",
+      "icone": "☀️"
+    },
+    {
+      "id": "condensacao",
+      "termo": "Condensação",
+      "definicao": "É quando o vapor de água esfria lá no alto e volta a ser gotinhas bem pequenas. Milhões de gotinhas juntas formam as nuvens.",
+      "jogo": "ciclo-da-agua",
+      "icone": "☁️"
+    },
+    {
+      "id": "precipitacao",
+      "termo": "Precipitação",
+      "definicao": "É a água que cai das nuvens. Pode cair como chuva, como neve ou como granizo, que são pedrinhas de gelo.",
+      "jogo": "ciclo-da-agua",
+      "icone": "🌧️"
+    },
+    {
+      "id": "escoamento",
+      "termo": "Escoamento",
+      "definicao": "É a água da chuva que escorre por cima do chão, descendo dos lugares altos para os baixos, até chegar aos rios, aos lagos e ao mar.",
+      "jogo": "ciclo-da-agua",
+      "icone": "🏞️"
+    },
+    {
+      "id": "infiltracao",
+      "termo": "Infiltração",
+      "definicao": "É quando a água da chuva entra na terra. Lá embaixo ela fica guardada entre as pedras e a areia, e alimenta as nascentes e os poços.",
+      "jogo": "ciclo-da-agua",
+      "icone": "🕳️"
+    },
+    {
+      "id": "tempo-atmosferico",
+      "termo": "Tempo",
+      "definicao": "É como o ar está agora, em um lugar: com sol, nublado, chuvoso, quente ou frio. O tempo pode mudar de uma hora para outra.",
+      "jogo": "tempo-e-clima",
+      "icone": "⛅"
+    },
+    {
+      "id": "clima",
+      "termo": "Clima",
+      "definicao": "É o jeito que o tempo costuma ser em um lugar, depois de muitos e muitos anos de observação. O clima da Amazônia é quente e chuvoso.",
+      "jogo": "tempo-e-clima",
+      "icone": "🌍"
+    },
+    {
+      "id": "temperatura",
+      "termo": "Temperatura",
+      "definicao": "Mostra se o ar está quente ou frio. Ela é medida em graus Celsius. Um dia de 35 graus é muito quente. Um dia de 5 graus é muito frio.",
+      "jogo": "tempo-e-clima",
+      "icone": "🥵"
+    },
+    {
+      "id": "termometro",
+      "termo": "Termômetro",
+      "definicao": "É o instrumento que mede a temperatura. Quando o ar esquenta, o número do termômetro sobe. Quando esfria, o número desce.",
+      "jogo": "tempo-e-clima",
+      "icone": "🌡️"
+    },
+    {
+      "id": "pluviometro",
+      "termo": "Pluviômetro",
+      "definicao": "É o instrumento que mede a chuva. Ele é um pote com risquinhos que guarda a água que caiu. A chuva é medida em milímetros.",
+      "jogo": "tempo-e-clima",
+      "icone": "🧪"
+    },
+    {
+      "id": "biruta",
+      "termo": "Biruta",
+      "definicao": "É um saco de pano comprido preso em um poste. Ela mostra para que lado o vento sopra e se ele está forte ou fraco. Há birutas nos aeroportos.",
+      "jogo": "tempo-e-clima",
+      "icone": "🎏"
+    },
+    {
+      "id": "estacoes-do-ano",
+      "termo": "Estações do Ano",
+      "definicao": "São as quatro partes do ano: primavera, verão, outono e inverno. Elas acontecem porque a Terra gira inclinada em volta do Sol.",
+      "jogo": "tempo-e-clima",
+      "icone": "🍂"
+    },
+    {
+      "id": "campo",
+      "termo": "Campo",
+      "definicao": "É a área fora da cidade, também chamada de zona rural. Lá há sítios, fazendas, plantações, criação de animais e áreas de mata.",
+      "jogo": "campo-e-cidade",
+      "icone": "🚜"
+    },
+    {
+      "id": "cidade",
+      "termo": "Cidade",
+      "definicao": "É a área com muitas casas, prédios, ruas, lojas e serviços, também chamada de zona urbana. Na cidade moram muitas pessoas perto umas das outras.",
+      "jogo": "campo-e-cidade",
+      "icone": "🏙️"
+    },
+    {
+      "id": "agricultura",
+      "termo": "Agricultura",
+      "definicao": "É o trabalho de preparar a terra, plantar e colher. Dela vêm alimentos como arroz, feijão, frutas e verduras, e também o algodão das roupas.",
+      "jogo": "campo-e-cidade",
+      "icone": "🌱"
+    },
+    {
+      "id": "pecuaria",
+      "termo": "Pecuária",
+      "definicao": "É o trabalho de criar animais como bois, vacas, porcos e galinhas. Dela vêm o leite, os ovos, a carne e o couro.",
+      "jogo": "campo-e-cidade",
+      "icone": "🐄"
+    },
+    {
+      "id": "industria",
+      "termo": "Indústria",
+      "definicao": "É o trabalho feito nas fábricas. Com máquinas, as pessoas transformam a matéria-prima em produtos, como o trigo em farinha e o algodão em tecido.",
+      "jogo": "campo-e-cidade",
+      "icone": "🏭"
+    },
+    {
+      "id": "comercio",
+      "termo": "Comércio",
+      "definicao": "É o trabalho de comprar e vender produtos. Ele acontece na feira, no mercado, na padaria, nas lojas e também pela internet.",
+      "jogo": "campo-e-cidade",
+      "icone": "🛒"
+    },
+    {
+      "id": "materia-prima",
+      "termo": "Matéria-prima",
+      "definicao": "É o material tirado da natureza ou do campo que serve para fazer outras coisas. O leite é a matéria-prima do queijo. A madeira é a do papel.",
+      "jogo": "campo-e-cidade",
+      "icone": "🪵"
     }
   ]
 };

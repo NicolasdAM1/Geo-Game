@@ -205,26 +205,31 @@ window.GEO_CATALOGO = {
       "status": "em-breve",
       "arquivo": "Frontend/regioes-e-estados.html",
       "icone": "🇧🇷",
-      "descricao": "Em breve: descubra as cinco regiões e os estados do Brasil.",
-      "totalNiveis": 0,
+      "descricao": "Monte o quebra-cabeça do Brasil: cinco regiões, 26 estados e o Distrito Federal!",
+      "totalNiveis": 8,
       "anos": "4º ao 5º ano",
       "tempoEstimado": "5–10 min",
       "unidadeBNCC": "Conexões e escalas",
       "habilidadesBNCC": [
-        "EF04GE05"
+        "EF04GE05",
+        "EF04GE09"
       ],
-      "objetivo": "Reconhecer as regiões e os estados do Brasil e localizá-los no mapa.",
+      "objetivo": "Reconhecer as cinco regiões do Brasil (IBGE), seus estados, siglas e capitais, e localizá-los no mapa.",
       "atividadeOffline": {
         "titulo": "Quebra-cabeça do Brasil",
         "materiais": [
-          "Mapa do Brasil político impresso",
-          "Tesoura",
-          "Lápis de cor"
+          "Mapa político do Brasil impresso em folha grande (com os estados)",
+          "Cartolina ou papelão e cola",
+          "Tesoura sem ponta",
+          "Lápis de cor em cinco cores",
+          "Etiquetas ou pedacinhos de papel"
         ],
         "passos": [
-          "Pinte cada região com uma cor.",
-          "Recorte os estados.",
-          "Monte o mapa de novo e diga o nome de cada estado."
+          "Pinte cada região do mapa com uma cor: Norte, Nordeste, Centro-Oeste, Sudeste e Sul. Faça uma legenda com as cinco cores.",
+          "Cole o mapa na cartolina e recorte os estados pelas divisas. Os estados pequenos do Nordeste podem ficar juntos em uma peça só.",
+          "Embaralhe as peças e monte o Brasil de novo, começando pelo estado onde vocês moram.",
+          "Em cada etiqueta, escreva a sigla de um estado. Coloque cada etiqueta sobre a peça certa.",
+          "Brinquem de viagem: uma pessoa diz dois estados e a outra mostra por quais estados vizinhos é preciso passar para ir de um ao outro."
         ]
       },
       "selo": {
@@ -239,27 +244,31 @@ window.GEO_CATALOGO = {
       "status": "em-breve",
       "arquivo": "Frontend/relevo-e-paisagens.html",
       "icone": "⛰️",
-      "descricao": "Em breve: montanhas, planícies, vales e paisagens do mundo.",
-      "totalNiveis": 0,
+      "descricao": "Suba montanhas, cruze vales e planícies e descubra como as pessoas mudam a paisagem.",
+      "totalNiveis": 8,
       "anos": "3º ao 5º ano",
       "tempoEstimado": "5–10 min",
       "unidadeBNCC": "Natureza, ambientes e qualidade de vida",
       "habilidadesBNCC": [
-        "EF04GE11",
-        "EF03GE04"
+        "EF03GE04",
+        "EF04GE11"
       ],
-      "objetivo": "Identificar formas de relevo e diferenciar paisagens naturais e modificadas pelas pessoas.",
+      "objetivo": "Identificar formas de relevo (montanha, planalto, planície, depressão e vale) e diferenciar paisagens naturais de paisagens modificadas pelas pessoas.",
       "atividadeOffline": {
         "titulo": "Maquete de relevo",
         "materiais": [
-          "Massinha ou argila",
-          "Papelão",
-          "Tinta guache"
+          "Massinha de modelar ou argila",
+          "Uma base de papelão",
+          "Tinta guache e pincel",
+          "Palitos e papel para as plaquinhas",
+          "Um copo com água e um conta-gotas ou colher"
         ],
         "passos": [
-          "Modele montanha, planalto, planície e vale.",
-          "Pinte e coloque o nome de cada um.",
-          "Mostre onde a água escorreria."
+          "Sobre o papelão, modele uma montanha, um planalto (alto e plano em cima), uma planície e um vale entre dois morros.",
+          "Pinte as partes altas de marrom e as baixas de verde. Deixe secar.",
+          "Faça plaquinhas com os nomes das formas de relevo e espete cada uma no lugar certo.",
+          "Pingue água no alto da montanha e observe: por onde ela escorre? Onde ela se junta? É ali que ficaria o rio.",
+          "Acrescente uma casa, uma ponte e uma plantação. Conversem: o que mudou na paisagem? Agora ela é natural ou modificada?"
         ]
       },
       "selo": {
@@ -274,28 +283,32 @@ window.GEO_CATALOGO = {
       "status": "em-breve",
       "arquivo": "Frontend/ciclo-da-agua.html",
       "icone": "💧",
-      "descricao": "Em breve: acompanhe a viagem da água pela natureza.",
-      "totalNiveis": 0,
+      "descricao": "Viaje com a Gotinha: suba com o Sol, vire nuvem, caia como chuva e volte ao mar!",
+      "totalNiveis": 8,
       "anos": "2º ao 5º ano",
       "tempoEstimado": "5–10 min",
       "unidadeBNCC": "Natureza, ambientes e qualidade de vida",
       "habilidadesBNCC": [
         "EF02GE11",
-        "EF03GE04"
+        "EF04GE11",
+        "EF05CI02"
       ],
-      "objetivo": "Compreender o caminho da água na natureza e a importância de cuidar dela.",
+      "objetivo": "Compreender o ciclo da água (evaporação, condensação, precipitação, escoamento e infiltração) e a importância de cuidar da água.",
       "atividadeOffline": {
         "titulo": "Chuva no pote",
         "materiais": [
-          "Pote de vidro transparente",
-          "Água quente",
-          "Prato com gelo",
-          "Plástico filme"
+          "Pote de vidro transparente e grande",
+          "Água morna (um adulto coloca)",
+          "Um prato raso",
+          "Cubos de gelo",
+          "Papel e lápis de cor"
         ],
         "passos": [
-          "Coloque um pouco de água quente no pote.",
-          "Tampe com o prato com gelo.",
-          "Observe o vapor virar gotinhas e \"chover\"."
+          "Um adulto coloca dois dedos de água morna no pote. Essa água é o \"mar\".",
+          "Tampe o pote com o prato e ponha os cubos de gelo em cima dele. O prato gelado é o \"ar frio lá do alto\".",
+          "Esperem alguns minutos e observem: o vidro fica embaçado. É o vapor que subiu (evaporação).",
+          "Olhem embaixo do prato: o vapor virou gotinhas (condensação). Quando ficam pesadas, elas caem (precipitação).",
+          "Desenhem o que aconteceu, com setas mostrando o caminho da água. Conversem: para onde vai a água da chuva na nossa rua?"
         ]
       },
       "selo": {
@@ -310,25 +323,33 @@ window.GEO_CATALOGO = {
       "status": "em-breve",
       "arquivo": "Frontend/tempo-e-clima.html",
       "icone": "⛅",
-      "descricao": "Em breve: entenda o que é tempo, clima e estações do ano.",
-      "totalNiveis": 0,
+      "descricao": "Seja meteorologista do navio: leia o termômetro, meça a chuva e descubra o clima!",
+      "totalNiveis": 8,
       "anos": "2º ao 5º ano",
       "tempoEstimado": "5–10 min",
       "unidadeBNCC": "Natureza, ambientes e qualidade de vida",
       "habilidadesBNCC": [
-        "EF03GE04"
+        "EF01GE05",
+        "EF01GE10",
+        "EF01GE11",
+        "EF04GE11"
       ],
-      "objetivo": "Diferenciar tempo e clima e observar mudanças ao longo do ano.",
+      "objetivo": "Diferenciar tempo e clima, conhecer instrumentos de medida (termômetro, pluviômetro e biruta) e reconhecer as estações do ano.",
       "atividadeOffline": {
-        "titulo": "Calendário do tempo",
+        "titulo": "Calendário do tempo e pluviômetro caseiro",
         "materiais": [
-          "Cartolina",
-          "Adesivos ou desenhos de sol, nuvem e chuva"
+          "Cartolina e régua",
+          "Canetinhas ou adesivos de sol, nuvem e chuva",
+          "Garrafa PET transparente e tesoura (um adulto corta)",
+          "Fita adesiva",
+          "Um termômetro de ambiente, se houver"
         ],
         "passos": [
-          "Monte um calendário do mês.",
-          "Cada dia, cole o símbolo do tempo que fez.",
-          "No fim do mês, conte qual apareceu mais."
+          "Na cartolina, desenhem um calendário com os dias do mês.",
+          "Todo dia, no mesmo horário, olhem pela janela e desenhem o símbolo do tempo: sol, nuvens, chuva ou vento. Se houver termômetro, anotem a temperatura.",
+          "Um adulto corta o topo da garrafa e encaixa virado para baixo, como um funil. Colem a régua do lado: é o pluviômetro. Deixem em lugar aberto.",
+          "Depois de cada chuva, meçam a altura da água, anotem no calendário e esvaziem a garrafa.",
+          "No fim do mês, contem: quantos dias de sol? Quantos de chuva? Qual foi o dia mais chuvoso? Conversem: isso é o tempo ou o clima?"
         ]
       },
       "selo": {
@@ -343,26 +364,34 @@ window.GEO_CATALOGO = {
       "status": "em-breve",
       "arquivo": "Frontend/campo-e-cidade.html",
       "icone": "🚜",
-      "descricao": "Em breve: como é viver e trabalhar no campo e na cidade.",
-      "totalNiveis": 0,
+      "descricao": "Do sítio à feira: descubra os trabalhos do campo e da cidade e o que um manda para o outro.",
+      "totalNiveis": 8,
       "anos": "2º ao 4º ano",
       "tempoEstimado": "5–10 min",
       "unidadeBNCC": "O sujeito e seu lugar no mundo / Mundo do trabalho",
       "habilidadesBNCC": [
         "EF02GE07",
-        "EF04GE07"
+        "EF03GE05",
+        "EF04GE04",
+        "EF04GE07",
+        "EF04GE08"
       ],
-      "objetivo": "Comparar modos de vida e de trabalho no campo e na cidade.",
+      "objetivo": "Comparar paisagens, modos de vida e trabalhos do campo e da cidade e entender como um depende do outro.",
       "atividadeOffline": {
-        "titulo": "Dois lugares, duas histórias",
+        "titulo": "De onde vem o nosso lanche?",
         "materiais": [
-          "Folha dobrada ao meio",
-          "Lápis de cor"
+          "Embalagens vazias e limpas de alimentos (leite, pão, suco, biscoito)",
+          "Folha grande de papel",
+          "Lápis de cor ou canetinhas",
+          "Cola ou fita adesiva",
+          "Barbante"
         ],
         "passos": [
-          "Desenhe o campo de um lado e a cidade do outro.",
-          "Escreva três trabalhos de cada lugar.",
-          "Descubra o que o campo e a cidade trocam entre si."
+          "Dobrem a folha ao meio. Desenhem o campo de um lado e a cidade do outro.",
+          "Escolham um alimento do lanche, como o pão. Leiam a embalagem: onde ele foi feito? Do que ele é feito?",
+          "Desenhem o caminho do alimento: a plantação de trigo, o moinho, a padaria e a nossa mesa. Colem a embalagem no fim do caminho.",
+          "Com o barbante, liguem o campo à cidade. Escrevam o que o campo manda para a cidade e o que a cidade manda para o campo.",
+          "Conversem: quem trabalhou para esse lanche chegar até aqui? Contem quantas pessoas e profissões aparecem no caminho."
         ]
       },
       "selo": {

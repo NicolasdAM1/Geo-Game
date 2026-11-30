@@ -7,7 +7,7 @@
   var CHAVE = CFG.chaveStorage;
 
   function padrao() {
-    return { versao: 1, personagem: null, jogos: {}, dicionario: [], ultimo: null };
+    return { versao: 1, personagem: null, jogos: {}, dicionario: [], ultimo: null, som: true };
   }
 
   function jogoPadrao() {
@@ -37,6 +37,7 @@
         e.jogos[slug] = d;
       });
     }
+    e.som = bruto.som !== false; // efeitos sonoros ligados por padrão
     if (Array.isArray(bruto.dicionario)) {
       e.dicionario = bruto.dicionario.filter(function (x, i, a) {
         return typeof x === 'string' && a.indexOf(x) === i;
@@ -109,6 +110,10 @@
       estado.personagem = id;
       salvar('personagem');
     },
+
+    // Efeitos sonoros (preferência do aparelho; não é dado pessoal)
+    getSom: function () { return estado.som !== false; },
+    setSom: function (ligado) { estado.som = !!ligado; salvar('som'); },
 
     getJogo: function (slug) { return clonar(jogo(slug)); },
 
