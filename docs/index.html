@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GEO – Game Educativo Orientado</title>
+  <meta name="description" content="Jogos educativos de Geografia para crianças do 1º ao 5º ano. Projeto Geografia Viva – UEPG.">
+  <meta name="theme-color" content="#5c4033">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shared/styles.css">
+  <style>
+    .hub { max-width: 1100px; margin: 0 auto; padding: 0 16px 32px; }
+
+    /* ---- Topo ---- */
+    .hub-topo {
+      margin: 0 0 16px; padding: 18px 16px 16px; text-align: center;
+      background: var(--madeira); color: var(--pergaminho);
+      border-bottom: 8px solid var(--madeira-clara);
+      box-shadow: 0 6px 0 rgba(43, 33, 24, 0.25);
+    }
+    .hub-topo__linha { display: flex; align-items: center; justify-content: center; gap: 12px; }
+    .hub-topo h1 { margin: 0; font-size: clamp(2.5rem, 12vw, 4rem); line-height: 1; letter-spacing: 4px; text-shadow: 0 4px 0 rgba(0,0,0,.35); }
+    .hub-topo .sub { margin: 6px 0 0; font-size: 1.25rem; font-weight: 600; }
+    .hub-topo .apoio { margin: 6px auto 0; max-width: 60ch; font-size: 1rem; color: #f3e6c4; }
+    .hub-topo .prov { font-size: 1rem; color: #f3e6c4; }
+
+    /* ---- Barra de ações ---- */
+    .hub-acoes { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 0 0 16px; }
+    .hub-capitao { margin: 0 0 16px; }
+    .hub-capitao h2 { margin: 0 0 8px; font-size: 1.375rem; color: var(--madeira); text-align: center; }
+    .hub-capitao .geo-escolha { max-width: 460px; margin: 0 auto; }
+    .hub-capitao[data-escolhido] .geo-escolha { display: none; }
+
+    /* ---- Filtro ---- */
+    .hub-filtro { margin: 0 0 8px; text-align: center; }
+    .hub-filtro h2 { margin: 0 0 8px; font-size: 1.25rem; color: var(--tinta); }
+    .hub-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+    /* ---- Grade de jogos ---- */
+    .hub-grade { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+    .jogo-card { height: 100%; }
+    .jogo-card__icone { display: grid; place-items: center; height: 96px; font-size: 3.5rem; background: var(--ceu-alto); border: 3px solid var(--madeira-clara); border-radius: 10px; }
+    .jogo-card h3 { margin: 0; font-size: 1.375rem; color: var(--madeira); }
+    .jogo-card p { margin: 0; }
+    .jogo-card__meta { font-size: 1rem; color: var(--tinta-suave); }
+    .jogo-card__status { display: inline-block; align-self: flex-start; padding: 2px 12px; font-size: 1rem; font-weight: 600; border-radius: 999px; border: 2px solid; }
+    .jogo-card__status--jogavel { color: #1b5e20; background: #e3f5e1; border-color: var(--verde); }
+    .jogo-card__status--breve { color: #5b4a3a; background: #eee3c6; border-color: var(--madeira-clara); }
+    .jogo-card__progresso { font-weight: 600; font-size: 1.125rem; }
+    .jogo-card__acao { margin-top: auto; padding-top: 6px; }
+    .jogo-card__acao .geo-btn { width: 100%; }
+    .jogo-card--breve { border-style: dashed; background: #f4ecd3; }
+    .jogo-card--breve .jogo-card__icone { filter: grayscale(1); opacity: .75; }
+    .jogo-card__breve { display: block; padding: 10px; text-align: center; font-weight: 600; color: var(--tinta-suave); border: 3px dashed var(--madeira-clara); border-radius: 14px; }
+
+    /* ---- Rodapé ---- */
+    .hub-rodape { margin: 32px auto 0; padding: 16px; max-width: 1100px; text-align: center; color: var(--tinta); }
+    .hub-rodape p { margin: 0 0 10px; }
+    .hub-rodape .privacidade { font-weight: 600; }
+    .hub-rodape .pequeno { font-size: 1rem; color: var(--tinta-suave); }
+
+    /* ---- Modais do Hub ---- */
+    .modal-topo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .modal-topo h2 { margin: 0; }
+    .aviso-sug { padding: 8px 12px; font-size: 1rem; background: #fff0d6; border: 2px solid var(--laranja); border-radius: 10px; }
+    .prof-jogo { margin: 16px 0; padding: 12px 14px; background: #fff; border: 3px solid var(--pergaminho-linha); border-radius: 12px; }
+    .prof-jogo h3 { margin: 0 0 6px; font-size: 1.375rem; color: var(--madeira); }
+    .prof-jogo dl { margin: 0; display: grid; gap: 4px 12px; grid-template-columns: max-content 1fr; font-size: 1rem; }
+    .prof-jogo dt { font-weight: 600; }
+    .prof-jogo dd { margin: 0; }
+    .prof-jogo h4 { margin: 12px 0 4px; font-size: 1.125rem; }
+    .prof-jogo ul, .prof-jogo ol { margin: 0; padding-left: 1.4em; font-size: 1rem; }
+    .selos { list-style: none; margin: 8px 0 16px; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); }
+    .selo { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px; text-align: center; background: #fff; border: 3px solid var(--pergaminho-linha); border-radius: 12px; font-size: 1rem; }
+    .selo__icone { font-size: 2.75rem; line-height: 1; }
+    .selo--ganho { border-color: var(--ouro); background: #fff8d8; }
+    .selo--falta .selo__icone { filter: brightness(0); opacity: .25; }
+    .selo__nome { font-weight: 600; }
+    .termos { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+    .termo { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; padding: 10px 12px; background: #fff; border: 3px solid var(--pergaminho-linha); border-radius: 12px; }
+    .termo__icone { font-size: 2rem; line-height: 1.2; }
+    .termo h4 { margin: 0 0 2px; font-size: 1.125rem; color: var(--madeira); }
+    .termo p { margin: 0; font-size: 1.125rem; }
+    .vazio { padding: 12px; text-align: center; background: #fff; border: 3px dashed var(--pergaminho-linha); border-radius: 12px; }
+
+    @media (max-width: 420px) {
+      .prof-jogo dl { grid-template-columns: 1fr; }
+      .prof-jogo dt { margin-top: 6px; }
+    }
+    @media print { .prof-jogo { border: 1px solid #000; } .aviso-sug { border: 1px solid #000; background: #fff; } }
+  </style>
+</head>
+<body>
+  <header class="hub-topo">
+    <div class="hub-topo__linha">
+      <span class="geo-sprite geo-sprite--maurujo" style="--tam:72px" aria-hidden="true"></span>
+      <h1 id="nome-projeto">GEO</h1>
+      <span class="geo-sprite geo-sprite--miarr" style="--tam:72px" aria-hidden="true"></span>
+    </div>
+    <p class="sub" id="nome-completo">Game Educativo Orientado</p>
+    <p class="prov" id="nome-prov" hidden>(nome provisório)</p>
+    <p class="apoio" id="apoio-topo"></p>
+  </header>
+
+  <main class="hub" id="conteudo">
+    <section class="hub-capitao" id="bloco-capitao" aria-labelledby="titulo-capitao">
+      <h2 id="titulo-capitao">Escolha seu Capitão!</h2>
+      <div class="geo-escolha" id="escolha-capitao"></div>
+    </section>
+
+    <div class="hub-acoes">
+      <a class="geo-btn geo-btn--principal" id="btn-continuar" href="#" hidden></a>
+      <button type="button" class="geo-btn geo-btn--secundario" id="btn-capitao"></button>
+      <button type="button" class="geo-btn geo-btn--secundario" id="btn-album">📖 Meu Álbum e Dicionário</button>
+      <button type="button" class="geo-btn geo-btn--secundario" id="btn-prof">👩‍🏫 Área do Professor</button>
+      <button type="button" class="geo-btn geo-btn--secundario" id="btn-instalar" hidden>📲 Instalar o GEO</button>
+    </div>
+
+    <section class="hub-filtro" aria-labelledby="titulo-filtro">
+      <h2 id="titulo-filtro">Escolha uma trilha</h2>
+      <div class="hub-chips" id="chips" role="group" aria-label="Filtrar jogos por trilha"></div>
+      <p class="geo-sr" id="contagem" role="status" aria-live="polite"></p>
+    </section>
+
+    <h2 class="geo-sr">Jogos</h2>
+    <ul class="hub-grade" id="grade"></ul>
+  </main>
+
+  <footer class="hub-rodape">
+    <p id="apoio-rodape"></p>
+    <p class="privacidade">🔒 Nenhum dado pessoal é coletado; o progresso fica só neste aparelho.</p>
+    <p><button type="button" class="geo-btn geo-btn--secundario" id="btn-apagar">🗑️ Apagar meu progresso</button></p>
+    <p class="pequeno" id="versao"></p>
+  </footer>
+
+  <script src="shared/config.js"></script>
+  <script src="shared/state.js"></script>
+  <script src="data/jogos.js"></script>
+  <script src="data/dicionario.js"></script>
+  <script src="shared/engine.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var CFG = GEO.config, E = GEO.engine, S = GEO.state, h = E.h;
+    var jogos = [];
+    var filtro = 'todas';
+
+    function $(id) { return document.getElementById(id); }
+
+    // ---------- Textos do projeto vindos de GEO.config ----------
+    $('nome-projeto').textContent = CFG.nomeProjeto;
+    $('nome-completo').textContent = CFG.nomeCompleto.replace(/^GEO\s*[–-]\s*/, '');
+    $('nome-prov').hidden = !CFG.nomeProvisorio;
+    $('apoio-topo').textContent = CFG.apoio;
+    $('apoio-rodape').textContent = CFG.apoio;
+    $('versao').textContent = 'GEO versão ' + CFG.versao + (CFG.nomeProvisorio ? ' · nome provisório' : '');
+
+    // ---------- Catálogo: fetch com fallback para window.GEO_CATALOGO (file://) ----------
+    function carregarCatalogo() {
+      var fallback = function () { return window.GEO_CATALOGO; };
+      if (!window.fetch || location.protocol === 'file:') return Promise.resolve(fallback());
+      return fetch('data/jogos.json', { cache: 'no-cache' })
+        .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+        .catch(fallback);
+    }
+
+    function trilhaPorId(id) {
+      for (var i = 0; i < CFG.trilhas.length; i++) if (CFG.trilhas[i].id === id) return CFG.trilhas[i];
+      return { id: id, nome: id, icone: '' };
+    }
+    function jogoPorSlug(slug) { return jogos.filter(function (j) { return j.slug === slug; })[0]; }
+
+    // ---------- Personagem ----------
+    function pintarCapitao() {
+      var id = S.getPersonagem();
+      var bloco = $('bloco-capitao');
+      var lista = $('escolha-capitao');
+      var btn = $('btn-capitao');
+      lista.textContent = '';
+      Object.keys(CFG.personagens).forEach(function (pid) {
+        var p = CFG.personagens[pid];
+        lista.appendChild(h('button', {
+          type: 'button', class: 'geo-btn geo-btn--secundario geo-escolha__item',
+          'aria-pressed': id === pid ? 'true' : 'false',
+          onclick: function () { S.setPersonagem(pid); E.toast(p.tratamento + ' ' + p.nome.split(' ')[1] + ' é o seu capitão!', 'sucesso'); }
+        }, h('span', { class: 'geo-sprite ' + p.classe, style: '--tam:84px', 'aria-hidden': 'true' }), h('span', { text: p.nome })));
+      });
+      if (id) {
+        bloco.setAttribute('data-escolhido', '');
+        bloco.hidden = true;
+        btn.hidden = false;
+        btn.textContent = '';
+        btn.appendChild(h('span', { class: 'geo-sprite ' + CFG.personagens[id].classe, style: '--tam:36px', 'aria-hidden': 'true' }));
+        btn.appendChild(document.createTextNode(' ' + CFG.personagens[id].nome + ' (trocar)'));
+      } else {
+        bloco.removeAttribute('data-escolhido');
+        bloco.hidden = false;
+        btn.hidden = true;
+      }
+    }
+    $('btn-capitao').addEventListener('click', function () {
+      E.escolherPersonagem(false).then(function (id) { if (id) { S.setPersonagem(id); } });
+    });
+
+    // ---------- Continuar de onde parei ----------
+    function pintarContinuar() {
+      var b = $('btn-continuar');
+      var u = S.getUltimo();
+      var j = u && jogoPorSlug(u.jogo);
+      if (!j || j.status !== 'jogavel') { b.hidden = true; return; }
+      b.hidden = false;
+      b.href = j.arquivo + '?nivel=' + u.nivel;
+      b.textContent = '▶ Continuar de onde parei: ' + j.titulo + ', nível ' + u.nivel;
+    }
+
+    // ---------- Filtros ----------
+    function pintarChips() {
+      var cont = $('chips');
+      cont.textContent = '';
+      var itens = [{ id: 'todas', nome: 'Todas', icone: '🗺️' }].concat(CFG.trilhas);
+      itens.forEach(function (t) {
+        cont.appendChild(h('button', {
+          type: 'button', class: 'geo-chip', 'aria-pressed': filtro === t.id ? 'true' : 'false',
+          onclick: function () { filtro = t.id; pintarChips(); pintarGrade(); }
+        }, t.icone + ' ' + t.nome));
+      });
+    }
+
+    // ---------- Cards ----------
+    function pintarGrade() {
+      var grade = $('grade');
+      grade.textContent = '';
+      var visiveis = jogos.filter(function (j) { return filtro === 'todas' || j.trilha === filtro; });
+      visiveis.forEach(function (j) {
+        var jogavel = j.status === 'jogavel';
+        var trilha = trilhaPorId(j.trilha);
+        var card = h('li', { class: 'geo-card jogo-card' + (jogavel ? '' : ' jogo-card--breve') });
+        card.appendChild(h('div', { class: 'jogo-card__icone', 'aria-hidden': 'true', text: j.icone }));
+        card.appendChild(h('h3', { text: j.titulo }));
+        card.appendChild(h('span', { class: 'jogo-card__status ' + (jogavel ? 'jogo-card__status--jogavel' : 'jogo-card__status--breve'), text: jogavel ? '✔ Jogável' : '⏳ Em breve' }));
+        card.appendChild(h('p', { text: j.descricao }));
+        card.appendChild(h('p', { class: 'jogo-card__meta', text: trilha.icone + ' ' + trilha.nome + ' · ' + j.anos + ' · ' + j.tempoEstimado }));
+        if (jogavel) {
+          var max = j.totalNiveis * 3;
+          var est = S.estrelasDoJogo(j.slug);
+          card.appendChild(h('p', { class: 'jogo-card__progresso' }, '⭐ ' + est + ' de ' + max + ' estrelas' + (S.temSelo(j.slug) ? ' · 🏅 ' + j.selo.nome : '')));
+          var nome = S.getJogo(j.slug).nivelAtual > 1 && est > 0 ? 'Continuar' : 'Jogar';
+          card.appendChild(h('div', { class: 'jogo-card__acao' }, h('a', { class: 'geo-btn geo-btn--principal', href: j.arquivo, 'aria-label': nome + ' ' + j.titulo }, '▶ ' + nome)));
+        } else {
+          card.appendChild(h('div', { class: 'jogo-card__acao' }, h('span', { class: 'jogo-card__breve', text: 'Em breve — ainda não dá para jogar' })));
+        }
+        grade.appendChild(card);
+      });
+      $('contagem').textContent = visiveis.length + (visiveis.length === 1 ? ' jogo mostrado' : ' jogos mostrados');
+    }
+
+    // ---------- Área do Professor (RF21) ----------
+    function abrirProfessor() {
+      var corpo = h('div');
+      var topo = h('div', { class: 'modal-topo geo-nao-imprimir', style: 'justify-content:flex-end' },
+        h('button', { type: 'button', class: 'geo-btn geo-btn--principal', onclick: function () { window.print(); } }, '🖨️ Imprimir atividades'),
+        h('button', { type: 'button', class: 'geo-btn', 'data-foco-inicial': '', onclick: function () { m.fechar(null); } }, '✖ Fechar'));
+      corpo.appendChild(topo);
+      corpo.appendChild(h('p', { class: 'aviso-sug', text: 'Atenção: as habilidades da BNCC listadas são sugestões e devem ser validadas com a equipe pedagógica da UEPG antes do uso oficial.' }));
+      jogos.filter(function (j) { return j.status === 'jogavel'; }).forEach(function (j) {
+        var o = j.atividadeOffline || {};
+        corpo.appendChild(h('section', { class: 'prof-jogo geo-imprimir-bloco' },
+          h('h3', { text: j.icone + ' ' + j.titulo }),
+          h('dl', null,
+            h('dt', { text: 'Objetivo' }), h('dd', { text: j.objetivo }),
+            h('dt', { text: 'Unidade temática (BNCC)' }), h('dd', { text: j.unidadeBNCC }),
+            h('dt', { text: 'Habilidades (sugestão)' }), h('dd', { text: j.habilidadesBNCC.join(', ') + ' — sugestão, validar com a equipe pedagógica da UEPG' }),
+            h('dt', { text: 'Anos' }), h('dd', { text: j.anos }),
+            h('dt', { text: 'Tempo estimado' }), h('dd', { text: j.tempoEstimado })),
+          h('h4', { text: '✂️ Atividade offline: ' + o.titulo }),
+          h('p', { style: 'margin:0 0 4px;font-size:1rem;font-weight:600', text: 'Materiais' }),
+          h('ul', null, (o.materiais || []).map(function (t) { return h('li', { text: t }); })),
+          h('p', { style: 'margin:8px 0 4px;font-size:1rem;font-weight:600', text: 'Passo a passo' }),
+          h('ol', null, (o.passos || []).map(function (t) { return h('li', { text: t }); }))));
+      });
+      corpo.appendChild(h('p', { class: 'geo-nao-imprimir', style: 'font-size:1rem', text: CFG.apoio }));
+      var m = E.modal({ titulo: 'Área do Professor', conteudo: corpo, larga: true });
+    }
+
+    // ---------- Álbum de selos e Dicionário (RF16/RF18) ----------
+    function abrirAlbum() {
+      var corpo = h('div');
+      var m;
+      corpo.appendChild(h('div', { class: 'modal-topo' }, h('span'),
+        h('button', { type: 'button', class: 'geo-btn', 'data-foco-inicial': '', onclick: function () { m.fechar(null); } }, '✖ Fechar')));
+
+      var ganhos = jogos.filter(function (j) { return S.temSelo(j.slug); }).length;
+      corpo.appendChild(h('h3', { text: '🏅 Meus Selos (' + ganhos + ' de ' + jogos.length + ')' }));
+      var ul = h('ul', { class: 'selos' });
+      jogos.forEach(function (j) {
+        var ganho = S.temSelo(j.slug);
+        ul.appendChild(h('li', { class: 'selo ' + (ganho ? 'selo--ganho' : 'selo--falta') },
+          h('span', { class: 'selo__icone', 'aria-hidden': 'true', text: j.selo.icone }),
+          h('span', { class: 'selo__nome', text: j.selo.nome }),
+          h('span', { text: ganho ? '✔ Conquistado!' : (j.status === 'jogavel' ? '🔒 Ainda não conquistado' : '⏳ Ainda não conquistado (em breve)') })));
+      });
+      corpo.appendChild(ul);
+
+      var termos = (window.GEO_DICIONARIO && GEO_DICIONARIO.termos) || [];
+      var abertos = S.getTermos();
+      var lista = termos.filter(function (t) { return abertos.indexOf(t.id) >= 0; });
+      corpo.appendChild(h('h3', { text: '📖 Dicionário Geográfico (' + lista.length + ' de ' + termos.length + ' palavras)' }));
+      if (!lista.length) {
+        corpo.appendChild(h('p', { class: 'vazio', text: 'Ainda não há palavras aqui. Termine níveis dos jogos para descobrir palavras novas!' }));
+      } else {
+        var ol = h('ul', { class: 'termos' });
+        lista.forEach(function (t) {
+          var j = jogoPorSlug(t.jogo);
+          ol.appendChild(h('li', { class: 'termo' },
+            h('span', { class: 'termo__icone', 'aria-hidden': 'true', text: t.icone }),
+            h('div', null, h('h4', { text: t.termo + (j ? ' · ' + j.titulo : '') }), h('p', { text: t.definicao })),
+            E.temFala() ? h('button', { type: 'button', class: 'geo-btn geo-btn--icone geo-btn--secundario', 'aria-label': 'Ouvir ' + t.termo, onclick: function () { E.falar(t.termo + '. ' + t.definicao); } }, '🔊') : null));
+        });
+        corpo.appendChild(ol);
+      }
+      m = E.modal({ titulo: 'Meu Álbum de Selos & Dicionário Geográfico', conteudo: corpo, larga: true, aoFechar: function () {
+        if (location.hash === '#album') history.replaceState(null, '', location.pathname + location.search);
+      } });
+    }
+
+    // ---------- Apagar progresso ----------
+    function apagar() {
+      E.dialogo({
+        titulo: 'Apagar meu progresso?', icone: '🗑️',
+        texto: 'Isso apaga as estrelas, os selos e as palavras do dicionário deste aparelho. Não dá para desfazer.',
+        botoes: [{ rotulo: 'Não, voltar', valor: 'nao', principal: true }, { rotulo: 'Sim, apagar tudo', valor: 'sim' }]
+      }).then(function (v) {
+        if (v === 'sim') { S.resetar(); E.toast('Progresso apagado.', 'info'); }
+      });
+    }
+
+    $('btn-album').addEventListener('click', abrirAlbum);
+    $('btn-prof').addEventListener('click', abrirProfessor);
+    $('btn-apagar').addEventListener('click', apagar);
+
+    function pintarTudo() { pintarCapitao(); pintarContinuar(); pintarGrade(); }
+    window.addEventListener('geo:estado', function () {
+      // Não repinta enquanto um diálogo está aberto, para não mexer no foco.
+      pintarTudo();
+    });
+    window.addEventListener('hashchange', function () { if (location.hash === '#album' && !E.dialogoAberto()) abrirAlbum(); });
+
+    carregarCatalogo().then(function (cat) {
+      jogos = (cat && cat.jogos) || [];
+      pintarChips();
+      pintarTudo();
+      if (location.hash === '#album') abrirAlbum();
+    });
+
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
+
+    // Instalar como aplicativo (PWA): celular, Mac, Windows, Chromebook.
+    (function instalarApp() {
+      var btn = $('btn-instalar');
+      var pedido = null;
+      var instalado = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+      if (instalado || location.protocol === 'file:') return;
+      btn.hidden = false;
+      window.addEventListener('beforeinstallprompt', function (ev) { ev.preventDefault(); pedido = ev; });
+      window.addEventListener('appinstalled', function () { btn.hidden = true; E.toast('GEO instalado! Procure o ícone na sua tela.', 'sucesso'); });
+
+      function instrucoes() {
+        var ua = navigator.userAgent || '';
+        var ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        var android = /Android/.test(ua);
+        var safariMac = /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox/.test(ua);
+        var firefox = /Firefox/.test(ua);
+        if (ios) return ['No iPhone ou iPad (Safari):', 'Toque no botão Compartilhar (quadrado com seta para cima).', 'Escolha "Adicionar à Tela de Início".', 'Toque em "Adicionar". O ícone do GEO aparece na sua tela.'];
+        if (android) return ['No Android (Chrome):', 'Toque no menu ⋮ no canto de cima.', 'Escolha "Instalar app" ou "Adicionar à tela inicial".', 'Confirme. O ícone do GEO aparece na sua tela.'];
+        if (safariMac) return ['No Mac (Safari):', 'Abra o menu Arquivo.', 'Escolha "Adicionar ao Dock".', 'O GEO abre como aplicativo pelo Dock.'];
+        if (firefox) return ['No Firefox:', 'O Firefox não instala aplicativos da web.', 'Abra este endereço no Chrome ou no Edge.', 'Lá, clique no ícone de instalar na barra de endereço.'];
+        return ['No computador (Chrome ou Edge):', 'Clique no ícone de instalar (monitor com seta) na barra de endereço,', 'ou abra o menu ⋮ e escolha "Instalar GEO" / "Aplicativos › Instalar este site como aplicativo".', 'O GEO abre em janela própria, como um aplicativo.'];
+      }
+
+      btn.addEventListener('click', function () {
+        if (pedido) {
+          var p = pedido; pedido = null;
+          p.prompt();
+          if (p.userChoice) p.userChoice.then(function (r) { if (r && r.outcome === 'accepted') btn.hidden = true; });
+          return;
+        }
+        var passos = instrucoes();
+        var lista = passos.slice(1).map(function (t, i) { return '<li>' + (i + 1) + '. ' + t + '</li>'; }).join('');
+        E.dialogo({
+          titulo: 'Instalar o GEO',
+          icone: '📲',
+          texto: passos[0],
+          html: '<ol data-narrar style="list-style:none;padding:0;margin:8px 0;display:grid;gap:8px;font-size:1.125rem">' + lista + '</ol>' +
+                '<p style="margin:8px 0 0">Depois de instalado, o GEO funciona até sem internet.</p>',
+          botoes: [{ rotulo: 'Entendi!', valor: true, principal: true }]
+        });
+      });
+    })();
+  })();
+  </script>
+</body>
+</html>

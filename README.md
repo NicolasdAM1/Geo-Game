@@ -1,5 +1,69 @@
-### GEO - Game Educativo Orientado - (Nome Provisório)
- Jogo educativo em desenvolvimento com o apoio do Departamento de Ciências Geográficas da Universidade Estadual de Ponta Grossa (UEPG) por intermédio do Projeto de Extensão Geografia Viva.
+# GEO – Game Educativo Orientado (nome provisório)
 
-## Link para Teste:
-https://nicolasdam1.github.io/Geo-Game/
+Jogos educativos de Geografia para crianças de 6 a 11 anos (1º ao 5º ano), em tom de aventura pirata gentil, com o Capitão Maurujo e a Capitã Miarr. Desenvolvido com o apoio do Departamento de Ciências Geográficas da Universidade Estadual de Ponta Grossa (UEPG), por meio do Projeto de Extensão **Geografia Viva**.
+
+Teste online: https://nicolasdam1.github.io/Geo-Game/
+
+Tecnologia: HTML, CSS e JavaScript puros (sem build, sem frameworks), funciona como PWA (instalável e offline).
+
+## Jogos
+
+Jogáveis agora:
+
+- 🧭 **Rosa dos Ventos** (2º–4º ano): oriente-se com pontos cardeais, colaterais e o Sol (11 níveis).
+- 🏡 **Meu Lugar** (1º–2º ano): perto, longe, direita e esquerda no seu bairro (8 níveis).
+- 🗺️ **Mapas e Legendas** (2º–3º ano): símbolos, legenda, rota e escala (8 níveis).
+- 🌎 **Continentes e Oceanos** (3º–5º ano): encontre continentes e oceanos no planisfério (8 níveis).
+- 🌳 **Biomas do Brasil** (4º–5º ano): conheça os seis biomas e onde ficam (8 níveis).
+
+Em breve (já aparecem no hub): Regiões e Estados, Relevo e Paisagens, Ciclo da Água, Tempo e Clima e Campo e Cidade.
+
+Cada jogo dá estrelas por nível (sem Game Over e sem perder progresso ao errar), curiosidades, quiz final, selo e termos para o Dicionário Geográfico.
+
+## Estrutura de pastas
+
+```
+docs/                    site publicado (GitHub Pages)
+  index.html             hub com os jogos, álbum e Área do Professor
+  manifest.json, sw.js   PWA e cache offline
+  icons/  Assets/        ícones e sprites
+  shared/                config.js, state.js, engine.js, styles.css, README.md (API para novos jogos)
+  data/                  jogos.json / jogos.js (catálogo), dicionario.js, conteudos/<jogo>.js
+  Frontend/              uma página HTML por jogo
+tests/                   verificar.js e README.md (verificação automática)
+```
+
+## Testar localmente
+
+```bash
+cd docs && python3 -m http.server 8000
+```
+
+Abra http://localhost:8000. Abrir `docs/index.html` direto no navegador (`file://`) também funciona, mas sem o modo offline (o service worker exige http/https).
+
+## Verificação automática
+
+Com o servidor rodando, na raiz do repositório:
+
+```bash
+node tests/verificar.js            # porta padrão 8000
+GEO_PORT=8200 node tests/verificar.js
+```
+
+Requer Node e Playwright com Chromium instalado. Detalhes em `tests/README.md`.
+
+## Adicionar um novo jogo
+
+Veja `docs/shared/README.md`: ele explica a API (`GEO.engine`, `GEO.state`), o modelo de página, o arquivo de conteúdo em `docs/data/conteudos/`, o registro em `docs/data/jogos.json` e `jogos.js` (mantenha os dois idênticos) e a inclusão dos arquivos na lista do `docs/sw.js` (suba a versão do cache).
+
+## Privacidade
+
+Nenhum dado pessoal é coletado: não há nome, login, cookies nem analytics. O progresso (estrelas, selos, personagem) fica apenas no `localStorage` do aparelho e pode ser apagado pelo botão "Apagar meu progresso" no hub.
+
+## Publicação
+
+O GitHub Pages deve servir a pasta `/docs` da branch principal (Settings → Pages → Branch: principal, pasta `/docs`).
+
+## Créditos
+
+Projeto de Extensão Geografia Viva – Departamento de Ciências Geográficas da UEPG. As habilidades da BNCC citadas são sugestões e devem ser validadas pela equipe pedagógica. Mapa dos biomas baseado em dados do IBGE (simplificado para fins educativos).

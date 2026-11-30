@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>GEO – Rosa dos Ventos</title>
+    <meta name="theme-color" content="#5c4033">
+    <link rel="manifest" href="../manifest.json">
+    <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../shared/styles.css">
+    <style>
+        /* Mesa de cartas náuticas: mapa girando, rosa dos ventos e d-pad de 8 direções.
+           Tudo que é visual do jogo fica aqui; os textos ficam em data/conteudos/rosa-dos-ventos.js. */
+
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        .geo-cabecalho { flex: none; width: 100%; padding-bottom: 0; }
+
+        /* ---------- Área do jogo ---------- */
+        #geo-jogo.rv {
+            --giro: 0deg;
+            --k-w: 58px;
+            --k-h: 48px;
+            flex: 1 1 auto;
+            width: 100%;
+            min-height: 520px;
+            padding: 8px 16px 12px;
+            display: grid;
+            gap: 8px 12px;
+            grid-template-columns: auto minmax(0, 1fr);
+            grid-template-rows: auto minmax(0, 1fr) auto;
+            grid-template-areas:
+                "pista pista"
+                "palco palco"
+                "rosa controles";
+        }
+
+        /* Elementos do mapa: cada um ocupa uma célula (20%) e gira ao contrário do mapa para ficar em pé */
+        .celula {
+            position: absolute;
+            width: 20%;
+            height: 20%;
+            z-index: 2;
+            display: grid;
+            place-items: center;
+            transform: rotate(calc(var(--giro) * -1));
+            transition: top 0.3s ease-out, left 0.3s ease-out, transform 1.5s ease-in-out;
+        }
+        .celula > .fx { width: 100%; height: 100%; display: grid; place-items: center; }
+        #jogador-sprite.geo-sprite { width: 100%; height: 100%; --tam: 100%; }
+        #tesouro-obj { z-index: 1; }
+        #tesouro-vis {
+            position: relative;
+            background: url('../Assets/X-MarksTheSpot.png') center / 100% 100% no-repeat;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        #tesouro-vis::after {
+            content: '';
+            position: absolute;
+            inset: 8%;
+            border: 3px dashed rgba(255, 255, 255, 0.9);
+            border-radius: 50%;
+            animation: pulso 1.6s ease-in-out infinite;
+        }
+        #tesouro-obj.oculto { visibility: hidden; }
+        /* Clímax: o X vira um baú de moedas que pula */
+        #tesouro-obj.aberto { z-index: 3; }
+        #tesouro-obj.aberto #tesouro-vis { background: none; place-items: start end; }
+        #tesouro-obj.aberto #tesouro-vis::after { content: none; }
+        #tesouro-obj.aberto #tesouro-vis::before {
+            content: '💰';
+            font-size: calc(var(--m) * 0.095);
+            line-height: 1;
+            display: block;
+            animation: bau 0.8s ease-out both;
+        }
+        @keyframes bau {
+            0% { transform: scale(0.3) rotate(-12deg); opacity: 0; }
+            55% { transform: scale(1.5) rotate(8deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0); opacity: 1; }
+        }
+        @keyframes pulso {
+            0%, 100% { transform: scale(0.85); opacity: 0.9; }
+            50% { transform: scale(1.08); opacity: 0.5; }
+        }
+        /* Enfeites da ilha e pegadas do capitão (só decoração, não bloqueiam o caminho) */
+        .enfeite, .pegada { pointer-events: none; font-size: calc(var(--m) * 0.115); line-height: 1; }
+        .enfeite { z-index: 0; animation: surgir 0.5s ease-out both; }
+        .pegada { z-index: 1; font-size: calc(var(--m) * 0.08); opacity: 0.7; align-items: end; padding-bottom: 6%; }
+        @keyframes surgir { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Mapa quadrado */
+        #palco {
+            grid-area: palco;
+            min-height: 0;
+            min-width: 0;
+            container-type: size;
+            display: grid;
+            place-items: center;
+        }
+        #wrapper-mapa {
+            position: relative;
+            width: min(100cqw, 100cqh);
+            aspect-ratio: 1;
+            --m: min(100cqw, 100cqh);
+            border: 6px solid var(--madeira);
+            border-radius: 14px;
+            overflow: hidden;
+            background: #2e9bd0;
+            box-shadow: 0 6px 0 rgba(43, 33, 24, 0.35);
+        }
+        #container-mapa {
+            position: absolute;
+            inset: 0;
+            background-image: url('../Assets/Background.png');
+            background-size: auto 100%;
+            background-position: center;
+            background-repeat: no-repeat;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            transform: rotate(var(--giro));
+            transition: transform 1.5s ease-in-out;
+        }
+        #container-mapa::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.22) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.22) 1px, transparent 1px);
+            background-size: 20% 20%;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        /* Sol (Bússola do Sol): fica numa borda do mapa e gira com ele */
+        .sol, .brilho { display: none; position: absolute; pointer-events: none; z-index: 1; }
+        .sol { width: 30%; aspect-ratio: 1; top: 50%; transform: translate(-50%, -50%) rotate(calc(var(--giro) * -1)); transition: transform 1.5s ease-in-out; }
+        .brilho { top: 0; bottom: 0; width: 22%; }
+        .sol svg { display: block; width: 100%; height: 100%; overflow: visible; }
+        .sol .raios { transform-origin: 50px 50px; animation: girar 24s linear infinite; }
+        @keyframes girar { to { transform: rotate(360deg); } }
+        .com-sol-nascente .sol, .com-sol-nascente .brilho,
+        .com-sol-poente .sol, .com-sol-poente .brilho { display: block; }
+        .com-sol-nascente .sol { left: 97%; }
+        .com-sol-nascente .brilho { right: 0; background: linear-gradient(to left, rgba(255, 196, 70, 0.8), rgba(255, 236, 160, 0)); }
+        .com-sol-poente .sol { left: 3%; }
+        .com-sol-poente .brilho { left: 0; background: linear-gradient(to right, rgba(255, 112, 67, 0.8), rgba(255, 183, 120, 0)); }
+
+        /* Botões "Norte fica aqui?" nas bordas e cantos da tela do mapa (não giram) */
+        #lados { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+        .lado {
+            position: absolute;
+            width: 52px;
+            height: 52px;
+            display: grid;
+            place-items: center;
+            padding: 0;
+            color: var(--tinta);
+            background: var(--pergaminho);
+            border: 4px solid var(--madeira);
+            border-radius: 50%;
+            box-shadow: 0 3px 0 rgba(43, 33, 24, 0.45), 0 0 0 4px rgba(255, 246, 220, 0.55);
+            cursor: pointer;
+            pointer-events: auto;
+        }
+        .lado svg { width: 26px; height: 26px; fill: currentColor; }
+        .lado:hover { background: var(--ouro); }
+        .lado.certo { background: #c8f0c4; border-color: var(--verde); animation: none; }
+        .lado.certo::after { content: '✓'; position: absolute; font-size: 1.3rem; font-weight: 600; color: var(--verde); right: -2px; top: -6px; }
+        .lado[hidden] { display: none; }
+        .lado[data-ang="0"]   { top: 6px; left: calc(50% - 26px); }
+        .lado[data-ang="90"]  { right: 6px; top: calc(50% - 26px); }
+        .lado[data-ang="180"] { bottom: 6px; left: calc(50% - 26px); }
+        .lado[data-ang="270"] { left: 6px; top: calc(50% - 26px); }
+        /* Com Sol no mapa, os botões dos lados saem do meio para não cobrir o Sol */
+        .com-nuvem .lado[data-ang="0"], .com-nuvem .lado[data-ang="180"] { left: 14%; }
+        .com-nuvem .lado[data-ang="90"], .com-nuvem .lado[data-ang="270"] { top: 14%; }
+        .lado[data-ang="45"]  { top: 6px; right: 6px; }
+        .lado[data-ang="135"] { bottom: 6px; right: 6px; }
+        .lado[data-ang="225"] { bottom: 6px; left: 6px; }
+        .lado[data-ang="315"] { top: 6px; left: 6px; }
+
+        /* ---------- Cartão da pista (sempre visível) ---------- */
+        #cartao {
+            grid-area: pista;
+            align-self: start;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 58px;
+            padding: 6px 14px;
+            font-size: 1.125rem;
+            font-weight: 600;
+            line-height: 1.3;
+            color: var(--tinta);
+            background: var(--pergaminho);
+            border: 3px solid var(--madeira);
+            border-radius: 12px;
+            box-shadow: var(--sombra);
+        }
+        #cartao .icone { font-size: 1.6rem; line-height: 1; flex: none; }
+        #cartao .parte { white-space: nowrap; }
+        #cartao .parte.feita { text-decoration: line-through; text-decoration-thickness: 2px; color: #5a6b57; }
+        #cartao .parte.feita::after { content: ' ✓'; color: var(--verde); font-weight: 600; text-decoration: none; display: inline-block; }
+
+        /* ---------- Rosa dos ventos ---------- */
+        #rosa-box {
+            grid-area: rosa;
+            align-self: center;
+            justify-self: start;
+            width: 120px;
+            aspect-ratio: 1;
+            padding: 3px;
+            background: var(--pergaminho);
+            border: 4px solid var(--madeira);
+            border-radius: 50%;
+            box-shadow: var(--sombra);
+        }
+        #rosa-box svg { display: block; width: 100%; height: 100%; overflow: visible; }
+        .aro { fill: none; stroke: var(--ouro); stroke-width: 5; }
+        .ponta { fill: var(--tinta); }
+        .ponta-norte { fill: var(--norte); }
+        .ponta-menor { fill: var(--madeira-clara); }
+        .miolo { fill: var(--pergaminho); stroke: var(--tinta); stroke-width: 3; }
+        .letra {
+            font-family: var(--fonte);
+            font-size: 32px;
+            font-weight: 600;
+            text-anchor: middle;
+            dominant-baseline: central;
+            fill: var(--tinta);
+        }
+        .letra-norte { fill: var(--norte); }
+        .letra-col { font-size: 23px; fill: var(--madeira); display: none; }
+        .com-colaterais .letra-col { display: block; }
+        #rosa {
+            transform-origin: 0 0;
+            transform: rotate(var(--giro));
+            transition: transform 1.5s ease-in-out;
+        }
+        #rosa .letra {
+            transform-box: fill-box;
+            transform-origin: center;
+            transform: rotate(calc(var(--giro) * -1));
+            transition: transform 1.5s ease-in-out;
+        }
+        #nuvem { display: none; }
+        .com-nuvem #nuvem { display: block; }
+        .com-nuvem #rosa { visibility: hidden; }
+        .nuvem-fundo { fill: #6b8ba4; stroke: #6b8ba4; stroke-width: 10; stroke-linejoin: round; }
+        .nuvem-corpo { fill: #ffffff; }
+        .nuvem-txt { font-family: var(--fonte); font-size: 46px; font-weight: 600; fill: #6b8ba4; text-anchor: middle; dominant-baseline: central; }
+
+        /* ---------- Controles (8 direções) ---------- */
+        #controles {
+            grid-area: controles;
+            justify-self: end;
+            align-self: center;
+            display: grid;
+            grid-template-columns: repeat(3, var(--k-w));
+            grid-template-rows: repeat(3, var(--k-h));
+            gap: 5px;
+        }
+        .tecla {
+            appearance: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1px;
+            padding: 0;
+            font-size: 1rem;
+            font-weight: 600;
+            line-height: 1;
+            color: var(--tinta);
+            background: #ffffff;
+            border: 3px solid var(--madeira);
+            border-radius: 12px;
+            box-shadow: 0 4px 0 var(--madeira);
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .tecla svg { width: 20px; height: 20px; fill: currentColor; }
+        .tecla[data-dir="n"] { color: var(--norte); }
+        .tecla[data-dir="n"] .nome { color: var(--tinta); }
+        .tecla:hover { background: var(--pergaminho); }
+        .tecla:active, .tecla.pressionada {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 var(--madeira);
+            background: var(--ouro);
+        }
+        .tecla[data-dir="no"] { grid-area: 1 / 1; }
+        .tecla[data-dir="n"]  { grid-area: 1 / 2; }
+        .tecla[data-dir="ne"] { grid-area: 1 / 3; }
+        .tecla[data-dir="o"]  { grid-area: 2 / 1; }
+        .tecla[data-dir="e"]  { grid-area: 2 / 3; }
+        .tecla[data-dir="so"] { grid-area: 3 / 1; }
+        .tecla[data-dir="s"]  { grid-area: 3 / 2; }
+        .tecla[data-dir="se"] { grid-area: 3 / 3; }
+        .tecla.col { visibility: hidden; background: var(--pergaminho); }
+        .com-colaterais .tecla.col { visibility: visible; }
+        .centro-cruz {
+            grid-area: 2 / 2;
+            align-self: center;
+            justify-self: center;
+            width: 36%;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            background: var(--madeira);
+            box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.25);
+        }
+
+        /* ---------- Telas largas (paisagem): rosa | mapa | controles ---------- */
+        @media (min-width: 900px) and (min-aspect-ratio: 5/4) and (min-height: 521px) {
+            #geo-jogo.rv {
+                min-height: 380px;
+                grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr) minmax(150px, 1fr);
+                grid-template-rows: auto minmax(0, 1fr);
+                grid-template-areas:
+                    "pista palco controles"
+                    "rosa palco controles";
+                column-gap: 20px;
+                --k-w: 78px;
+                --k-h: 58px;
+            }
+            #rosa-box { justify-self: center; width: clamp(150px, 15vw, 210px); }
+            #cartao { align-self: end; }
+            #controles { justify-self: start; }
+        }
+
+        /* ---------- Celular deitado: cabeçalho à esquerda, mapa e controles à direita ---------- */
+        @media (max-height: 520px) and (orientation: landscape) and (min-width: 560px) {
+            body { display: grid; grid-template-columns: clamp(228px, 33vw, 280px) minmax(0, 1fr); height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+            .geo-cabecalho { grid-column: 1; height: 100vh; height: 100dvh; overflow-y: auto; padding: 6px 0 6px 8px; }
+            .geo-cab { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "voltar avatar" "prog prog" "instr instr" "acoes acoes" "obj obj"; padding: 6px 8px; gap: 4px 8px; }
+            .geo-cab__titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+            .geo-cab__ext { display: inline; }
+            .geo-cab__obj { justify-self: stretch; }
+            .geo-cab__obj summary { justify-content: flex-start; border: 0; background: none; padding: 0 4px; }
+            .geo-cab__obj-txt { position: static; width: auto; height: auto; clip: auto; }
+            .geo-cab__obj[open] > p { position: static; margin: 0 0 4px; padding: 0; border: 0; box-shadow: none; background: none; font-size: 1rem; }
+            .geo-cab__instrucao { line-height: 1.25; }
+            #geo-jogo.rv {
+                grid-column: 2;
+                height: 100vh; height: 100dvh;
+                min-height: 0;
+                padding: 8px 12px 8px 10px;
+                gap: 6px 10px;
+                grid-template-columns: minmax(0, 1fr) auto;
+                grid-template-rows: auto minmax(0, 1fr) auto;
+                grid-template-areas:
+                    "pista rosa"
+                    "palco rosa"
+                    "palco controles";
+                --k-w: 56px;
+                --k-h: 48px;
+            }
+            #rosa-box { justify-self: center; align-self: end; width: 104px; }
+            #controles { justify-self: center; align-self: start; }
+            #cartao { min-height: 52px; padding: 4px 10px; font-size: 1.125rem; }
+            #cartao .icone { font-size: 1.4rem; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .sol .raios { animation: none; }
+            #tesouro-vis::after { animation: none; }
+            .enfeite, #tesouro-obj.aberto #tesouro-vis::before { animation: none; }
+        }
+    </style>
+</head>
+<body data-jogo="rosa-dos-ventos">
+<div id="geo-cabecalho"></div>
+
+<main id="geo-jogo" class="geo-jogo rv">
+    <div id="rosa-box" role="img" aria-label="Rosa dos ventos.">
+        <svg viewBox="-100 -100 200 200" aria-hidden="true">
+            <defs>
+                <g id="nv">
+                    <circle cx="-34" cy="10" r="26"></circle>
+                    <circle cx="0" cy="-12" r="36"></circle>
+                    <circle cx="36" cy="10" r="26"></circle>
+                    <rect x="-60" y="8" width="120" height="30" rx="15"></rect>
+                </g>
+            </defs>
+            <circle class="aro" r="94"></circle>
+            <g id="rosa">
+                <g class="ponta-menor" transform="rotate(45)">
+                    <polygon points="0,-50 7,0 -7,0"></polygon>
+                    <polygon points="0,50 7,0 -7,0"></polygon>
+                    <polygon points="50,0 0,7 0,-7"></polygon>
+                    <polygon points="-50,0 0,7 0,-7"></polygon>
+                </g>
+                <polygon class="ponta ponta-norte" points="0,-60 12,0 -12,0"></polygon>
+                <polygon class="ponta" points="0,60 12,0 -12,0"></polygon>
+                <polygon class="ponta" points="60,0 0,12 0,-12"></polygon>
+                <polygon class="ponta" points="-60,0 0,12 0,-12"></polygon>
+                <circle class="miolo" r="7"></circle>
+                <text class="letra letra-norte" x="0" y="-76">N</text>
+                <text class="letra" x="0" y="76">S</text>
+                <text class="letra" x="76" y="0">L</text>
+                <text class="letra" x="-76" y="0">O</text>
+                <text class="letra letra-col" x="52" y="-52">NE</text>
+                <text class="letra letra-col" x="52" y="52">SE</text>
+                <text class="letra letra-col" x="-52" y="52">SO</text>
+                <text class="letra letra-col" x="-52" y="-52">NO</text>
+            </g>
+            <g id="nuvem">
+                <use href="#nv" class="nuvem-fundo"></use>
+                <use href="#nv" class="nuvem-corpo"></use>
+                <text class="nuvem-txt" x="0" y="8">?</text>
+            </g>
+        </svg>
+    </div>
+
+    <div id="cartao" role="group" aria-label="Cartão da missão"></div>
+
+    <div id="palco">
+        <div id="wrapper-mapa" role="img" aria-label="Mapa da ilha.">
+            <div id="container-mapa">
+                <div id="brilho" class="brilho"></div>
+                <div id="sol" class="sol" role="img" aria-label="Sol">
+                    <svg viewBox="0 0 100 100" aria-hidden="true">
+                        <g class="raios" stroke="#e08a00" stroke-width="7" stroke-linecap="round">
+                            <line x1="50" y1="4" x2="50" y2="18"></line><line x1="50" y1="82" x2="50" y2="96"></line>
+                            <line x1="4" y1="50" x2="18" y2="50"></line><line x1="82" y1="50" x2="96" y2="50"></line>
+                            <line x1="17" y1="17" x2="27" y2="27"></line><line x1="73" y1="73" x2="83" y2="83"></line>
+                            <line x1="83" y1="17" x2="73" y2="27"></line><line x1="27" y1="73" x2="17" y2="83"></line>
+                        </g>
+                        <circle cx="50" cy="50" r="22" fill="#ffd23f" stroke="#e08a00" stroke-width="5"></circle>
+                        <circle cx="43" cy="45" r="3" fill="#2b2118"></circle>
+                        <circle cx="57" cy="45" r="3" fill="#2b2118"></circle>
+                        <path d="M42 56 Q50 63 58 56" fill="none" stroke="#2b2118" stroke-width="3" stroke-linecap="round"></path>
+                    </svg>
+                </div>
+                <div id="enfeites" aria-hidden="true"></div>
+                <div id="pegadas" aria-hidden="true"></div>
+                <div id="tesouro-obj" class="celula oculto" aria-hidden="true"><div id="tesouro-vis" class="fx"></div></div>
+                <div id="jogador-obj" class="celula" aria-hidden="true"><div id="jogador-sprite" class="fx geo-sprite"></div></div>
+            </div>
+            <div id="lados" hidden></div>
+        </div>
+    </div>
+
+    <nav id="controles" aria-label="Controles de direção. Teclado: setas ou W A S D para Norte, Sul, Leste e Oeste.">
+        <span class="centro-cruz" aria-hidden="true"></span>
+    </nav>
+
+    <p id="relato" class="geo-sr" aria-live="polite"></p>
+</main>
+
+<script src="../shared/config.js"></script>
+<script src="../shared/state.js"></script>
+<script src="../data/jogos.js"></script>
+<script src="../data/dicionario.js"></script>
+<script src="../data/conteudos/rosa-dos-ventos.js"></script>
+<script src="../shared/engine.js"></script>
+<script>
+(async function () {
+    'use strict';
+    const SLUG = 'rosa-dos-ventos';
+    const E = GEO.engine;
+    const C = GEO.conteudo(SLUG);
+    const T = C.textos;
+    const DIR = C.direcoes;
+    const LADO = 5;
+
+    // Geometria do mapa (no referencial do mapa: Norte = para cima, Leste = para a direita)
+    const VET = { n: [0, -1], ne: [1, -1], e: [1, 0], se: [1, 1], s: [0, 1], so: [-1, 1], o: [-1, 0], no: [-1, -1] };
+    const ANG = { n: 0, ne: 45, e: 90, se: 135, s: 180, so: 225, o: 270, no: 315 };
+    const OPOSTA = { n: 's', s: 'n', e: 'o', o: 'e', ne: 'so', so: 'ne', se: 'no', no: 'se' };
+    const DIR_DO_ANG = { 0: 'n', 45: 'ne', 90: 'e', 135: 'se', 180: 's', 225: 'so', 270: 'o', 315: 'no' };
+    const ORDEM = ['no', 'n', 'ne', 'o', 'e', 'so', 's', 'se'];
+    const TECLA_CARDEAL = { cima: 'n', baixo: 's', esquerda: 'o', direita: 'e' };
+    const TECLA_COLATERAL = { q: 'no', e: 'ne', z: 'so', c: 'se' };
+    const ROTULO_LADO = {
+        0: 'Lado de cima do mapa', 45: 'Canto de cima, à direita', 90: 'Lado direito do mapa',
+        135: 'Canto de baixo, à direita', 180: 'Lado de baixo do mapa', 225: 'Canto de baixo, à esquerda',
+        270: 'Lado esquerdo do mapa', 315: 'Canto de cima, à esquerda'
+    };
+    const ENFEITES = [['🌴', 'palmeira'], ['🪨', 'pedra'], ['🌺', 'flor'], ['🛖', 'cabana'], ['🦀', 'caranguejo']];
+
+    const $ = (id) => document.getElementById(id);
+    const jogo = $('geo-jogo');
+    const wrapperMapa = $('wrapper-mapa');
+    const containerMapa = $('container-mapa');
+    const elJogador = $('jogador-obj');
+    const elJogadorFx = $('jogador-sprite');
+    const elTesouro = $('tesouro-obj');
+    const elTesouroFx = $('tesouro-vis');
+    const elEnfeites = $('enfeites');
+    const elPegadas = $('pegadas');
+    const elSol = $('sol');
+    const elLados = $('lados');
+    const elCartao = $('cartao');
+    const rosaBox = $('rosa-box');
+    const controles = $('controles');
+    const relato = $('relato');
+
+    const ctx = await E.iniciarJogo({ slug: SLUG, totalNiveis: C.niveis.length });
+
+    // ---------- Estado do nível ----------
+    let giroTotal = 0;
+    let pos = { x: 2, y: 4 };
+    let alvo = { x: 0, y: 0 };
+    let desafio = null;
+    let fase = 'inicio';          // 'inicio' | 'pergunta' | 'mover' | 'fim'
+    let bloqueado = true;
+    let colaterais = false;
+    let nivelAtual = null;
+    let partes = [];              // partes da pista da rodada: { dir, passos, feitos }
+    let dicaPergunta = '';
+    let resolverRodada = null;
+    let ehUltimaRodada = false;
+    const pegadasFeitas = new Set();
+
+    const sorteio = (lista) => lista[Math.floor(Math.random() * lista.length)];
+    const giroNorm = () => ((giroTotal % 360) + 360) % 360;
+    const manter = (x, y) => x >= 0 && x < LADO && y >= 0 && y < LADO;
+
+    // ---------- Personagem (sprite do capitão escolhido) ----------
+    function pintarPersonagem(p) {
+        elJogadorFx.className = 'fx geo-sprite ' + (p || ctx.personagem()).classe;
+    }
+    pintarPersonagem();
+    ctx.onTrocaPersonagem(pintarPersonagem);
+
+    // ---------- Controles ----------
+    function criarControles() {
+        ORDEM.forEach((d) => {
+            const col = d.length === 2;
+            const info = DIR[d];
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'tecla' + (col ? ' col' : '');
+            b.dataset.dir = d;
+            b.setAttribute('aria-label', 'Ir ' + info.ao);
+            b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(' + ANG[d] +
+                'deg)"><path d="M12 2l9 10h-6v10H9V12H3z"></path></svg><span class="nome">' + (col ? info.sigla : info.nome) + '</span>';
+            b.addEventListener('click', () => mover(d));
+            controles.appendChild(b);
+        });
+    }
+    criarControles();
+
+    function criarLados() {
+        [0, 45, 90, 135, 180, 225, 270, 315].forEach((ang) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'lado';
+            b.dataset.ang = ang;
+            b.hidden = true;
+            b.setAttribute('aria-label', ROTULO_LADO[ang]);
+            b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(' + ang +
+                'deg)"><path d="M12 2l9 15H3z"></path><rect x="9" y="14" width="6" height="8"></rect></svg>';
+            elLados.appendChild(b);
+        });
+    }
+    criarLados();
+
+    // ---------- Posições e visual ----------
+    function posicionar(el, p) {
+        el.style.left = (p.x * 20) + '%';
+        el.style.top = (p.y * 20) + '%';
+    }
+
+    function desenhar() {
+        posicionar(elJogador, pos);
+        posicionar(elTesouro, alvo);
+        const visivel = !elTesouro.classList.contains('oculto');
+        wrapperMapa.setAttribute('aria-label', T.mapaRotulo + ' Capitão na coluna ' + (pos.x + 1) + ', linha ' + (pos.y + 1) +
+            (visivel ? '. O X está na coluna ' + (alvo.x + 1) + ', linha ' + (alvo.y + 1) + '.' : '.'));
+    }
+
+    function aplicarGiro() {
+        jogo.style.setProperty('--giro', giroTotal + 'deg');
+    }
+
+    function sortearGiro(d) {
+        if (d.giro !== undefined) {
+            let delta = ((d.giro - giroNorm() + 540) % 360) - 180;
+            if (delta === -180) delta = 180;
+            giroTotal += delta;
+            return;
+        }
+        let delta;
+        do { delta = sorteio([90, -90, 180]); } while ((((giroTotal + delta) % 360) + 360) % 360 === 0);
+        giroTotal += delta;
+    }
+
+    function distancia(a, b) {
+        const dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
+        return colaterais ? Math.max(dx, dy) : dx + dy;
+    }
+
+    function deslocamento(vet) {
+        let dx = 0, dy = 0;
+        vet.forEach((p) => { dx += VET[p.dir][0] * p.passos; dy += VET[p.dir][1] * p.passos; });
+        return [dx, dy];
+    }
+
+    function celulasValidas(dx, dy) {
+        const cand = [];
+        for (let x = 0; x < LADO; x++) for (let y = 0; y < LADO; y++) {
+            if (manter(x + dx, y + dy)) cand.push({ x, y });
+        }
+        return cand;
+    }
+
+    /* Sorteia a posição do capitão e do tesouro da rodada. Rodada 1: capitão na praia (X visível)
+       ou em qualquer lugar que comporte a pista. Rodadas seguintes: o capitão continua de onde parou. */
+    function sortearPosicoes(d, indiceRodada, usados) {
+        if (d.tesouroVisivel) {
+            if (indiceRodada === 0) pos = { x: 2, y: 4 };
+            const [mn, mx] = d.distancia || [2, 4];
+            const cand = [];
+            for (let x = 0; x < LADO; x++) for (let y = 0; y < LADO; y++) {
+                const dist = Math.abs(x - pos.x) + Math.abs(y - pos.y);
+                if (dist >= mn && dist <= mx) cand.push({ x, y });
+            }
+            alvo = sorteio(cand);
+            return null;
+        }
+        // pista escondida: uma pista ainda não usada e que caiba a partir de onde o capitão está
+        const livres = d.vetores.map((v, i) => i).filter((i) => !usados.has(i));
+        const lista = livres.length ? livres : d.vetores.map((v, i) => i);
+        let escolhidas = [];
+        if (indiceRodada > 0) {
+            escolhidas = lista.filter((i) => {
+                const [dx, dy] = deslocamento(d.vetores[i]);
+                return manter(pos.x + dx, pos.y + dy);
+            });
+        }
+        const idx = sorteio(escolhidas.length ? escolhidas : lista);
+        usados.add(idx);
+        const vet = d.vetores[idx];
+        const [dx, dy] = deslocamento(vet);
+        if (!(indiceRodada > 0 && manter(pos.x + dx, pos.y + dy))) {
+            pos = sorteio(celulasValidas(dx, dy));     // nenhuma coube: reposiciona o capitão
+        }
+        alvo = { x: pos.x + dx, y: pos.y + dy };
+        return vet;
+    }
+
+    function textoPista(vet) {
+        const ps = vet.map((p) => p.passos + ' ' + (p.passos === 1 ? T.passo : T.passos) + ' ' + DIR[p.dir].ao);
+        const txt = ps.length > 1 ? ps.slice(0, -1).join(', ') + ' ' + T.e + ' ' + ps[ps.length - 1] : ps[0];
+        return T.pista.replace('{partes}', txt);
+    }
+
+    function configurarVisual(d) {
+        colaterais = !!d.colaterais;
+        jogo.classList.toggle('com-colaterais', colaterais);
+        jogo.classList.toggle('com-nuvem', !!d.nuvem);
+        jogo.classList.toggle('com-sol-nascente', d.sol === 'nascente');
+        jogo.classList.toggle('com-sol-poente', d.sol === 'poente');
+        rosaBox.setAttribute('aria-label', d.nuvem ? T.rosaRotuloNuvem : T.rosaRotulo);
+        elSol.setAttribute('aria-label', d.sol === 'poente' ? T.solPoente : T.solNascente);
+        elTesouro.setAttribute('aria-hidden', 'true');
+    }
+
+    function destacar(qual) {
+        const el = { rosa: rosaBox, tesouro: elTesouroFx, sol: elSol, controles: controles }[qual];
+        if (!el) return;
+        const alvoEl = (qual === 'rosa' && jogo.classList.contains('com-nuvem')) ? elSol : el;
+        alvoEl.classList.add('geo-destaque');
+        setTimeout(() => alvoEl.classList.remove('geo-destaque'), 5000);
+    }
+
+    // ---------- Enfeites da ilha e pegadas ----------
+    function sortearEnfeites() {
+        elEnfeites.textContent = '';
+        const livres = [];
+        for (let x = 0; x < LADO; x++) for (let y = 0; y < LADO; y++) {
+            if ((x === pos.x && y === pos.y) || (x === alvo.x && y === alvo.y)) continue;
+            livres.push({ x, y });
+        }
+        const qtd = 4 + Math.floor(Math.random() * 3);              // 4 a 6
+        const celulas = E.sortear(livres, qtd);
+        const emojis = E.embaralhar(ENFEITES);
+        celulas.forEach((c, i) => {
+            const par = emojis[i % emojis.length];
+            const el = document.createElement('div');
+            el.className = 'celula enfeite';
+            el.setAttribute('aria-hidden', 'true');
+            el.textContent = par[0];
+            posicionar(el, c);
+            elEnfeites.appendChild(el);
+        });
+    }
+
+    function limparPegadas() {
+        elPegadas.textContent = '';
+        pegadasFeitas.clear();
+    }
+
+    function deixarPegada(p) {
+        const chave = p.x + ',' + p.y;
+        if (pegadasFeitas.has(chave)) return;
+        pegadasFeitas.add(chave);
+        const el = document.createElement('div');
+        el.className = 'celula pegada';
+        el.setAttribute('aria-hidden', 'true');
+        el.textContent = '👣';
+        posicionar(el, p);
+        elPegadas.appendChild(el);
+    }
+
+    // ---------- Cartão fixo da pista ----------
+    function pintarCartao(d) {
+        elCartao.textContent = '';
+        const icone = document.createElement('span');
+        icone.className = 'icone';
+        icone.setAttribute('aria-hidden', 'true');
+        icone.textContent = d.tesouroVisivel ? '❌' : '🗺️';
+        elCartao.appendChild(icone);
+        const txt = document.createElement('span');
+        if (d.tesouroVisivel) {
+            txt.textContent = T.cartaoX;
+        } else {
+            txt.appendChild(document.createTextNode(T.cartaoPista + ' '));
+            partes.forEach((p, i) => {
+                if (i > 0) txt.appendChild(document.createTextNode(' ' + T.e + ' '));
+                const s = document.createElement('span');
+                s.className = 'parte' + (p.feitos >= p.passos ? ' feita' : '');
+                s.textContent = p.passos + ' ' + (p.passos === 1 ? T.passo : T.passos) + ' ' + DIR[p.dir].ao;
+                if (p.feitos >= p.passos) s.setAttribute('aria-label', s.textContent + ' (' + T.cartaoFeito + ')');
+                txt.appendChild(s);
+            });
+        }
+        elCartao.appendChild(txt);
+    }
+
+    function pendente() {
+        return partes.find((p) => p.feitos < p.passos) || partes[partes.length - 1];
+    }
+
+    function contarPasso(dir) {
+        let p = partes.find((x) => x.dir === dir && x.feitos < x.passos);
+        if (p) { p.feitos += 1; return; }
+        p = partes.find((x) => x.dir === OPOSTA[dir] && x.feitos > 0);   // voltou atrás: desfaz
+        if (p) p.feitos -= 1;
+    }
+
+    // ---------- Pergunta "Para qual lado fica o ...?" ----------
+    function perguntar(dir, d) {
+        return new Promise((resolver) => {
+            fase = 'pergunta';
+            const col = dir.length === 2;
+            const certo = (ANG[dir] + giroNorm()) % 360;
+            const nome = DIR[dir].nome;
+            const modelo = d.perguntaTexto || (col ? T.perguntaColateral : T.pergunta);
+            dicaPergunta = d.dicaPergunta || C.dicasPergunta[dir];
+            ctx.setInstrucao(modelo.replace('{dir}', nome), { falar: false });
+            relato.textContent = modelo.replace('{dir}', nome);
+
+            const botoes = Array.from(elLados.children);
+            let respondido = false;
+            botoes.forEach((b) => {
+                const ang = Number(b.dataset.ang);
+                b.classList.remove('certo');
+                b.hidden = (ang % 90 === 0) === col;
+                b.onclick = () => {
+                    if (respondido || E.dialogoAberto()) return;
+                    if (ang === certo) {
+                        respondido = true;
+                        b.classList.add('certo');
+                        desafio.acerto(T.acertouLado, { el: b });
+                        setTimeout(() => {
+                            elLados.hidden = true;
+                            botoes.forEach((x) => { x.hidden = true; });
+                            resolver();
+                        }, 700);
+                    } else {
+                        let msg;
+                        if (d.sol) {
+                            msg = T.ladoErradoSol;
+                        } else {
+                            const tocado = DIR_DO_ANG[(ang - giroNorm() + 360) % 360];
+                            msg = T.ladoErradoTocou.replace('{tocado}', DIR[tocado].nome).replace('{dir}', nome);
+                        }
+                        desafio.erro(msg, { el: b });
+                    }
+                };
+            });
+            elLados.hidden = false;
+            const primeiro = botoes.find((b) => !b.hidden);
+            if (primeiro) primeiro.focus({ preventScroll: true });
+        });
+    }
+
+    // ---------- Movimento ----------
+    function dirParaAlvo(prev, mov) {
+        const [dx, dy] = VET[mov];
+        if (dx !== 0 && dy !== 0) return null;
+        const tx = Math.sign(alvo.x - prev.x), ty = Math.sign(alvo.y - prev.y);
+        if (dx !== 0) return tx === -dx ? OPOSTA[mov] : (ty < 0 ? 'n' : 's');
+        return ty === -dy ? OPOSTA[mov] : (tx < 0 ? 'o' : 'e');
+    }
+
+    function mensagemAfastou(prev, mov) {
+        const d = nivelAtual;
+        if (d.tesouroVisivel) {
+            const certa = dirParaAlvo(prev, mov);
+            if (!certa) return T.afastou;
+            return T.afastouCardeal.replace('{mov}', DIR[mov].nome).replace('{alvo}', DIR[certa].nome);
+        }
+        const p = pendente();
+        if (!p) return T.afastou;
+        return T.afastouPista.replace('{pista}', DIR[p.dir].nome).replace('{mov}', DIR[mov].nome);
+    }
+
+    function mover(dir) {
+        if (bloqueado || fase !== 'mover' || E.dialogoAberto()) return;
+        if (dir.length === 2 && !colaterais) return;
+        const [dx, dy] = VET[dir];
+        const nx = pos.x + dx, ny = pos.y + dy;
+        const botao = controles.querySelector('[data-dir="' + dir + '"]');
+        if (botao) {
+            botao.classList.add('pressionada');
+            setTimeout(() => botao.classList.remove('pressionada'), 150);
+        }
+        if (!manter(nx, ny)) {
+            E.feedbackErro(wrapperMapa, { som: false });
+            E.som.tocar('clique');
+            relato.textContent = T.beirada;
+            E.toast(T.beirada, 'info');
+            return;
+        }
+        const antes = distancia(pos, alvo);
+        const prev = pos;
+        deixarPegada(prev);
+        pos = { x: nx, y: ny };
+        desenhar();
+        contarPasso(dir);
+        pintarCartao(nivelAtual);
+        relato.textContent = 'Capitão foi ' + DIR[dir].ao + '.';
+        if (pos.x === alvo.x && pos.y === alvo.y) { vencer(); return; }
+        if (distancia(pos, alvo) > antes) {
+            const msg = mensagemAfastou(prev, dir);
+            relato.textContent = msg;
+            desafio.erro(msg, { el: elJogadorFx });
+        } else {
+            E.som.tocar('passo');
+        }
+    }
+
+    async function vencer() {
+        bloqueado = true;
+        fase = 'fim';
+        partes.forEach((p) => { p.feitos = p.passos; });
+        pintarCartao(nivelAtual);
+        elTesouro.classList.remove('oculto');
+        elTesouro.classList.add('aberto');
+        desenhar();
+        const msg = ehUltimaRodada ? T.achou : T.achouMais;
+        relato.textContent = msg;
+        ctx.setInstrucao(msg, { falar: false });
+        desafio.acerto(msg, { el: elTesouroFx });
+        E.celebrar({ intensidade: 1, origem: elTesouroFx });
+        await E.esperar(900);
+        if (resolverRodada) resolverRodada();
+    }
+
+    E.teclasDirecao((direcao, ev) => {
+        if (ev.repeat) return;
+        mover(TECLA_CARDEAL[direcao]);
+    });
+    document.addEventListener('keydown', (ev) => {
+        const d = TECLA_COLATERAL[(ev.key || '').toLowerCase()];
+        if (!d || ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+        if (E.dialogoAberto()) return;
+        mover(d);
+    });
+
+    // ---------- Uma rodada (um tesouro) ----------
+    function direcoesDaRodada(d, vet, jaPerguntadas) {
+        if (!d.perguntas) return [];
+        const qtd = d.perguntasPorRodada || 1;
+        let pool = d.perguntas.filter((p) => !jaPerguntadas.includes(p));
+        if (pool.length < qtd) pool = d.perguntas.slice();
+        const sorteadas = E.sortear(pool, Math.min(qtd, pool.length));
+        sorteadas.forEach((p) => jaPerguntadas.push(p));
+        return sorteadas.map((p) => (p === 'pista' ? vet[0].dir : p));
+    }
+
+    async function jogarRodada(d, i, total, estado) {
+        bloqueado = true;
+        fase = 'inicio';
+        elLados.hidden = true;
+        ehUltimaRodada = i === total - 1;
+        limparPegadas();
+        elTesouro.classList.remove('aberto');
+        elTesouro.classList.toggle('oculto', !d.tesouroVisivel);
+
+        // Primeiro monta a rodada (X, capitão, enfeites) com o mapa ainda no giro antigo; só depois gira.
+        // Assim todos os elementos já existem quando o giro começa e giram ao contrário junto com o mapa,
+        // ficando sempre em pé (antes, enfeites criados no meio do giro apareciam deitados).
+        const giroAntes = giroTotal;
+        const vet = sortearPosicoes(d, i, estado.usados);
+        partes = vet ? vet.map((p) => ({ dir: p.dir, passos: p.passos, feitos: 0 })) : [];
+        desenhar();
+        sortearEnfeites();
+        pintarCartao(d);
+        void jogo.offsetWidth;                                   // fixa o estilo atual antes de girar
+        sortearGiro(d);
+        aplicarGiro();
+        const girou = giroTotal !== giroAntes;
+        jogo.classList.toggle('girando', girou);
+        if (girou) setTimeout(() => jogo.classList.remove('girando'), 1600);
+
+        const instr = vet ? '' : (i === 0 ? d.instrucao : (d.instrucaoRodada || T.outroTesouro));
+        ctx.setInstrucao(vet ? (i === 0 ? '' : T.outraPista) : instr, { falar: false });
+        if (girou && i > 0) relato.textContent = T.giroAviso;
+
+        let esperou = false;
+        if (i === 0 && estado.comIntro && d.intro) {
+            await E.dialogo({
+                titulo: d.intro.titulo, texto: d.intro.texto, icone: d.intro.icone,
+                botoes: [{ rotulo: 'Vamos lá!', valor: true, principal: true }]
+            });
+            esperou = true;
+        }
+        if (girou && !esperou) await E.esperar(1300);           // deixa o mapa terminar de girar
+
+        for (const dir of direcoesDaRodada(d, vet, estado.perguntadas)) await perguntar(dir, d);
+
+        fase = 'mover';
+        bloqueado = false;
+        const pista = vet ? textoPista(vet) : instr;
+        ctx.setInstrucao(pista, { falar: false });
+        relato.textContent = pista;
+
+        await new Promise((fim) => { resolverRodada = fim; });
+        resolverRodada = null;
+    }
+
+    // ---------- Um nível ----------
+    async function jogarNivel(n, comIntro) {
+        const d = C.niveis[n - 1];
+        nivelAtual = d;
+        ctx.setNivel(n);
+        bloqueado = true;
+        fase = 'inicio';
+        elLados.hidden = true;
+
+        ctx.setDica(() => {
+            destacar(d.destacar);
+            return (fase === 'pergunta' && dicaPergunta) ? dicaPergunta : d.dica;
+        });
+        desafio = E.criarDesafio();
+        configurarVisual(d);
+
+        const estado = { usados: new Set(), perguntadas: [], comIntro: comIntro };
+        const total = d.rodadas || 2;
+        await E.rodadas({
+            itens: Array.from({ length: total }, (_, k) => k),
+            embaralhar: false,
+            pausa: 350,
+            jogar: (item, i, tot) => jogarRodada(d, i, tot, estado)
+        });
+        fase = 'fim';
+
+        return E.nivelConcluido({
+            slug: SLUG, nivel: n,
+            estrelas: E.calcularEstrelas(desafio.erros),
+            curiosidade: d.curiosidade,
+            termos: d.termosDesbloqueados
+        });
+    }
+
+    // ---------- Fluxo do jogo ----------
+    const total = C.niveis.length;
+    if (ctx.primeiraVez && ctx.nivelInicial === 1) await E.abertura({ slug: SLUG });
+
+    let n = ctx.nivelInicial;
+    let repetindo = false;
+    while (n <= total) {
+        const resp = await jogarNivel(n, !repetindo);
+        repetindo = resp === 'repetir';
+        if (!repetindo) n += 1;
+    }
+    await E.quizFinal({ slug: SLUG });
+})();
+</script>
+</body>
+</html>

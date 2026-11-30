@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GEO – Meu Lugar</title>
+  <meta name="theme-color" content="#5c4033">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../shared/styles.css">
+  <style>
+    /* ---------- Meu Lugar: bairro visto de cima ---------- */
+    .geo-jogo { padding: 8px 8px 8px; }
+    .ml-painel { padding: 6px; }
+
+    .ml-palco {
+      --g: 8px;      /* largura da rua entre quarteirões */
+      --pad: 4px;    /* rua em volta do mapa */
+      --cel: min(calc((100vw - 92px) / 5), 96px);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+      justify-items: center;
+    }
+    .ml-topo, .ml-base { width: 100%; display: grid; gap: 8px; justify-items: center; }
+    .ml-topo.ml-topo--montar { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+    .ml-topo--montar .ml-bandeja { flex-direction: column; gap: 4px; }
+    .ml-topo:empty, .ml-base:empty { display: none; }
+
+    /* Cartão da pergunta: ícone grande + frase */
+    .ml-cartao {
+      display: flex; align-items: center; gap: 10px;
+      width: 100%; min-height: 48px;
+      padding: 4px 10px;
+      background: #ffffff;
+      border: 3px solid var(--madeira-clara);
+      border-radius: 14px;
+    }
+    .ml-cartao[hidden] { display: none; }
+    .ml-cartao__ico { flex: none; font-size: 1.75rem; line-height: 1; }
+    .ml-cartao__txt { margin: 0; font-size: 1.125rem; font-weight: 600; line-height: 1.25; }
+
+    /* Tabuleiro: quarteirões separados por ruas com faixa tracejada */
+    .ml-tab {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(5, var(--cel));
+      grid-auto-rows: var(--cel);
+      gap: var(--g);
+      padding: var(--pad);
+      background-color: #5f636b;
+      border: 3px solid var(--madeira);
+      border-radius: 12px;
+      box-shadow: var(--sombra);
+    }
+    .ml-ruas { position: absolute; inset: 0; pointer-events: none; }
+    .ml-ruas i { position: absolute; display: block; }
+    .ml-ruas .v {
+      left: calc(var(--pad) + var(--k) * (var(--cel) + var(--g)) - var(--g) / 2 - 1.5px);
+      top: var(--pad); bottom: var(--pad); width: 3px;
+      background: repeating-linear-gradient(to bottom, #f3e7a8 0 7px, transparent 7px 14px);
+    }
+    .ml-ruas .h {
+      top: calc(var(--pad) + var(--k) * (var(--cel) + var(--g)) - var(--g) / 2 - 1.5px);
+      left: var(--pad); right: var(--pad); height: 3px;
+      background: repeating-linear-gradient(to right, #f3e7a8 0 7px, transparent 7px 14px);
+    }
+    .ml-cel {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: var(--cel);
+      height: var(--cel);
+      padding: 0;
+      font-family: inherit;
+      font-size: calc(var(--cel) * 0.56);
+      line-height: 1;
+      color: var(--tinta);
+      background-color: #b9dd8e;
+      background-image: radial-gradient(circle, rgba(46, 125, 50, 0.28) 1.5px, transparent 2px);
+      background-size: 10px 10px;
+      border: 3px solid #6f9a45;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .ml-cel:nth-child(even) { background-color: #c8e6a0; }
+    .ml-cel--ocupada { background-color: #fff1c9 !important; border-color: var(--madeira-clara); background-image: none; }
+    .ml-tab[inert] .ml-cel { cursor: default; }
+    .ml-ico { display: block; filter: drop-shadow(0 2px 0 rgba(43, 33, 24, 0.25)); }
+    .ml-ico--pequeno { position: absolute; right: 1px; bottom: 0; font-size: calc(var(--cel) * 0.32); }
+    /* Enfeites: só decoração, menores e mais claros que os lugares */
+    .ml-enf {
+      display: block; font-size: calc(var(--cel) * 0.34); line-height: 1;
+      opacity: 0.5; filter: saturate(0.6); pointer-events: none;
+    }
+    .ml-cai { animation: ml-cai 0.45s cubic-bezier(0.3, 1.5, 0.5, 1); }
+    @keyframes ml-cai {
+      0% { transform: translateY(-34px) scale(1.35); opacity: 0.2; }
+      60% { transform: translateY(2px) scale(0.95); opacity: 1; }
+      100% { transform: none; }
+    }
+
+    /* Capitão: um só elemento que ANDA de célula em célula */
+    .ml-cap {
+      position: absolute; left: var(--pad); top: var(--pad);
+      width: var(--cel); height: var(--cel);
+      display: grid; place-items: center;
+      z-index: 5; pointer-events: none;
+      transform: translate(calc(var(--cc, 0) * (var(--cel) + var(--g))), calc(var(--cr, 0) * (var(--cel) + var(--g))));
+      transition: transform 0.34s ease-in-out;
+    }
+    .ml-cap .geo-sprite { --tam: calc(var(--cel) * 0.7); position: relative; z-index: 1; }
+    .ml-sem-anim .ml-cap, .ml-sem-anim .ml-cap * { transition: none !important; }
+    /* Seta de "frente" e bandeirinha da mão direita giram com o capitão */
+    .ml-seta, .ml-luva {
+      position: absolute; inset: 0;
+      pointer-events: none;
+      transform: rotate(var(--ang, 0deg));
+      transition: transform 0.34s ease-in-out;
+      z-index: 2;
+    }
+    .ml-seta i {
+      position: absolute; left: 50%; top: -5px;
+      font-style: normal;
+      font-size: 20px; line-height: 1;
+      color: var(--ouro);
+      text-shadow: -1px 0 var(--tinta), 1px 0 var(--tinta), 0 -1px var(--tinta), 0 1px var(--tinta);
+      transform: translateX(-50%);
+    }
+    .ml-luva i {
+      position: absolute; right: -3px; top: 50%;
+      font-style: normal;
+      font-size: calc(var(--cel) * 0.34); line-height: 1;
+      transform: translateY(-50%) rotate(calc(var(--ang, 0deg) * -1));
+      transition: transform 0.34s ease-in-out;
+    }
+
+    .ml-destino { outline: 4px dashed var(--ouro); outline-offset: -2px; }
+    .ml-destino::before {
+      content: "📍"; position: absolute; left: 1px; top: -1px;
+      font-size: calc(var(--cel) * 0.3); z-index: 3;
+    }
+    .ml-certa { outline: 5px solid var(--verde); outline-offset: -2px; background-color: #d6f2d2 !important; }
+    .ml-certa::after {
+      content: "✔"; position: absolute; right: 2px; top: 0; z-index: 3;
+      font-size: calc(var(--cel) * 0.34); font-weight: 700; color: var(--verde);
+      text-shadow: 0 0 3px #ffffff, 0 0 3px #ffffff;
+    }
+    .ml-errou { outline: 5px solid var(--laranja); outline-offset: -2px; }
+    /* Ao pegar uma peça, mostra onde se pode soltar (todas as células livres) */
+    .ml-selecao .ml-cel:not(.ml-cel--ocupada) { outline: 3px dashed var(--madeira); outline-offset: -4px; background-color: #e4f6c4; }
+
+    /* Bússola do capitão (apoio: frente, trás, direita, esquerda) */
+    .ml-compasso {
+      display: grid;
+      grid-template-columns: 92px 40px 92px;
+      grid-template-rows: 24px 40px 24px;
+      align-items: center; justify-items: center;
+      padding: 2px 6px;
+      background: #ffffff;
+      border: 3px solid var(--madeira-clara);
+      border-radius: 12px;
+      font-size: 1rem; font-weight: 600; line-height: 1.1;
+    }
+    .ml-compasso .ml-r { white-space: nowrap; }
+    .ml-compasso .ml-r--cima { grid-column: 2 / 3; grid-row: 1; }
+    .ml-compasso .ml-r--baixo { grid-column: 2 / 3; grid-row: 3; }
+    .ml-compasso .ml-r--esquerda { grid-column: 1; grid-row: 2; justify-self: end; }
+    .ml-compasso .ml-r--direita { grid-column: 3; grid-row: 2; justify-self: start; }
+    .ml-compasso .ml-centro { grid-column: 2; grid-row: 2; position: relative; width: 40px; height: 40px; display: grid; place-items: center; }
+    .ml-compasso .geo-sprite { --tam: 32px; }
+    .ml-compasso .ml-r--cima, .ml-compasso .ml-r--baixo { width: 100px; text-align: center; }
+    .ml-legenda { margin: 0; font-size: 1rem; font-weight: 600; text-align: center; }
+
+    /* Montar o bairro */
+    .ml-bandeja { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+    .ml-bandeja-item {
+      display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      min-height: 64px; max-width: 128px; padding: 4px 10px; text-align: center; line-height: 1.15;
+      font-family: inherit; font-size: 1.125rem; font-weight: 600; color: var(--tinta);
+      background: #ffffff;
+      border: 4px solid var(--madeira);
+      border-radius: 14px;
+      box-shadow: var(--sombra);
+    }
+    .ml-bandeja-item .ml-ico { font-size: 2rem; line-height: 1; }
+    .ml-depois { font-size: 1rem; color: var(--tinta-suave); }
+    .ml-pistas { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; width: 100%; max-width: 420px; }
+    .ml-pistas li {
+      display: flex; align-items: center; gap: 6px;
+      min-height: 46px; padding: 2px 8px;
+      font-size: 1rem; font-weight: 600; line-height: 1.2;
+      background: #ffffff; border: 3px solid var(--pergaminho-linha); border-radius: 12px;
+    }
+    .ml-pistas .ml-pi { font-size: 1.35rem; flex: none; }
+
+    /* Andar com o capitão */
+    .ml-passos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: nowrap; gap: 4px; justify-content: center; max-width: 100%; }
+    .ml-passos li {
+      display: grid; place-items: center;
+      flex: 0 1 40px; min-width: 24px; height: 40px;
+      font-size: 1.25rem; font-weight: 700; line-height: 1;
+      background: #ffffff; border: 2px solid var(--pergaminho-linha); border-radius: 10px;
+    }
+    .ml-passos li.feito { background: #d6f2d2; border-color: var(--verde); color: var(--verde); }
+    .ml-passos li.atual { border-color: var(--madeira); box-shadow: 0 0 0 3px var(--ouro); }
+    .ml-ctrl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 400px; }
+    .ml-ordem {
+      flex-direction: column; gap: 2px;
+      min-height: 56px; padding: 2px 4px;
+      font-size: 1rem; line-height: 1.1; text-align: center;
+    }
+    .ml-ordem .ml-oi { font-size: 1.4rem; line-height: 1; }
+
+    /* Celular em pé: o cartão da pergunta substitui a frase do cabeçalho (que continua para leitores de tela) */
+    @media (max-width: 600px) and (min-height: 521px) {
+      .geo-cab__instrucao {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip: rect(0 0 0 0); white-space: nowrap; margin: 0;
+      }
+    }
+    @media (max-width: 699px) {
+      .ml-montando .ml-cartao { display: none; }
+    }
+
+    /* Telas largas / deitado: mapa à esquerda, pergunta e apoio à direita */
+    @media (min-width: 700px) {
+      .ml-palco {
+        --cel: min(calc((100vw - 420px) / 5), 96px);
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-areas: "tab cartao" "tab topo" "tab base";
+        grid-template-rows: auto auto 1fr;
+        justify-items: stretch;
+        align-items: start;
+        gap: 12px 16px;
+      }
+      .ml-tab { grid-area: tab; }
+      .ml-cartao { grid-area: cartao; }
+      .ml-topo { grid-area: topo; }
+      .ml-base { grid-area: base; }
+      .ml-topo, .ml-base { justify-items: center; }
+    }
+    /* Pouca altura (celular deitado): mapa menor */
+    @media (max-height: 560px) {
+      .ml-palco { --cel: min(calc((100vw - 92px) / 5), 58px); }
+    }
+    @media (max-height: 560px) and (min-width: 700px) {
+      .ml-palco { --cel: 60px; }
+    }
+    @media (max-height: 560px) and (min-width: 560px) {
+      .ml-painel { scroll-margin-bottom: 8px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ml-cap, .ml-seta, .ml-luva, .ml-luva i { transition: none; }
+      .ml-cai { animation: none; }
+    }
+  </style>
+</head>
+<body data-jogo="meu-lugar">
+  <div id="geo-cabecalho"></div>
+  <main id="geo-jogo" class="geo-jogo">
+    <div class="geo-painel ml-painel">
+      <div class="ml-palco" id="ml-palco">
+        <div class="ml-cartao" id="ml-cartao" aria-hidden="true" hidden>
+          <span class="ml-cartao__ico" id="ml-cartao-ico"></span>
+          <p class="ml-cartao__txt" id="ml-cartao-txt"></p>
+        </div>
+        <div class="ml-topo" id="ml-topo">
+          <div class="ml-bandeja" id="ml-bandeja" hidden></div>
+          <ul class="ml-pistas" id="ml-pistas" hidden></ul>
+        </div>
+        <div class="ml-tab" id="ml-tab" role="group" aria-label="Mapa do bairro, visto de cima"></div>
+        <div class="ml-base" id="ml-base">
+          <div class="ml-compasso" id="ml-compasso" hidden></div>
+          <p class="ml-legenda" id="ml-legenda" hidden></p>
+          <ol class="ml-passos" id="ml-passos" aria-label="Ordens para o capitão" hidden></ol>
+          <div class="ml-ctrl" id="ml-ctrl" hidden>
+            <button type="button" class="geo-btn ml-ordem" data-a="esquerda" aria-label="Virar à esquerda"><span class="ml-oi" aria-hidden="true">↰</span><span>Virar à esquerda</span></button>
+            <button type="button" class="geo-btn geo-btn--principal ml-ordem" data-a="frente" aria-label="Andar para a frente"><span class="ml-oi" aria-hidden="true">⬆</span><span>Andar para a frente</span></button>
+            <button type="button" class="geo-btn ml-ordem" data-a="direita" aria-label="Virar à direita"><span class="ml-oi" aria-hidden="true">↱</span><span>Virar à direita</span></button>
+          </div>
+        </div>
+      </div>
+      <p class="geo-sr" id="ml-sr" aria-live="polite"></p>
+    </div>
+  </main>
+
+  <script src="../shared/config.js"></script>
+  <script src="../shared/state.js"></script>
+  <script src="../data/jogos.js"></script>
+  <script src="../data/dicionario.js"></script>
+  <script src="../data/conteudos/meu-lugar.js"></script>
+  <script src="../shared/engine.js"></script>
+  <script>
+  (async function () {
+    'use strict';
+    var SLUG = 'meu-lugar';
+    var C = GEO.conteudo(SLUG);
+    var T = C.textos, L = C.lugares;
+    var E = GEO.engine, h = E.h;
+    var COLS = 5, ROWS = 4;
+    var DIRS = ['cima', 'direita', 'baixo', 'esquerda'];
+    var VEC = { cima: [0, -1], direita: [1, 0], baixo: [0, 1], esquerda: [-1, 0] };
+    var ANG = { cima: 0, direita: 90, baixo: 180, esquerda: 270 };
+    var SETA_TELA = { cima: '⬆', direita: '➡', baixo: '⬇', esquerda: '⬅' };
+    var $ = function (id) { return document.getElementById(id); };
+
+    var ctx = await E.iniciarJogo({ slug: SLUG, totalNiveis: C.niveis.length });
+
+    /* ---------- Relações (sempre em relação ao capitão) ---------- */
+    function dist(a, b) { return Math.abs(a.c - b.c) + Math.abs(a.r - b.r); }
+    function lado(cap, it) {
+      var dx = it.c - cap.c, dy = it.r - cap.r;
+      var f = VEC[cap.dir], rv = VEC[DIRS[(DIRS.indexOf(cap.dir) + 1) % 4]];
+      var fw = dx * f[0] + dy * f[1], rt = dx * rv[0] + dy * rv[1];
+      if (Math.abs(rt) > Math.abs(fw)) return rt > 0 ? 'direita' : 'esquerda';
+      if (Math.abs(fw) > Math.abs(rt)) return fw > 0 ? 'frente' : 'tras';
+      return null;
+    }
+    function respostas(rod) {
+      var q = rod.pergunta, cap = rod.capitao;
+      var lista = rod.itens.filter(function (i) { return !q.cand || q.cand.indexOf(i.id) >= 0; });
+      if (q.lado) lista = lista.filter(function (i) { return lado(cap, i) === q.lado; });
+      if (q.ordem && lista.length) {
+        var ds = lista.map(function (i) { return dist(cap, i); });
+        var alvo = q.ordem === 'perto' ? Math.min.apply(null, ds) : Math.max.apply(null, ds);
+        lista = lista.filter(function (i, k) { return ds[k] === alvo; });
+      }
+      return lista;
+    }
+    // Pista de montagem: posição p em relação à posição ref (visão de quem olha o mapa)
+    function pistaOk(p, ref, rel) {
+      var dx = p.c - ref.c, dy = p.r - ref.r;
+      if (rel === 'direita') return dx > 0 && Math.abs(dx) > Math.abs(dy);
+      if (rel === 'esquerda') return dx < 0 && Math.abs(dx) > Math.abs(dy);
+      if (rel === 'perto') return dist(p, ref) <= 2;
+      if (rel === 'longe') return dist(p, ref) >= 3;
+      return false;
+    }
+    function textoPista(p) {
+      var modelo = { direita: T.pistaDireita, esquerda: T.pistaEsquerda, perto: T.pistaPerto, longe: T.pistaLonge }[p.rel];
+      return modelo.replace('{de}', L[p.ref].de);
+    }
+
+    /* ---------- Sorteio de rodadas ---------- */
+    function rnd(n) { return Math.floor(Math.random() * n); }
+    function dentro(c, r) { return c >= 0 && c < COLS && r >= 0 && r < ROWS; }
+    function clonar(o) { return JSON.parse(JSON.stringify(o)); }
+    function todasCelulas() {
+      var out = [];
+      for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) out.push({ c: c, r: r });
+      return out;
+    }
+    function mesma(a, b) { return a.c === b.c && a.r === b.r; }
+    function vetorLado(cap, l) {
+      var i = DIRS.indexOf(cap.dir);
+      var d = { frente: cap.dir, direita: DIRS[(i + 1) % 4], tras: DIRS[(i + 2) % 4], esquerda: DIRS[(i + 3) % 4] }[l];
+      return VEC[d];
+    }
+    // Células na mesma linha/coluna do capitão, do lado pedido (sem diagonais)
+    function celulasNoLado(cap, l) {
+      var v = vetorLado(cap, l), out = [];
+      var c = cap.c + v[0], r = cap.r + v[1];
+      while (dentro(c, r)) { out.push({ c: c, r: r }); c += v[0]; r += v[1]; }
+      return out;
+    }
+    function girar(dir, a) { return DIRS[(DIRS.indexOf(dir) + (a === 'direita' ? 1 : 3)) % 4]; }
+
+    // A rodada de toque só vale se a resposta for única e sem dúvida.
+    function rodadaToqueValida(rod) {
+      var q = rod.pergunta, cap = rod.capitao, its = rod.itens;
+      var vistas = {};
+      for (var k = 0; k < its.length; k++) {
+        var it = its[k], chave = it.c + ',' + it.r;
+        if (!dentro(it.c, it.r) || mesma(it, cap) || vistas[chave]) return false;
+        vistas[chave] = true;
+        if (q.lado && it.c !== cap.c && it.r !== cap.r) return false;   // sem diagonais
+      }
+      if (its.length < 2 || respostas(rod).length !== 1) return false;
+      if (q.ordem) {
+        var cand = its.filter(function (i) { return !q.lado || lado(cap, i) === q.lado; });
+        if (cand.length < 2) return false;
+        var ds = cand.map(function (i) { return dist(cap, i); }).sort(function (a, b) { return a - b; });
+        var folga = q.ordem === 'perto' ? ds[1] - ds[0] : ds[ds.length - 1] - ds[ds.length - 2];
+        if (folga < 2) return false;
+      }
+      if (q.lado && its.every(function (i) { return lado(cap, i) === q.lado; })) return false; // precisa de distrator
+      return true;
+    }
+
+    function textoPergunta(rod) {
+      var q = rod.pergunta, cap = rod.capitao, t;
+      if (q.lado && q.ordem) t = T.perguntaComposta.replace('{lado}', T.ladoComposto[q.lado]).replace('{ordem}', T.ordemComposta[q.ordem]);
+      else if (q.lado) t = T.perguntaLado[q.lado];
+      else t = T.perguntaOrdem[q.ordem];
+      if (cap.dir !== 'cima') t = T.olhaFrase.replace('{dir}', T.olhando[cap.dir]) + ' ' + t;
+      return t;
+    }
+
+    function gerarToque(g, q) {
+      var ids = Object.keys(L), lados = ['frente', 'tras', 'direita', 'esquerda'];
+      for (var t = 0; t < 80; t++) {
+        var cap = { c: rnd(COLS), r: rnd(ROWS), dir: E.sortear(g.direcoes || ['cima']) };
+        var n = E.sortear(g.numItens || [2, 3]);
+        if (q.lado && q.ordem) n = Math.max(3, n);
+        var cels = [];
+        if (q.lado) {
+          var certas = q.ordem ? 2 : 1;
+          var doLado = celulasNoLado(cap, q.lado);
+          var outros = [];
+          lados.forEach(function (l) { if (l !== q.lado) outros = outros.concat(celulasNoLado(cap, l)); });
+          if (doLado.length < certas || outros.length < n - certas) continue;
+          cels = E.sortear(doLado, certas).concat(E.sortear(outros, n - certas));
+        } else {
+          var livres = todasCelulas().filter(function (x) { return !mesma(x, cap); });
+          cels = E.sortear(livres, n);
+        }
+        var nomes = E.sortear(ids, cels.length);
+        var rod = {
+          capitao: cap, pergunta: q,
+          itens: cels.map(function (x, i) { return { id: nomes[i], c: x.c, r: x.r }; })
+        };
+        if (rodadaToqueValida(rod)) { rod.instrucao = textoPergunta(rod); return rod; }
+      }
+      return null;
+    }
+
+    function textoRota(passos) {
+      var M = T.andarModelo, partes = [];
+      passos.forEach(function (p, i) {
+        if (p.a === 'frente') {
+          var base = i === 0 ? (passos.length <= 3 ? M.inicioFrente : M.inicio) : M.ande;
+          partes.push(base.replace('{n}', p.n).replace('{passos}', p.n === 1 ? M.passo : M.passos));
+        } else {
+          partes.push(M.vire.replace('{lado}', M[p.a]));
+        }
+      });
+      return partes.slice(0, -1).join(', ') + ' e ' + partes[partes.length - 1] + '.';
+    }
+
+    function gerarAndar(g) {
+      var trechos = g.trechos || 2, fmin = (g.frente || [1, 3])[0], fmax = (g.frente || [1, 3])[1];
+      var ids = Object.keys(L);
+      for (var t = 0; t < 80; t++) {
+        var ini = { c: rnd(COLS), r: rnd(ROWS), dir: DIRS[rnd(4)] };
+        var p = clonar(ini), passos = [], vis = [{ c: p.c, r: p.r }], ok = true;
+        for (var k = 0; k < trechos && ok; k++) {
+          if (k > 0) { var a = E.sortear(['direita', 'esquerda']); passos.push({ a: a, n: 1 }); p.dir = girar(p.dir, a); }
+          var v = VEC[p.dir], maxn = 0, cc = p.c + v[0], rr = p.r + v[1];
+          while (dentro(cc, rr) && maxn < fmax) { maxn += 1; cc += v[0]; rr += v[1]; }
+          if (maxn < fmin) { ok = false; break; }
+          var n = fmin + rnd(maxn - fmin + 1);
+          passos.push({ a: 'frente', n: n });
+          for (var j = 0; j < n; j++) { p.c += v[0]; p.r += v[1]; vis.push({ c: p.c, r: p.r }); }
+        }
+        if (!ok) continue;
+        var soma = passos.reduce(function (t, x) { return t + (x.a === 'frente' ? x.n : 0); }, 0);
+        if (soma <= trechos) continue;                  // rota com todos os trechos de 1 passo é monótona
+        var fim = { c: p.c, r: p.r };
+        if (vis.slice(0, -1).some(function (x) { return mesma(x, fim); })) continue;  // destino novo, nunca já visitado
+        var nomes = E.embaralhar(ids), destino = nomes[0];
+        var itens = [{ id: destino, c: fim.c, r: fim.r }];
+        var livres = E.embaralhar(todasCelulas().filter(function (x) { return !vis.some(function (y) { return mesma(x, y); }); }));
+        var nd = Math.min(livres.length, 1 + rnd(2));
+        for (var d = 0; d < nd; d++) itens.push({ id: nomes[d + 1], c: livres[d].c, r: livres[d].r });
+        return { capitao: ini, itens: itens, destino: destino, passos: passos, instrucao: textoRota(passos) };
+      }
+      return null;
+    }
+
+    // Há como colocar todas as peças sem ficar sem saída, qualquer que seja a escolha da criança?
+    function montarViavel(rod) {
+      var fila = rod.bandeja;
+      function rec(k, itens) {
+        if (k >= fila.length) return true;
+        var cur = fila[k], algum = false;
+        var cels = todasCelulas();
+        for (var i = 0; i < cels.length; i++) {
+          var pos = cels[i];
+          if (itens.some(function (x) { return mesma(x, pos); })) continue;
+          var bom = cur.pistas.every(function (p) {
+            var ref = itens.filter(function (x) { return x.id === p.ref; })[0];
+            return ref && pistaOk(pos, ref, p.rel);
+          });
+          if (!bom) continue;
+          algum = true;
+          if (!rec(k + 1, itens.concat([{ id: cur.id, c: pos.c, r: pos.r }]))) return false;
+        }
+        return algum;
+      }
+      return rec(0, rod.fixos);
+    }
+
+    function sequenciaPerguntas(lista, k) {
+      var seq = [];
+      while (seq.length < k) seq = seq.concat(E.embaralhar(lista));
+      return seq.slice(0, k);
+    }
+    function validaReserva(g, rod) {
+      if (g.tipo === 'toque') return rodadaToqueValida(rod);
+      return true;
+    }
+    function reservaDe(g, usadas) {
+      var pool = (g.reserva || []).filter(function (r) { return validaReserva(g, r); });
+      var naoUsadas = pool.filter(function (r) { return usadas.indexOf(r) < 0; });
+      var r = E.sortear(naoUsadas.length ? naoUsadas : pool);
+      if (!r) return null;
+      usadas.push(r);
+      r = clonar(r);
+      if (g.tipo === 'toque' && !r.instrucao) r.instrucao = textoPergunta(r);
+      if (g.tipo === 'andar' && !r.instrucao) r.instrucao = textoRota(r.passos);
+      return r;
+    }
+
+    // Monta a lista de rodadas de um nível (sorteadas a cada vez que o nível é jogado)
+    function rodadasDoNivel(d) {
+      if (d.modo === 'montar') {
+        var viaveis = d.rodadas.filter(montarViavel);
+        var pool = viaveis.length >= d.quantidade ? viaveis : d.rodadas;
+        return E.sortear(pool, d.quantidade).map(function (r) { var o = clonar(r); o.tipo = 'montar'; return o; });
+      }
+      var lista = [];
+      d.gerar.forEach(function (g) {
+        var seq = g.tipo === 'toque' ? sequenciaPerguntas(g.perguntas, g.quantidade) : null;
+        var usadas = [];
+        for (var i = 0; i < g.quantidade; i++) {
+          var rod = g.tipo === 'toque' ? gerarToque(g, seq[i]) : gerarAndar(g);
+          if (!rod) rod = reservaDe(g, usadas);
+          if (!rod) continue;
+          rod.tipo = g.tipo;
+          lista.push(rod);
+        }
+      });
+      return lista;
+    }
+
+    /* ---------- Tabuleiro ---------- */
+    var tab = $('ml-tab');
+    var ruas = h('div', { class: 'ml-ruas', 'aria-hidden': 'true' });
+    for (var k = 1; k < COLS; k++) ruas.appendChild(h('i', { class: 'v', style: '--k:' + k }));
+    for (var k2 = 1; k2 < ROWS; k2++) ruas.appendChild(h('i', { class: 'h', style: '--k:' + k2 }));
+    tab.appendChild(ruas);
+    var celulas = [];
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+      var b = h('button', { type: 'button', class: 'ml-cel', 'data-c': c, 'data-r': r });
+      tab.appendChild(b); celulas.push(b);
+    }
+    var spriteEl = h('span', { class: 'geo-sprite' });
+    var setaEl = h('span', { class: 'ml-seta' }, h('i', { text: '▲' }));
+    var luvaEl = h('span', { class: 'ml-luva' }, h('i', { text: '🚩' }));
+    var capEl = h('div', { class: 'ml-cap', 'aria-hidden': 'true', hidden: true }, spriteEl, setaEl, luvaEl);
+    tab.appendChild(capEl);
+    var grade = E.gradeNavegavel(tab, '.ml-cel', { colunas: COLS });
+
+    var S = { capitao: null, ang: 0, itens: [], destino: null, luva: false, decor: {}, nivel: null, apoio: 'nenhum' };
+    var aoCelula = null;      // função chamada ao tocar numa célula (modo toque)
+    var rodAtual = null;      // rodada em andamento (usada só pelo gancho de teste)
+
+    function celula(c, r) { return celulas[r * COLS + c]; }
+    function itemEm(c, r) { return S.itens.filter(function (i) { return i.c === c && i.r === r; })[0] || null; }
+    function posTexto(c, r) { return 'Linha ' + (r + 1) + ', coluna ' + (c + 1) + '.'; }
+
+    function sortearEnfeites(prob) {
+      S.decor = {};
+      var lista = C.enfeites || [];
+      if (!lista.length) return;
+      todasCelulas().forEach(function (x) {
+        if (itemEm(x.c, x.r) || (S.capitao && mesma(S.capitao, x))) return;
+        if (Math.random() < prob) S.decor[x.c + ',' + x.r] = E.sortear(lista);
+      });
+    }
+
+    function pintarCapitao(semAnim) {
+      if (!S.capitao) { capEl.hidden = true; return; }
+      var p = ctx.personagem();
+      if (semAnim) tab.classList.add('ml-sem-anim');
+      capEl.hidden = false;
+      spriteEl.className = 'geo-sprite ' + p.classe;
+      capEl.style.setProperty('--cc', S.capitao.c);
+      capEl.style.setProperty('--cr', S.capitao.r);
+      capEl.style.setProperty('--ang', S.ang + 'deg');
+      luvaEl.hidden = !S.luva;
+      if (semAnim) { void tab.offsetWidth; tab.classList.remove('ml-sem-anim'); }
+    }
+
+    function pintar(semAnim) {
+      var p = ctx.personagem();
+      celulas.forEach(function (btn) {
+        var c = +btn.dataset.c, r = +btn.dataset.r;
+        var it = itemEm(c, r);
+        var cap = S.capitao && S.capitao.c === c && S.capitao.r === r ? S.capitao : null;
+        btn.className = 'ml-cel' + (it ? ' ml-cel--ocupada' : '') + (S.destino && it && it.id === S.destino ? ' ml-destino' : '');
+        btn.textContent = '';
+        var rotulo;
+        if (it && !cap) {
+          btn.appendChild(h('span', { class: 'ml-ico', 'aria-hidden': 'true', text: L[it.id].emoji }));
+          rotulo = L[it.id].nome + (S.destino === it.id ? ', destino' : '');
+        } else if (cap) {
+          btn.classList.add('ml-cel--ocupada');
+          if (it) btn.appendChild(h('span', { class: 'ml-ico ml-ico--pequeno', 'aria-hidden': 'true', text: L[it.id].emoji }));
+          rotulo = p.nome + ', olhando ' + C.textos.olhando[cap.dir] + (it ? ', em cima de ' + L[it.id].nome : '') + (S.destino && it && it.id === S.destino ? ', destino' : '');
+        } else {
+          var enf = S.decor[c + ',' + r];
+          if (enf) btn.appendChild(h('span', { class: 'ml-enf', 'aria-hidden': 'true', text: enf }));
+          rotulo = 'Espaço vazio';
+        }
+        btn.setAttribute('aria-label', rotulo + '. ' + posTexto(c, r));
+        btn.title = rotulo;
+      });
+      grade.atualizar();
+      pintarCapitao(semAnim);
+      pintarCompasso();
+    }
+
+    function pintarCompasso() {
+      var el = $('ml-compasso'), leg = $('ml-legenda');
+      var comp = S.apoio === 'completo' && S.capitao;
+      el.hidden = !comp;
+      leg.hidden = !(S.luva);
+      if (S.luva) leg.textContent = '🚩 = mão direita do capitão';
+      if (!comp) { el.textContent = ''; return; }
+      var f = DIRS.indexOf(S.capitao.dir);
+      var nomes = [T.frente, T.direita, T.tras, T.esquerda];
+      el.textContent = '';
+      el.setAttribute('role', 'img');
+      var resumo = [];
+      DIRS.forEach(function (s) {
+        var nome = nomes[(DIRS.indexOf(s) - f + 4) % 4];
+        resumo.push(nome + ' é ' + { cima: 'para cima', baixo: 'para baixo', esquerda: 'para a esquerda', direita: 'para a direita' }[s]);
+        var txt = (s === 'direita') ? nome + ' ' + SETA_TELA[s] : SETA_TELA[s] + ' ' + nome;
+        el.appendChild(h('span', { class: 'ml-r ml-r--' + s, 'aria-hidden': 'true', text: txt }));
+      });
+      var p = ctx.personagem();
+      el.appendChild(h('span', { class: 'ml-centro', 'aria-hidden': 'true' }, h('span', { class: 'geo-sprite ' + p.classe })));
+      el.setAttribute('aria-label', 'Para o capitão: ' + resumo.join('; '));
+    }
+    ctx.onTrocaPersonagem(function () { pintar(); });
+
+    function marcar(btn, classe, ms) {
+      btn.classList.add(classe);
+      setTimeout(function () { btn.classList.remove(classe); }, ms || 900);
+    }
+
+    tab.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('.ml-cel');
+      if (!btn || !aoCelula || E.dialogoAberto()) return;
+      aoCelula(+btn.dataset.c, +btn.dataset.r, btn);
+    });
+
+    function destacarTemporario(el) {
+      if (!el) return;
+      el.classList.add('geo-destaque');
+      setTimeout(function () { el.classList.remove('geo-destaque'); }, 6000);
+    }
+
+    // Ao pegar uma peça, destaca (de leve) TODAS as células livres: mostra onde se pode soltar, sem entregar a resposta
+    var bandejaEl = $('ml-bandeja');
+    if (window.MutationObserver) {
+      new MutationObserver(function () {
+        tab.classList.toggle('ml-selecao', !!bandejaEl.querySelector('.geo-selecionado, .geo-arrastando'));
+      }).observe(bandejaEl, { attributes: true, subtree: true, attributeFilter: ['class'] });
+    }
+
+    var curto = window.matchMedia('(max-height: 560px) and (min-width: 560px)');
+    function mostrarNoPainel() {
+      if (!curto.matches) return;
+      var det = document.querySelector('.geo-cab__obj');
+      if (det && det.open && !det.dataset.ml) { det.open = false; det.dataset.ml = '1'; }
+      document.querySelector('.ml-painel').scrollIntoView({ block: 'end', behavior: E.ehMovimentoReduzido() ? 'auto' : 'smooth' });
+    }
+
+    // Mostra a pergunta no cartão (ícone + frase) e no cabeçalho; a voz lê a frase completa
+    function mostrarPergunta(txt, icone, txtCartao) {
+      mostrarNoPainel();
+      $('ml-cartao').hidden = false;
+      $('ml-cartao-ico').textContent = icone || '👆';
+      $('ml-cartao-txt').textContent = txtCartao || txt;
+      ctx.setInstrucao(txt, { falar: true });
+    }
+
+    function limparPainel() {
+      aoCelula = null;
+      bandejaEl.hidden = true; bandejaEl.textContent = '';
+      $('ml-pistas').hidden = true; $('ml-pistas').textContent = '';
+      $('ml-passos').hidden = true; $('ml-passos').textContent = '';
+      $('ml-ctrl').hidden = true;
+      $('ml-cartao').hidden = true;
+      $('ml-palco').classList.remove('ml-montando');
+      tab.classList.remove('ml-selecao');
+      tab.inert = false;
+      $('ml-topo').classList.remove('ml-topo--montar');
+      $('ml-sr').textContent = '';
+    }
+
+    /* ---------- Rodada: tocar no lugar certo ---------- */
+    function msgErroToque(rod, it) {
+      var q = rod.pergunta, cap = rod.capitao, lg = L[it.id], art = lg.artigo;
+      var real = lado(cap, it);
+      if (q.lado && real !== q.lado) {
+        if (real) return T.erroLado.replace('{demo}', T.demonstrativo[art]).replace('{nome}', lg.nome).replace('{pron}', T.pronome[art]).replace('{pos}', T.posicao[real]);
+        return T.erroLadoIndefinido.replace('{demo}', T.demonstrativo[art]).replace('{nome}', lg.nome);
+      }
+      if (q.ordem) {
+        var modelo = q.ordem === 'perto' ? T.erroOrdemPerto : T.erroOrdemLonge;
+        return modelo.replace('{art}', T.artigoMaiusculo[art]).replace('{nome}', lg.nome);
+      }
+      return T.erroLadoIndefinido.replace('{demo}', T.demonstrativo[art]).replace('{nome}', lg.nome);
+    }
+
+    function dicaToque(rod) {
+      var q = rod.pergunta, partes = [];
+      if (q.lado) partes.push(T.dicaPergunta[q.lado]);
+      if (q.ordem) partes.push(T.dicaPergunta[q.ordem]);
+      partes.push(T.dicaOlhando.replace('{dir}', T.olhando[rod.capitao.dir]));
+      return partes.join(' ');
+    }
+
+    function rodadaToque(n, d, rod, desafio) {
+      return new Promise(function (fim) {
+        rodAtual = rod;
+        S.capitao = Object.assign({}, rod.capitao);
+        S.ang = ANG[rod.capitao.dir];
+        S.itens = rod.itens.map(function (i) { return Object.assign({}, i); });
+        S.destino = null;
+        var certas = respostas(rod);
+        sortearEnfeites(0.5);
+        pintar(true);
+        var q = rod.pergunta;
+        mostrarPergunta(rod.instrucao || textoPergunta(rod), T.iconesPergunta[q.lado || q.ordem]);
+        var textoDica = dicaToque(rod);
+        ctx.setDica(function () {
+          destacarTemporario(celula(S.capitao.c, S.capitao.r));
+          return textoDica;
+        });
+        aoCelula = function (c, r, btn) {
+          if (S.capitao.c === c && S.capitao.r === r) { E.toast(T.tocarCapitao, 'info'); return; }
+          var it = itemEm(c, r);
+          if (!it) { E.toast(T.tocarVazio, 'info'); return; }
+          if (certas.some(function (x) { return x.id === it.id; })) {
+            aoCelula = null;
+            marcar(btn, 'ml-certa', 1600);
+            desafio.acerto(T.certo, { el: btn });
+            E.esperar(800).then(fim);
+          } else {
+            marcar(btn, 'ml-errou', 700);
+            desafio.erro(msgErroToque(rod, it), { el: btn });
+          }
+        };
+      });
+    }
+
+    /* ---------- Rodada: montar o bairro ---------- */
+    function rodadaMontar(n, d, rod, desafio) {
+      return new Promise(function (fim) {
+        rodAtual = rod;
+        S.capitao = null; S.destino = null;
+        S.itens = rod.fixos.map(function (i) { return Object.assign({}, i); });
+        var fila = rod.bandeja, atual = 0;
+        sortearEnfeites(0.4);
+        pintar(true);
+        $('ml-palco').classList.add('ml-montando');
+        var band = bandejaEl, pistas = $('ml-pistas');
+        var dd = null;
+
+        function mostrarAtual() {
+          var cur = fila[atual], lg = L[cur.id];
+          band.hidden = false; pistas.hidden = false; $('ml-topo').classList.add('ml-topo--montar');
+          band.textContent = ''; pistas.textContent = '';
+          var itemEl = h('button', {
+            type: 'button', class: 'ml-bandeja-item', 'data-id': cur.id,
+            'aria-label': lg.nome + '. Toque aqui e depois no mapa.'
+          }, h('span', { class: 'ml-ico', 'aria-hidden': 'true', text: lg.emoji }), h('span', { text: lg.nome }));
+          band.appendChild(itemEl);
+          if (atual + 1 < fila.length) {
+            band.appendChild(h('span', { class: 'ml-depois', text: 'Depois: ' + fila.slice(atual + 1).map(function (f) { return L[f.id].emoji; }).join(' ') }));
+          }
+          cur.pistas.forEach(function (p) {
+            var icone = { direita: '➡️', esquerda: '⬅️', perto: '🤏', longe: '↔️' }[p.rel];
+            pistas.appendChild(h('li', {}, h('span', { class: 'ml-pi', 'aria-hidden': 'true', text: icone }),
+              h('span', { text: textoPista(p).replace(L[p.ref].nome, L[p.ref].emoji + ' ' + L[p.ref].nome) })));
+          });
+          var txt = T.montarInstrucao.replace('{emoji}', lg.emoji).replace('{nome}', lg.nome);
+          mostrarPergunta(txt + ' ' + cur.pistas.map(textoPista).join(' e ') + '.', '🧩', txt);
+          ctx.setDica(function () {
+            destacarTemporario(band.querySelector('.ml-bandeja-item'));
+            return d.dica;
+          });
+          if (dd) dd.atualizar();
+        }
+
+        mostrarAtual();
+        dd = E.arrastarSoltar({
+          container: $('geo-jogo'), itens: '.ml-bandeja-item', alvos: '.ml-cel',
+          aoSoltar: function (itemEl, cel) {
+            var pos = { c: +cel.dataset.c, r: +cel.dataset.r };
+            if (itemEm(pos.c, pos.r)) { E.toast(T.montarOcupado, 'info'); return false; }
+            var cur = fila[atual];
+            for (var k = 0; k < cur.pistas.length; k++) {
+              var p = cur.pistas[k];
+              var ref = S.itens.filter(function (i) { return i.id === p.ref; })[0];
+              if (!ref || !pistaOk(pos, ref, p.rel)) {
+                desafio.erro(T.montarFalha[p.rel].replace('{item}', L[cur.id].nome).replace('{de}', L[p.ref].de), { el: cel });
+                marcar(cel, 'ml-errou', 700);
+                return false;
+              }
+            }
+            S.itens.push({ id: cur.id, c: pos.c, r: pos.r });
+            delete S.decor[pos.c + ',' + pos.r];
+            pintar();
+            var alvoEl = celula(pos.c, pos.r), ico = alvoEl.querySelector('.ml-ico');
+            if (ico) ico.classList.add('ml-cai');
+            E.som.tocar('soltar');
+            atual += 1;
+            if (atual >= fila.length) {
+              dd.destruir();
+              band.textContent = ''; band.hidden = true; pistas.hidden = true; pistas.textContent = '';
+              tab.classList.remove('ml-selecao');
+              marcar(alvoEl, 'ml-certa', 1600);
+              desafio.acerto(T.montarFim, { el: alvoEl });
+              E.esperar(800).then(fim);
+            } else {
+              desafio.acerto(T.certo, { el: alvoEl, silencioso: true });
+              mostrarAtual();
+              var novo = band.querySelector('.ml-bandeja-item');
+              if (novo) novo.focus();
+            }
+            return true;
+          }
+        });
+      });
+    }
+
+    /* ---------- Rodada: andar com o capitão ---------- */
+    function rodadaAndar(n, d, rod, desafio) {
+      return new Promise(function (fim) {
+        rodAtual = rod;
+        S.capitao = Object.assign({}, rod.capitao);
+        S.ang = ANG[rod.capitao.dir];
+        S.itens = rod.itens.map(function (i) { return Object.assign({}, i); });
+        S.destino = rod.destino;
+        var unidades = [];
+        rod.passos.forEach(function (p) { for (var k = 0; k < p.n; k++) unidades.push(p.a); });
+        var idx = 0, acabou = false;
+        var lista = $('ml-passos'), ctrl = $('ml-ctrl');
+        lista.hidden = false; ctrl.hidden = false; lista.textContent = '';
+        var icones = { frente: '⬆', esquerda: '↰', direita: '↱' };
+        var nomes = { frente: 'andar para a frente', esquerda: 'virar à esquerda', direita: 'virar à direita' };
+        unidades.forEach(function (u) {
+          lista.appendChild(h('li', { 'aria-label': nomes[u], title: nomes[u] }, h('span', { 'aria-hidden': 'true', text: icones[u] })));
+        });
+        tab.inert = true;
+        sortearEnfeites(0.35);
+        pintar(true);
+        mostrarPergunta(rod.instrucao || textoRota(rod.passos), '🚶');
+        function marcarPassos() {
+          Array.prototype.forEach.call(lista.children, function (li, k) {
+            li.className = k < idx ? 'feito' : (k === idx ? 'atual' : '');
+            if (k < idx) li.setAttribute('aria-label', nomes[unidades[k]] + ', feito');
+          });
+        }
+        marcarPassos();
+        ctx.setDica(function () {
+          var prox = unidades[Math.min(idx, unidades.length - 1)];
+          destacarTemporario(ctrl.querySelector('[data-a="' + prox + '"]'));
+          return d.dica + ' ' + T.andarOrdem[prox];
+        });
+        function anunciar() {
+          $('ml-sr').textContent = 'Capitão na linha ' + (S.capitao.r + 1) + ', coluna ' + (S.capitao.c + 1) + ', olhando ' + T.olhando[S.capitao.dir] + '.';
+        }
+        function fazer(a, botao) {
+          if (acabou || E.dialogoAberto()) return;
+          var esperado = unidades[idx];
+          if (a !== esperado) { desafio.erro(T.andarOrdem[esperado], { el: botao || undefined }); return; }
+          if (a === 'frente') {
+            var v = VEC[S.capitao.dir];
+            S.capitao.c += v[0]; S.capitao.r += v[1];
+            E.som.tocar('passo');
+          } else {
+            var i = DIRS.indexOf(S.capitao.dir);
+            S.capitao.dir = DIRS[(i + (a === 'direita' ? 1 : 3)) % 4];
+            S.ang += a === 'direita' ? 90 : -90;
+            E.som.tocar('clique');
+          }
+          idx += 1;
+          pintar(); marcarPassos(); anunciar();
+          if (idx >= unidades.length) {
+            acabou = true; remover();
+            marcar(celula(S.capitao.c, S.capitao.r), 'ml-certa', 1600);
+            desafio.acerto(T.andarChegou, { el: celula(S.capitao.c, S.capitao.r) });
+            E.esperar(900).then(fim);
+          }
+        }
+        var botoes = Array.prototype.slice.call(ctrl.querySelectorAll('[data-a]'));
+        var tratadores = botoes.map(function (b) {
+          var f = function () { fazer(b.dataset.a, b); };
+          b.addEventListener('click', f);
+          return f;
+        });
+        var tirarTeclas = E.teclasDirecao(function (dir) {
+          if (dir === 'cima') fazer('frente');
+          else if (dir === 'esquerda') fazer('esquerda');
+          else if (dir === 'direita') fazer('direita');
+        });
+        function remover() {
+          tirarTeclas();
+          botoes.forEach(function (b, k) { b.removeEventListener('click', tratadores[k]); });
+        }
+        anunciar();
+      });
+    }
+
+    /* ---------- Níveis ---------- */
+    async function jogarNivel(n, comModal) {
+      var d = C.niveis[n - 1];
+      ctx.setNivel(n);
+      limparPainel();
+      S.apoio = d.apoio;
+      S.luva = !!d.luva || d.apoio === 'luva';
+      S.nivel = n;
+      S.capitao = null; S.itens = []; S.destino = null; S.decor = {};
+      pintar(true);
+      ctx.setInstrucao(d.instrucao, { falar: false });
+      ctx.setDica(d.dica);
+      if (comModal) {
+        await E.dialogo({ titulo: d.titulo, icone: d.icone, texto: d.instrucao, botoes: [{ rotulo: 'Vamos!', valor: true, principal: true }] });
+      }
+      var desafio = E.criarDesafio({});
+      var lista = rodadasDoNivel(d);
+      await E.rodadas({
+        itens: lista, embaralhar: false, pausa: 300,
+        jogar: async function (rod) {
+          limparPainel();
+          S.apoio = d.apoio;
+          if (rod.tipo === 'toque') await rodadaToque(n, d, rod, desafio);
+          else if (rod.tipo === 'andar') await rodadaAndar(n, d, rod, desafio);
+          else await rodadaMontar(n, d, rod, desafio);
+        }
+      });
+      limparPainel();
+      return E.nivelConcluido({
+        slug: SLUG, nivel: n,
+        estrelas: E.calcularEstrelas(desafio.erros),
+        curiosidade: d.curiosidade || undefined,
+        termos: d.termosDesbloqueados
+      });
+    }
+
+    // Gancho de teste (somente leitura das regras e dos geradores)
+    window.__MEULUGAR = {
+      C: C, lado: lado, respostas: respostas, pistaOk: pistaOk, dist: dist,
+      gerarToque: gerarToque, gerarAndar: gerarAndar, rodadaToqueValida: rodadaToqueValida,
+      montarViavel: montarViavel, rodadasDoNivel: rodadasDoNivel, textoRota: textoRota,
+      rodada: function () { return rodAtual; }, estado: function () { return S; }
+    };
+
+    var abriu = ctx.primeiraVez && ctx.nivelInicial === 1;
+    if (abriu) await E.abertura({ slug: SLUG });
+
+    var n = ctx.nivelInicial, total = C.niveis.length, repetindo = false;
+    while (n <= total) {
+      var d0 = C.niveis[n - 1];
+      var resp = await jogarNivel(n, !!d0.modal && !repetindo && !(n === 1 && abriu));
+      if (resp === 'repetir') { repetindo = true; } else { n += 1; repetindo = false; }
+    }
+    await E.quizFinal({ slug: SLUG });
+  })();
+  </script>
+</body>
+</html>

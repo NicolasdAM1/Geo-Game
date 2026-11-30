@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GEO – Regiões e Estados</title>
+  <meta name="theme-color" content="#5c4033">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../shared/styles.css">
+  <style>
+    /* ---------- Regiões e Estados: estilos próprios ---------- */
+    main.geo-jogo { padding-left: 8px; padding-right: 8px; }
+    .re-palco {
+      display: grid; gap: 10px; padding: 8px;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "mapa" "bandeja" "credito";
+    }
+    .re-mapa { grid-area: mapa; min-width: 0; }
+    .re-caixa {
+      position: relative; background: #bfe3f2; border: 4px solid var(--madeira); border-radius: 12px;
+      box-shadow: var(--sombra); overflow: hidden; line-height: 0;
+    }
+    .re-svg:focus { outline: none; }
+    .re-svg { display: block; width: 100%; height: var(--re-h, clamp(230px, 41vh, 440px)); font-family: var(--fonte); -webkit-tap-highlight-color: transparent; }
+    .re-palco.modo-puzzle { --re-h: clamp(210px, 33vh, 400px); }
+    .re-palco.modo-pergunta { --re-h: clamp(190px, 31vh, 400px); }
+    .re-credito { grid-area: credito; margin: 0; font-size: 1rem; line-height: 1.3; color: var(--tinta-suave); text-align: center; }
+    .re-bandeja { grid-area: bandeja; display: grid; gap: 8px; align-content: start; min-width: 0; }
+
+    .re-rosa { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; pointer-events: none; opacity: .92; }
+    .re-mini {
+      position: absolute; right: 6px; bottom: 6px; width: 62px; padding: 2px; line-height: 0;
+      background: rgba(255, 250, 235, .9); border: 2px solid var(--madeira); border-radius: 8px; pointer-events: none;
+    }
+    .re-mini svg { width: 100%; height: auto; display: block; }
+    .re-mini .m-reg { stroke: #ffffff; stroke-width: 1; stroke-linejoin: round; }
+    .re-mini .m-cx { fill: none; stroke: var(--norte); stroke-width: 14; stroke-dasharray: 34 20; stroke-linejoin: round; }
+
+    /* --- Mapa (SVG) --- */
+    .reg-ln, .reg-fl { fill: #ddd5bd; stroke: none; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+    .reg-ln { stroke: var(--madeira); stroke-width: 4px; }
+    .reg-fl { stroke: #ddd5bd; stroke-width: 1.2px; }
+    .modo-puzzle .reg-ln { stroke-dasharray: 8 5; }
+    .reg-g.cheia.r-norte .reg-fl, .reg-g.cheia.r-norte .reg-ln { fill: url(#pat-norte); }
+    .reg-g.cheia.r-nordeste .reg-fl, .reg-g.cheia.r-nordeste .reg-ln { fill: url(#pat-nordeste); }
+    .reg-g.cheia.r-centro-oeste .reg-fl, .reg-g.cheia.r-centro-oeste .reg-ln { fill: url(#pat-centro-oeste); }
+    .reg-g.cheia.r-sudeste .reg-fl, .reg-g.cheia.r-sudeste .reg-ln { fill: url(#pat-sudeste); }
+    .reg-g.cheia.r-sul .reg-fl, .reg-g.cheia.r-sul .reg-ln { fill: url(#pat-sul); }
+    .reg-g.cheia.r-norte .reg-fl { stroke: #8bc34a; } .reg-g.cheia.r-nordeste .reg-fl { stroke: #ffb74d; }
+    .reg-g.cheia.r-centro-oeste .reg-fl { stroke: #fff176; } .reg-g.cheia.r-sudeste .reg-fl { stroke: #f48fb1; }
+    .reg-g.cheia.r-sul .reg-fl { stroke: #81d4fa; }
+    .reg-g.ok .reg-ln { stroke: var(--verde); stroke-width: 7px; }
+    .hit { fill: transparent; stroke: none; }
+    .reg-alvo { cursor: pointer; outline: none; }
+    .reg-alvo.geo-alvo--ativo { outline: none !important; background: none; }
+    .reg-alvo.geo-alvo--ativo .hit { fill: rgba(46, 125, 50, .4); stroke: var(--verde); stroke-width: 4px; vector-effect: non-scaling-stroke; }
+
+    .est { fill: #fff8e6; stroke: var(--madeira); stroke-width: 1.3px; stroke-linejoin: round; vector-effect: non-scaling-stroke; cursor: pointer; outline: none; transition: fill .3s, opacity .3s; }
+    .est.livre:hover { fill: #ffefb5; }
+    .est.fora { pointer-events: none; cursor: default; opacity: .4; }
+    .est.r-norte.fora, .est.r-norte.achado { fill: url(#pat-norte); }
+    .est.r-nordeste.fora, .est.r-nordeste.achado { fill: url(#pat-nordeste); }
+    .est.r-centro-oeste.fora, .est.r-centro-oeste.achado { fill: url(#pat-centro-oeste); }
+    .est.r-sudeste.fora, .est.r-sudeste.achado { fill: url(#pat-sudeste); }
+    .est.r-sul.fora, .est.r-sul.achado { fill: url(#pat-sul); }
+    .est.alvo { stroke: var(--norte); stroke-width: 4px; }
+    .est.atual { stroke: var(--norte); stroke-width: 4px; }
+    .est.destino { stroke: #8a6a00; stroke-width: 4px; stroke-dasharray: 7 4; }
+    .est.apoio { stroke: #e65100; stroke-width: 5px; animation: re-pulso .9s ease-in-out infinite; }
+    @keyframes re-pulso { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: .25; } }
+    .circ { fill: transparent; stroke: none; cursor: pointer; }
+    .ponto { fill: var(--norte); stroke: #ffffff; stroke-width: 1.5px; vector-effect: non-scaling-stroke; pointer-events: none; }
+    .rot, .rot-reg, .estrela, .marca {
+      font-size: calc(var(--u, 1) * 17px); font-weight: 600; fill: var(--tinta); stroke: #ffffff; stroke-width: calc(var(--u, 1) * 4.5px);
+      paint-order: stroke; stroke-linejoin: round; text-anchor: middle; dominant-baseline: central; pointer-events: none; user-select: none;
+    }
+    .rot-reg { font-size: calc(var(--u, 1) * 21px); stroke-width: calc(var(--u, 1) * 5px); }
+    .estrela, .marca { font-size: calc(var(--u, 1) * 22px); stroke: none; }
+    .anel-b { fill: none; stroke: #ffffff; stroke-width: 8px; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+    .anel-a { fill: none; stroke: var(--tinta); stroke-width: 3.5px; stroke-dasharray: 9 6; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+    .trilha { fill: none; stroke: var(--norte); stroke-width: 4px; stroke-dasharray: 1 9; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+    #re-cap { transition: transform .6s ease-in-out; pointer-events: none; }
+    #re-cap .cap-img { image-rendering: pixelated; }
+    .cap-sombra { fill: rgba(43, 33, 24, .3); }
+
+    /* --- Bandeja --- */
+    .re-pergunta {
+      display: flex; align-items: center; gap: 10px; padding: 8px 12px; min-height: 52px;
+      background: #ffffff; border: 3px solid var(--madeira); border-radius: 12px; box-shadow: var(--sombra);
+    }
+    .re-pergunta__ico { font-size: 1.8rem; line-height: 1; flex: none; }
+    .re-pergunta__txt { margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.25; color: var(--tinta); min-width: 0; }
+    .re-pergunta__txt small { display: block; font-size: 1rem; font-weight: 400; color: var(--tinta-suave); }
+    .re-sigla {
+      flex: none; min-width: 64px; padding: 2px 10px; text-align: center; font-size: 2.4rem; font-weight: 600; line-height: 1.15;
+      color: var(--tinta); background: var(--pergaminho); border: 3px solid var(--madeira); border-radius: 12px;
+    }
+    .re-ficha { margin: 0; padding: 0 2px; font-size: 1.125rem; line-height: 1.3; min-height: 0; }
+    .re-ficha:empty { display: none; }
+    .re-ficha .ok { display: block; padding: 8px 12px; background: #e3f5e1; border: 3px solid var(--verde); border-radius: 12px; font-weight: 600; }
+    .re-ficha .ok small { display: block; font-weight: 400; font-size: 1rem; color: var(--tinta-suave); }
+    .re-area { display: grid; gap: 8px; }
+    .re-area:empty { display: none; }
+    .re-trajeto { margin: 0; padding: 6px 10px; font-size: 1.125rem; font-weight: 600; background: var(--pergaminho); border: 3px solid var(--pergaminho-linha); border-radius: 10px; overflow-wrap: anywhere; }
+
+    .re-pecas { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .re-peca {
+      appearance: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      flex: 1 1 28%; max-width: 128px; min-height: 72px; padding: 4px 6px; font-family: inherit; font-size: 1rem; font-weight: 600; line-height: 1.1;
+      color: var(--tinta); text-align: center; background: var(--pergaminho); border: 3px solid var(--madeira-clara); border-radius: 12px;
+      box-shadow: var(--sombra); cursor: grab;
+    }
+    .re-peca svg { width: 100%; height: 40px; display: block; }
+    .re-peca .pc { stroke: var(--madeira); stroke-width: 1px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+    .re-peca.geo-fantasma { width: auto; }
+
+    @media (min-width: 700px) {
+      .re-palco { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); grid-template-areas: "mapa bandeja" "credito bandeja"; align-items: start; gap: 14px; }
+      .re-svg { height: var(--re-h, clamp(320px, calc(100vh - 280px), 600px)); }
+      .re-palco.modo-puzzle, .re-palco.modo-pergunta { --re-h: clamp(320px, calc(100vh - 280px), 600px); }
+      .re-mini { width: 84px; } .re-rosa { width: 50px; height: 50px; }
+      .re-peca { flex: 1 1 28%; }
+    }
+    @media (max-height: 520px) and (min-width: 700px) {
+      .re-svg, .re-palco.modo-puzzle, .re-palco.modo-pergunta { --re-h: max(200px, calc(100vh - 150px)); }
+      .re-mini { width: 56px; } .re-rosa { width: 34px; height: 34px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #re-cap, .est { transition: none; }
+      .est.apoio { animation: none; }
+    }
+  </style>
+</head>
+<body data-jogo="regioes-e-estados">
+  <div id="geo-cabecalho"></div>
+  <main id="geo-jogo" class="geo-jogo">
+    <div class="geo-painel re-palco" id="re-palco">
+      <div class="re-mapa">
+        <div class="re-caixa" id="re-caixa">
+          <svg id="re-svg" class="re-svg" tabindex="-1" viewBox="0 0 613 639" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Mapa do Brasil. Use Tab para entrar no mapa e as setas para andar entre os lugares. Enter toca no lugar.">
+            <defs>
+              <pattern id="pat-norte" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#8bc34a"/><circle cx="3.5" cy="3.5" r="1.9" fill="#4e7a1f"/><circle cx="10.5" cy="10.5" r="1.9" fill="#4e7a1f"/></pattern>
+              <pattern id="pat-nordeste" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#ffb74d"/><path d="M0 14L14 0M-3 3L3 -3M11 17L17 11" stroke="#d9780f" stroke-width="1.8" fill="none"/></pattern>
+              <pattern id="pat-centro-oeste" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#fff176"/><rect width="7" height="7" fill="#f2c200"/><rect x="7" y="7" width="7" height="7" fill="#f2c200"/></pattern>
+              <pattern id="pat-sudeste" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#f48fb1"/><path d="M0 4Q3.5 0 7 4T14 4M0 11Q3.5 7 7 11T14 11" stroke="#b0245a" stroke-width="1.6" fill="none"/></pattern>
+              <pattern id="pat-sul" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#81d4fa"/></pattern>
+            </defs>
+            <g id="re-decor"></g>
+            <g id="re-circ"></g>
+            <g id="re-est"></g>
+            <g id="re-pontos" aria-hidden="true"></g>
+            <g id="re-rotulos" aria-hidden="true"></g>
+            <g id="re-rotreg" aria-hidden="true"></g>
+            <g id="re-hitreg"></g>
+            <g id="re-top">
+              <circle id="re-dfhit" class="circ" data-uf="DF" r="0" cx="0" cy="0"/>
+              <text id="re-df" class="estrela" aria-hidden="true" hidden>⭐</text>
+              <text id="re-dest" class="marca" aria-hidden="true" hidden>🏁</text>
+              <polyline id="re-trilha" class="trilha" points="" hidden/>
+              <path id="re-anel-b" class="anel-b" d=""/>
+              <path id="re-anel-a" class="anel-a" d=""/>
+            </g>
+            <g id="re-cap" aria-hidden="true" hidden>
+              <ellipse class="cap-sombra" cx="0" cy="0" rx="9" ry="3"/>
+              <svg id="re-cap-svg" x="-20" y="-40" width="40" height="40" viewBox="0 0 18 18" overflow="hidden"><image id="re-cap-img" class="cap-img" x="0" y="0" width="18" height="36" href=""/></svg>
+            </g>
+          </svg>
+          <svg class="re-rosa" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+            <circle cx="20" cy="22" r="14" fill="#fff6dc" stroke="#5c4033" stroke-width="2"/>
+            <path d="M20 9L24 22L20 35L16 22Z" fill="#c8321f" stroke="#5c4033" stroke-width="1"/>
+            <path d="M20 22L24 22L20 35L16 22Z" fill="#fff" opacity=".0"/>
+            <text x="20" y="8" text-anchor="middle" font-size="11" font-weight="700" fill="#c8321f" stroke="#fff" stroke-width="2" paint-order="stroke">N</text>
+          </svg>
+          <div class="re-mini" id="re-mini" aria-hidden="true" hidden></div>
+        </div>
+      </div>
+      <p class="re-credito" id="re-credito"></p>
+      <section class="re-bandeja" id="re-bandeja" aria-label="Área do jogo">
+        <div class="re-pergunta" id="re-pergunta" hidden></div>
+        <div class="re-area" id="re-area"></div>
+        <p class="re-ficha" id="re-ficha" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+  </main>
+
+  <script src="../shared/config.js"></script>
+  <script src="../shared/state.js"></script>
+  <script src="../data/jogos.js"></script>
+  <script src="../data/dicionario.js"></script>
+  <script src="../data/conteudos/regioes-e-estados.js"></script>
+  <script src="../shared/engine.js"></script>
+  <script>
+  (async function () {
+    'use strict';
+    const SLUG = 'regioes-e-estados';
+    const E = GEO.engine;
+    const C = GEO.conteudo(SLUG);
+    const ctx = await E.iniciarJogo({ slug: SLUG, totalNiveis: C.niveis.length });
+
+    const NS = 'http://www.w3.org/2000/svg';
+    const $ = function (id) { return document.getElementById(id); };
+    const palco = $('re-palco'), svg = $('re-svg'), gDecor = $('re-decor'), gCirc = $('re-circ'), gEst = $('re-est');
+    const gPontos = $('re-pontos'), gRot = $('re-rotulos'), gRotReg = $('re-rotreg'), gHitReg = $('re-hitreg');
+    const dfHit = $('re-dfhit'), dfStar = $('re-df'), destMarca = $('re-dest'), trilha = $('re-trilha');
+    const anelB = $('re-anel-b'), anelA = $('re-anel-a');
+    const capG = $('re-cap'), capSvg = $('re-cap-svg'), capImg = $('re-cap-img');
+    const pergunta = $('re-pergunta'), area = $('re-area'), ficha = $('re-ficha'), miniBox = $('re-mini');
+    $('re-credito').textContent = C.credito;
+
+    /* ---------- Utilitários ---------- */
+    function s(tag, attrs, pai) {
+      const e = document.createElementNS(NS, tag);
+      Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+      if (pai) pai.appendChild(e);
+      return e;
+    }
+    function limpar(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+    function mostrar(el, sim) { if (sim) el.removeAttribute('hidden'); else el.setAttribute('hidden', ''); }
+    function fmt(t, v) { return t.replace(/\{(\w+)\}/g, function (m, k) { return v[k] !== undefined ? v[k] : m; }); }
+    function cap1(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+    function em(art) { return /^(o|a) /.test(art) ? 'n' + art : 'em ' + art; }
+    function de(art) { return /^(o|a) /.test(art) ? 'd' + art : 'de ' + art; }
+    function clicar(el) { el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }
+
+    /* ---------- Dados ---------- */
+    const EST = C.mapa.estados;
+    const U = {};
+    const REGS = ['norte', 'nordeste', 'centro-oeste', 'sudeste', 'sul'];
+    const COR = { 'norte': '#8bc34a', 'nordeste': '#ffb74d', 'centro-oeste': '#fff176', 'sudeste': '#f48fb1', 'sul': '#81d4fa' };
+    EST.forEach(function (e) {
+      const x = C.estadosExtra[e.uf];
+      e.art = x.art; e.pista = x.pista;
+      e.area = (e.caixa[2] - e.caixa[0]) * (e.caixa[3] - e.caixa[1]);
+      U[e.uf] = e;
+    });
+    function ufsDe(r) { return EST.filter(function (e) { return e.regiao === r; }).map(function (e) { return e.uf; }); }
+    function nomeReg(r) { return C.regioes[r].nome; }
+    const REG_POS = { 'norte': [190, 140], 'nordeste': [498, 248], 'centro-oeste': [335, 322], 'sudeste': [446, 384], 'sul': [342, 542] };
+    const BRASIL = { x: 0, y: 0, w: 613, h: 639 };
+
+    /* ---------- Construção do mapa ---------- */
+    const estEl = {}, circEl = {}, rotEl = {}, pontoEl = {}, regEl = {}, decorEl = {}, regRot = {};
+    REGS.forEach(function (r) {
+      const g = s('g', { 'class': 'reg-g r-' + r, 'data-reg': r }, gDecor);
+      ufsDe(r).forEach(function (u) { s('path', { 'class': 'reg-ln', d: U[u].d }, g); });
+      ufsDe(r).forEach(function (u) { s('path', { 'class': 'reg-fl', d: U[u].d }, g); });
+      decorEl[r] = g;
+      const h = s('g', { 'class': 'reg-alvo', 'data-reg': r, role: 'button', tabindex: '-1' }, gHitReg);
+      ufsDe(r).forEach(function (u) { s('path', { 'class': 'hit', d: U[u].d }, h); });
+      h._d = ufsDe(r).map(function (u) { return U[u].d; }).join(' ');
+      regEl[r] = h;
+      const t = s('text', { 'class': 'rot-reg', x: REG_POS[r][0], y: REG_POS[r][1] }, gRotReg);
+      t.textContent = nomeReg(r);
+      regRot[r] = t;
+    });
+    EST.forEach(function (e) {
+      circEl[e.uf] = s('circle', { 'class': 'circ', 'data-uf': e.uf, cx: e.centro[0], cy: e.centro[1], r: 0 }, gCirc);
+    });
+    EST.slice().sort(function (a, b) { return b.area - a.area; }).forEach(function (e) {
+      estEl[e.uf] = s('path', { 'class': 'est r-' + e.regiao, 'data-uf': e.uf, 'data-reg': e.regiao, d: e.d }, gEst);
+    });
+    EST.forEach(function (e) {
+      pontoEl[e.uf] = s('circle', { 'class': 'ponto', cx: e.capitalXY[0], cy: e.capitalXY[1], r: 4 }, gPontos);
+      const t = s('text', { 'class': 'rot', x: e.centro[0], y: e.centro[1] }, gRot);
+      t.textContent = e.uf;
+      rotEl[e.uf] = t;
+    });
+    dfHit.setAttribute('cx', U.DF.centro[0]); dfHit.setAttribute('cy', U.DF.centro[1]);
+    dfStar.setAttribute('x', U.DF.centro[0]); dfStar.setAttribute('y', U.DF.centro[1]);
+
+    // Mini-mapa do Brasil (mostra onde está a lupa)
+    (function () {
+      const m = s('svg', { viewBox: '0 0 613 639', focusable: 'false' });
+      EST.forEach(function (e) { s('path', { 'class': 'm-reg', d: e.d, fill: COR[e.regiao] }, m); });
+      miniBox._rect = s('rect', { 'class': 'm-cx', x: 0, y: 0, width: 613, height: 639 }, m);
+      miniBox.appendChild(m);
+    })();
+
+    /* ---------- Capitão (sprite) ---------- */
+    function aplicarPersonagem() {
+      const p = ctx.personagem();
+      const larg = p.id === 'miarr' ? 28 : 18;
+      capSvg.setAttribute('viewBox', '0 0 ' + larg + ' ' + larg);
+      capImg.setAttribute('width', larg); capImg.setAttribute('height', larg * 2);
+      capImg.setAttribute('href', p.spriteUrl);
+    }
+    aplicarPersonagem();
+    ctx.onTrocaPersonagem(aplicarPersonagem);
+    function posCap(uf, animar) {
+      if (!animar) capG.style.transition = 'none';
+      capG.style.transform = 'translate(' + U[uf].centro[0] + 'px,' + U[uf].centro[1] + 'px)';
+      if (!animar) { void capG.getBoundingClientRect(); capG.style.transition = ''; }
+    }
+
+    /* ---------- Zoom (lupa): o viewBox acompanha a região em jogo ---------- */
+    let vb = { x: 0, y: 0, w: 613, h: 639 };
+    let alvoCaixa = BRASIL, escala = 1, anim = 0, pendente = null;
+    let modo = null, emJogo = new Set();
+
+    function caixaUfs(ufs, margem) {
+      margem = margem === undefined ? 0.08 : margem;
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      ufs.forEach(function (u) {
+        const c = U[u].caixa;
+        x0 = Math.min(x0, c[0]); y0 = Math.min(y0, c[1]); x1 = Math.max(x1, c[2]); y1 = Math.max(y1, c[3]);
+      });
+      const mx = (x1 - x0) * margem, my = (y1 - y0) * margem;
+      return { x: x0 - mx, y: y0 - my, w: x1 - x0 + 2 * mx, h: y1 - y0 + 2 * my };
+    }
+    function ajustar(c) {
+      const r = svg.getBoundingClientRect();
+      const a = (r.width || 1) / (r.height || 1);
+      let w = c.w, h = c.h;
+      if (w / h < a) w = h * a; else h = w / a;
+      return { x: c.x + c.w / 2 - w / 2, y: c.y + c.h / 2 - h / 2, w: w, h: h };
+    }
+    function atualizarTamanhos() {
+      const k = 1 / escala;
+      EST.forEach(function (e) {
+        let r = 0;
+        if (modo === 'estados' && emJogo.has(e.uf)) {
+          const w = (e.caixa[2] - e.caixa[0]) * escala, h = (e.caixa[3] - e.caixa[1]) * escala;
+          if (Math.min(w, h) < 48) r = 24 * k;
+        }
+        circEl[e.uf].setAttribute('r', r.toFixed(2));
+        pontoEl[e.uf].setAttribute('r', (4.5 * k).toFixed(2));
+      });
+      dfHit.setAttribute('r', (modo === 'estados' && emJogo.has('DF') ? 24 * k : 0).toFixed(2));
+      rotEl.DF.setAttribute('x', (U.DF.centro[0] + 20 * k).toFixed(2));
+      const D = 46 * k;
+      capSvg.setAttribute('width', D.toFixed(2)); capSvg.setAttribute('height', D.toFixed(2));
+      capSvg.setAttribute('x', (-D / 2).toFixed(2)); capSvg.setAttribute('y', (-D * 0.92).toFixed(2));
+      const sh = capG.querySelector('ellipse');
+      sh.setAttribute('rx', (13 * k).toFixed(2)); sh.setAttribute('ry', (4 * k).toFixed(2));
+    }
+    function aplicarVB(v) {
+      vb = v;
+      svg.setAttribute('viewBox', [v.x, v.y, v.w, v.h].map(function (n) { return n.toFixed(2); }).join(' '));
+      escala = (svg.getBoundingClientRect().width || 1) / v.w;
+      svg.style.setProperty('--u', (1 / escala).toFixed(4));
+      atualizarTamanhos();
+    }
+    function mostrarMini(v) {
+      miniBox._rect.setAttribute('x', Math.max(0, v.x).toFixed(1)); miniBox._rect.setAttribute('y', Math.max(0, v.y).toFixed(1));
+      miniBox._rect.setAttribute('width', Math.min(613 - Math.max(0, v.x), v.w).toFixed(1));
+      miniBox._rect.setAttribute('height', Math.min(639 - Math.max(0, v.y), v.h).toFixed(1));
+    }
+    function irPara(caixa, animar) {
+      alvoCaixa = caixa;
+      const dest = ajustar(caixa);
+      cancelAnimationFrame(anim);
+      if (pendente) { pendente(); pendente = null; }
+      const inteiro = dest.w >= 600;
+      mostrar(miniBox, !inteiro);
+      if (!inteiro) mostrarMini(dest);
+      return new Promise(function (res) {
+        if (animar === false || E.ehMovimentoReduzido()) { aplicarVB(dest); res(); return; }
+        pendente = res;
+        const ini = { x: vb.x, y: vb.y, w: vb.w, h: vb.h };
+        const t0 = performance.now(), dur = 650;
+        (function quadro(t) {
+          const k = Math.min(1, (t - t0) / dur);
+          const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+          aplicarVB({ x: ini.x + (dest.x - ini.x) * e, y: ini.y + (dest.y - ini.y) * e, w: ini.w + (dest.w - ini.w) * e, h: ini.h + (dest.h - ini.h) * e });
+          if (k < 1) anim = requestAnimationFrame(quadro);
+          else { pendente = null; res(); }
+        })(t0);
+      });
+    }
+    if (window.ResizeObserver) {
+      let pend = 0;
+      new ResizeObserver(function () {
+        if (pend) return;
+        pend = requestAnimationFrame(function () { pend = 0; if (!anim || !pendente) aplicarVB(ajustar(alvoCaixa)); });
+      }).observe(svg);
+    }
+
+    /* ---------- Anel de foco / destaque ---------- */
+    function mostrarAnel(el) {
+      const d = !el ? '' : (el._d || el.getAttribute('d') || '');
+      anelB.setAttribute('d', d); anelA.setAttribute('d', d);
+    }
+    function elDe(ev) {
+      const t = ev.target && ev.target.closest ? ev.target.closest('[data-uf], .reg-alvo') : null;
+      if (!t) return null;
+      return t.hasAttribute('data-uf') ? estEl[t.getAttribute('data-uf')] : t;
+    }
+    svg.addEventListener('mouseover', function (ev) {
+      const el = elDe(ev);
+      if (el && !(el.classList.contains('fora')) && (ouvinte || ouvinteReg || modo === 'puzzle')) mostrarAnel(el);
+    });
+    svg.addEventListener('mouseout', function () { mostrarAnel(nav.itens.indexOf(document.activeElement) >= 0 ? document.activeElement : null); });
+
+    /* ---------- Navegação por teclado (um só Tab no mapa; setas andam entre os lugares) ---------- */
+    const nav = { itens: [], pos: null, ativo: 0 };
+    const DIRS = { ArrowUp: 'cima', ArrowDown: 'baixo', ArrowLeft: 'esquerda', ArrowRight: 'direita', w: 'cima', s: 'baixo', a: 'esquerda', d: 'direita' };
+    function definirNav(itens, posFn, inicial) {
+      nav.itens.forEach(function (el) { el.removeAttribute('tabindex'); });
+      nav.itens = itens; nav.pos = posFn; nav.ativo = Math.max(0, Math.min(itens.length - 1, inicial || 0));
+      itens.forEach(function (el, i) { el.setAttribute('tabindex', i === nav.ativo ? '0' : '-1'); });
+    }
+    function moverFoco(dir) {
+      const a = nav.itens[nav.ativo]; if (!a) return;
+      const p = nav.pos(a);
+      let melhor = null, ms = 1e9;
+      nav.itens.forEach(function (el) {
+        if (el === a) return;
+        const q = nav.pos(el), dx = q[0] - p[0], dy = q[1] - p[1];
+        const along = dir === 'direita' ? dx : dir === 'esquerda' ? -dx : dir === 'baixo' ? dy : -dy;
+        const perp = (dir === 'direita' || dir === 'esquerda') ? dy : dx;
+        if (along <= 0) return;
+        const sc = along + 2 * Math.abs(perp);
+        if (sc < ms) { ms = sc; melhor = el; }
+      });
+      if (melhor) melhor.focus();
+    }
+    svg.addEventListener('focusin', function (ev) {
+      const i = nav.itens.indexOf(ev.target);
+      if (i < 0) return;
+      nav.ativo = i;
+      nav.itens.forEach(function (el, j) { el.setAttribute('tabindex', j === i ? '0' : '-1'); });
+      mostrarAnel(ev.target);
+    });
+    svg.addEventListener('focusout', function () { mostrarAnel(null); });
+    svg.addEventListener('keydown', function (ev) {
+      if (E.dialogoAberto() || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      const i = nav.itens.indexOf(ev.target);
+      if (i < 0) return;
+      const dir = DIRS[ev.key];
+      if (dir) { ev.preventDefault(); moverFoco(dir); }
+      else if (ev.key === 'Home') { ev.preventDefault(); nav.itens[0].focus(); }
+      else if (ev.key === 'End') { ev.preventDefault(); nav.itens[nav.itens.length - 1].focus(); }
+      else if ((ev.key === 'Enter' || ev.key === ' ') && modo !== 'puzzle') { ev.preventDefault(); clicar(ev.target); }
+    });
+
+    /* ---------- Toques no mapa ---------- */
+    let ouvinte = null, ouvinteReg = null;
+    svg.addEventListener('click', function (ev) {
+      if (E.dialogoAberto()) return;
+      const t = ev.target.closest ? ev.target.closest('[data-uf], .reg-alvo') : null;
+      if (!t) return;
+      if (t.hasAttribute('data-uf')) { if (ouvinte) ouvinte(t.getAttribute('data-uf'), estEl[t.getAttribute('data-uf')]); }
+      else if (ouvinteReg) ouvinteReg(t.getAttribute('data-reg'), t);
+    });
+
+    /* ---------- Modos do mapa ---------- */
+    function ordemLeitura(ufs) {
+      return ufs.slice().sort(function (a, b) { return (U[a].centro[1] - U[b].centro[1]) || (U[a].centro[0] - U[b].centro[0]); });
+    }
+    function limparMapa() {
+      ouvinte = null; ouvinteReg = null;
+      mostrarAnel(null);
+      mostrar(trilha, false); trilha.setAttribute('points', '');
+      mostrar(capG, false); mostrar(dfStar, false); mostrar(destMarca, false);
+      EST.forEach(function (e) {
+        const el = estEl[e.uf];
+        el.setAttribute('class', 'est r-' + e.regiao);
+        el.removeAttribute('role'); el.removeAttribute('aria-label'); el.removeAttribute('tabindex'); el.setAttribute('aria-hidden', 'true');
+        mostrar(rotEl[e.uf], false); mostrar(pontoEl[e.uf], false);
+      });
+      REGS.forEach(function (r) {
+        decorEl[r].setAttribute('class', 'reg-g r-' + r);
+        regEl[r].removeAttribute('aria-label'); regEl[r].removeAttribute('tabindex'); regEl[r].setAttribute('aria-hidden', 'true');
+        mostrar(regRot[r], false);
+      });
+      definirNav([], null);
+      emJogo = new Set();
+      limparBandeja();
+    }
+    function modoRegioes(puzzle, comRotulos) {
+      limparMapa();
+      modo = puzzle ? 'puzzle' : 'regioes';
+      svg.classList.toggle('modo-puzzle', puzzle);
+      palco.classList.toggle('modo-puzzle', puzzle);
+      palco.classList.remove('modo-pergunta');
+      mostrar(gDecor, true); mostrar(gHitReg, true); mostrar(gEst, false); mostrar(gCirc, false);
+      mostrar(gPontos, false); mostrar(gRot, false); mostrar(gRotReg, true); mostrar(dfHit, false);
+      svg.setAttribute('aria-label', 'Mapa do Brasil com as cinco regiões. Use Tab e as setas para escolher uma região e Enter para tocar nela.');
+      const ordem = E.embaralhar(REGS);
+      REGS.forEach(function (r) {
+        if (!puzzle) decorEl[r].classList.add('cheia');
+        regEl[r].removeAttribute('aria-hidden');
+        regEl[r].setAttribute('aria-label', puzzle ? 'Lugar ' + (ordem.indexOf(r) + 1) + ' do mapa' : nomeReg(r));
+        mostrar(regRot[r], comRotulos);
+      });
+      definirNav(REGS.map(function (r) { return regEl[r]; }), function (el) { return REG_POS[el.getAttribute('data-reg')]; }, 0);
+      emJogo = new Set();
+      return irPara(BRASIL, false);
+    }
+    function prepararEstados(o) {
+      limparMapa();
+      modo = 'estados';
+      svg.classList.remove('modo-puzzle'); palco.classList.remove('modo-puzzle'); palco.classList.remove('modo-pergunta');
+      mostrar(gDecor, false); mostrar(gHitReg, false); mostrar(gEst, true); mostrar(gCirc, true);
+      mostrar(gPontos, true); mostrar(gRot, true); mostrar(gRotReg, false);
+      svg.setAttribute('aria-label', 'Mapa do Brasil com zoom. Use Tab e as setas para escolher um estado e Enter para tocar nele.');
+      emJogo = new Set(o.ufs);
+      const ordem = ordemLeitura(o.ufs);
+      EST.forEach(function (e) {
+        const el = estEl[e.uf];
+        const dentro = emJogo.has(e.uf);
+        el.setAttribute('class', 'est r-' + e.regiao + (dentro ? (o.todos ? ' achado' : ' livre') : ' fora'));
+        if (dentro) {
+          el.removeAttribute('aria-hidden');
+          el.setAttribute('role', 'button');
+          el.setAttribute('aria-label', o.todos ? e.nome : 'Estado ' + (ordem.indexOf(e.uf) + 1) + ' de ' + ordem.length + ' desta parte do mapa');
+          if (o.todos) mostrar(rotEl[e.uf], true);
+          if (o.pontos) mostrar(pontoEl[e.uf], true);
+        }
+      });
+      mostrar(dfStar, emJogo.has('DF'));
+      definirNav(ordem.map(function (u) { return estEl[u]; }), function (el) { return U[el.getAttribute('data-uf')].centro; }, 0);
+      atualizarTamanhos();
+    }
+    function marcarAchado(uf) {
+      const el = estEl[uf];
+      el.classList.remove('livre'); el.classList.add('achado');
+      mostrar(rotEl[uf], true);
+      el.setAttribute('aria-label', U[uf].nome);
+    }
+
+    /* ---------- Bandeja ---------- */
+    function limparBandeja() { pergunta.setAttribute('hidden', ''); limpar(pergunta); pergunta.removeAttribute('data-alvo'); limpar(area); limpar(ficha); }
+    function mostrarPergunta(o) {
+      limpar(pergunta); pergunta.removeAttribute('hidden');
+      if (o.sigla) pergunta.appendChild(E.h('span', { 'class': 're-sigla', 'aria-hidden': 'true', text: o.sigla }));
+      else pergunta.appendChild(E.h('span', { 'class': 're-pergunta__ico', 'aria-hidden': 'true', text: o.icone || '🧭' }));
+      const p = E.h('p', { 'class': 're-pergunta__txt', text: o.texto });
+      if (o.sub) p.appendChild(E.h('small', { text: o.sub }));
+      pergunta.appendChild(p);
+      if (o.alvo) pergunta.setAttribute('data-alvo', o.alvo);
+    }
+    function mostrarFicha(titulo, sub) {
+      limpar(ficha);
+      const b = E.h('span', { 'class': 'ok' }, '✔ ' + titulo);
+      if (sub) b.appendChild(E.h('small', { text: sub }));
+      ficha.appendChild(b);
+    }
+    function fichaEstado(uf) {
+      const e = U[uf];
+      mostrarFicha(e.nome + ' (' + e.uf + ')', 'Capital: ' + e.capital + ' · Região ' + nomeReg(e.regiao));
+    }
+
+    /* ---------- Sorteios ---------- */
+    const ARMADILHAS = new Set(['MS', 'MT', 'AM', 'AP', 'AC', 'PA', 'PB', 'PR', 'PE', 'PI', 'RR', 'RO', 'RN', 'RS', 'RJ', 'TO', 'ES', 'SE']);
+    function sortearSiglas(n, max) {
+      let pool = EST.map(function (e) { return e.uf; });
+      const res = [], cont = {};
+      while (res.length < n && pool.length) {
+        const pesos = pool.map(function (u) { return ARMADILHAS.has(u) ? 3 : 1; });
+        let t = pesos.reduce(function (a, b) { return a + b; }, 0) * Math.random(), i = 0;
+        while (i < pool.length - 1 && t >= pesos[i]) { t -= pesos[i]; i++; }
+        const u = pool[i];
+        pool = pool.filter(function (x) { return x !== u; });
+        const r = U[u].regiao;
+        if ((cont[r] || 0) >= max) continue;
+        cont[r] = (cont[r] || 0) + 1; res.push(u);
+      }
+      return res;
+    }
+    function bfs(a) {
+      const dist = {}; dist[a] = 0; const q = [a];
+      while (q.length) { const u = q.shift(); U[u].vizinhos.forEach(function (v) { if (dist[v] === undefined) { dist[v] = dist[u] + 1; q.push(v); } }); }
+      return dist;
+    }
+
+    /* ---------- Nível 1: as cinco regiões ---------- */
+    async function nivelRegioes(d, desafio) {
+      await modoRegioes(false, true);
+      await E.rodadas({
+        itens: REGS, embaralhar: true, pausa: 1100,
+        jogar: async function (r) {
+          const nome = nomeReg(r);
+          const txt = fmt(C.textos.n1Pergunta, { regiao: nome });
+          ctx.setInstrucao(txt);
+          desafio.setDica(fmt(C.textos.n1Dica, { alvo: nome, onde: C.regioes[r].onde }));
+          limpar(ficha);
+          mostrarPergunta({ icone: '🧭', texto: txt, alvo: r });
+          await new Promise(function (res) {
+            ouvinteReg = function (rr, g) {
+              if (rr === r) {
+                ouvinteReg = null;
+                desafio.acerto(fmt(C.textos.n1Acerto, { regiao: nome }), { el: g });
+                decorEl[r].classList.add('ok');
+                mostrarFicha('Região ' + nome, C.regioes[r].fato);
+                res();
+              } else {
+                desafio.erro(fmt(C.textos.n1Erro, { tocada: nomeReg(rr), desc: C.regioes[rr].desc, alvo: nome, onde: C.regioes[r].onde }), { el: g });
+              }
+            };
+          });
+        }
+      });
+    }
+
+    /* ---------- Nível 2: quebra-cabeça das regiões ---------- */
+    function criarPeca(r) {
+      const c = caixaUfs(ufsDe(r), 0.04);
+      const sv = s('svg', { viewBox: [c.x, c.y, c.w, c.h].join(' '), 'aria-hidden': 'true', focusable: 'false' });
+      ufsDe(r).forEach(function (u) { s('path', { 'class': 'pc', d: U[u].d, fill: 'url(#pat-' + r + ')' }, sv); });
+      const b = E.h('button', { type: 'button', 'class': 're-peca', 'data-reg': r, 'aria-label': 'Peça: região ' + nomeReg(r) });
+      b.appendChild(sv);
+      b.appendChild(E.h('span', { 'aria-hidden': 'true', text: nomeReg(r) }));
+      return b;
+    }
+    async function nivelQuebra(d, desafio) {
+      await modoRegioes(true, false);
+      const wrap = E.h('div', { 'class': 're-pecas', role: 'group', 'aria-label': 'Peças das regiões' });
+      E.embaralhar(REGS).forEach(function (r) { wrap.appendChild(criarPeca(r)); });
+      area.appendChild(wrap);
+      const grade = E.gradeNavegavel(wrap, '.re-peca');
+      ctx.setDica(C.textos.pecaDica);
+      let faltam = REGS.length;
+      await new Promise(function (fim) {
+        const dnd = E.arrastarSoltar({
+          container: palco, itens: '.re-peca', alvos: '.reg-alvo',
+          aoSoltar: function (item, alvo) {
+            const pr = item.getAttribute('data-reg'), ar = alvo.getAttribute('data-reg');
+            if (pr !== ar || alvo.hasAttribute('data-feito')) {
+              desafio.erro(fmt(C.textos.pecaErro, { peca: nomeReg(pr), onde: C.regioes[pr].onde }), { el: alvo });
+              return false;
+            }
+            alvo.setAttribute('data-feito', '');
+            alvo.setAttribute('aria-label', 'Região ' + nomeReg(pr));
+            decorEl[pr].classList.add('cheia');
+            mostrar(regRot[pr], true);
+            E.som.tocar('soltar');
+            desafio.acerto(fmt(C.textos.pecaAcerto, { regiao: nomeReg(pr) }), { el: decorEl[pr], silencioso: true });
+            const prox = item.nextElementSibling || item.previousElementSibling;
+            item.parentNode.removeChild(item);
+            grade.atualizar();
+            faltam -= 1;
+            if (faltam > 0) { if (prox) prox.focus(); }
+            else {
+              mostrarFicha('Brasil montado!', 'As cinco regiões estão no lugar.');
+              E.celebrar({ intensidade: 1 });
+              dnd.destruir();
+              E.esperar(1500).then(fim);
+            }
+            return true;
+          }
+        });
+      });
+    }
+
+    /* ---------- Níveis 3 a 5: tocar nos estados ---------- */
+    async function rodadaToqueEstado(uf, desafio) {
+      const e = U[uf];
+      const txt = uf === 'DF' ? C.textos.estadoPerguntaDF : fmt(C.textos.estadoPergunta, { em: em(e.art) });
+      ctx.setInstrucao(txt);
+      desafio.setDica(fmt(C.textos.estadoDica, { art: e.art, pista: e.pista }));
+      limpar(ficha);
+      mostrarPergunta({ icone: '👆', texto: txt, alvo: uf });
+      await new Promise(function (res) {
+        ouvinte = function (u, el) {
+          if (u === uf) {
+            ouvinte = null;
+            marcarAchado(uf);
+            desafio.acerto(fmt(C.textos.estadoAcerto, { Art: cap1(e.art) }), { el: el });
+            fichaEstado(uf);
+            res();
+          } else {
+            desafio.erro(fmt(C.textos.estadoErro, { emTocado: em(U[u].art), art: e.art, pista: e.pista }), { el: el });
+          }
+        };
+      });
+    }
+    async function nivelEstados(d, desafio) {
+      let ufs = [];
+      d.regioes.forEach(function (r) { ufs = ufs.concat(ufsDe(r)); });
+      prepararEstados({ ufs: ufs });
+      irPara(caixaUfs(ufs));
+      const obrig = d.incluir || [];
+      const itens = E.embaralhar(obrig.concat(E.sortear(ufs.filter(function (u) { return obrig.indexOf(u) < 0; }), d.quantidade - obrig.length)));
+      await E.rodadas({ itens: itens, embaralhar: false, pausa: 1100, jogar: function (uf) { return rodadaToqueEstado(uf, desafio); } });
+    }
+
+    /* ---------- Nível 6: siglas ---------- */
+    async function nivelSiglas(d, desafio) {
+      const itens = sortearSiglas(d.quantidade, d.maxPorRegiao);
+      await E.rodadas({
+        itens: itens, embaralhar: false, pausa: 1300,
+        jogar: async function (uf) {
+          const e = U[uf], ufs = ufsDe(e.regiao);
+          prepararEstados({ ufs: ufs });
+          irPara(caixaUfs(ufs));
+          const txt = fmt(C.textos.siglaPergunta, { uf: uf });
+          ctx.setInstrucao(txt + ' ' + fmt(C.textos.siglaRegiao, { regiao: nomeReg(e.regiao) }));
+          desafio.setDica(fmt(C.textos.siglaDica, { uf: uf, de: de(e.art), pista: e.pista }));
+          mostrarPergunta({ sigla: uf, texto: 'Qual estado tem esta sigla?', sub: fmt(C.textos.siglaRegiao, { regiao: nomeReg(e.regiao) }), alvo: uf });
+          await new Promise(function (res) {
+            ouvinte = function (u, el) {
+              if (u === uf) {
+                ouvinte = null;
+                marcarAchado(uf);
+                desafio.acerto(fmt(C.textos.siglaAcerto, { uf: uf, de: de(e.art) }), { el: el });
+                mostrarFicha(uf + ' = ' + e.nome, 'Capital: ' + e.capital + ' · Região ' + nomeReg(e.regiao));
+                res();
+              } else {
+                desafio.erro(fmt(C.textos.siglaErro, { emTocado: em(U[u].art), ufTocado: u, uf: uf, pista: e.pista }), { el: el });
+              }
+            };
+          });
+        }
+      });
+    }
+
+    /* ---------- Nível 7: capitais ---------- */
+    async function nivelCapitais(d, desafio) {
+      const semDF = EST.filter(function (e) { return e.uf !== 'DF'; }).map(function (e) { return e.uf; });
+      const todos = EST.map(function (e) { return e.uf; });
+      const a = E.sortear(semDF, d.quantidadeA);
+      const b = E.sortear(todos.filter(function (u) { return a.indexOf(u) < 0; }), d.quantidadeB);
+      const itens = a.map(function (u) { return { tipo: 'a', uf: u }; }).concat(b.map(function (u) { return { tipo: 'b', uf: u }; }));
+      await E.rodadas({
+        itens: itens, embaralhar: false, pausa: 1100,
+        jogar: async function (it) {
+          const e = U[it.uf], ufs = ufsDe(e.regiao);
+          prepararEstados({ ufs: ufs, pontos: true });
+          irPara(caixaUfs(ufs));
+          if (it.tipo === 'a') {
+            const txt = fmt(C.textos.capAPergunta, { capital: e.capital });
+            ctx.setInstrucao(txt + ' Toque no estado.');
+            desafio.setDica(fmt(C.textos.capADica, { capital: e.capital, regiao: nomeReg(e.regiao) }));
+            mostrarPergunta({ icone: '🏙️', texto: txt, sub: 'Toque no estado dela.', alvo: it.uf });
+            await new Promise(function (res) {
+              ouvinte = function (u, el) {
+                if (u === it.uf) {
+                  ouvinte = null;
+                  marcarAchado(it.uf);
+                  desafio.acerto(fmt(C.textos.capAcerto, { capital: e.capital, de: de(e.art) }), { el: el });
+                  fichaEstado(it.uf);
+                  res();
+                } else {
+                  desafio.erro(fmt(C.textos.capAErro, { emTocado: em(U[u].art), capTocada: U[u].capital, capital: e.capital }), { el: el });
+                }
+              };
+            });
+          } else {
+            const txt = it.uf === 'DF' ? 'Qual é a capital do Brasil, que fica no Distrito Federal?' : fmt(C.textos.capBPergunta, { de: de(e.art) });
+            ctx.setInstrucao(txt);
+            desafio.setDica(fmt(C.textos.capBDica, { regiao: nomeReg(e.regiao) }));
+            estEl[it.uf].classList.add('alvo');
+            palco.classList.add('modo-pergunta');
+            const outras = E.sortear(EST.filter(function (x) { return x.regiao === e.regiao && x.uf !== it.uf; }).map(function (x) { return x.capital; }), 2);
+            pergunta.setAttribute('data-alvo', it.uf);
+            await E.perguntar({
+              container: area, texto: txt, opcoes: [e.capital].concat(outras), correta: 0, desafio: desafio,
+              explicacao: e.capital + (it.uf === 'DF' ? ' é a capital do Brasil, no Distrito Federal.' : ' é a capital ' + de(e.art) + '.'), colunas: 2
+            });
+            estEl[it.uf].classList.remove('alvo');
+            palco.classList.remove('modo-pergunta');
+            marcarAchado(it.uf);
+          }
+        }
+      });
+    }
+
+    /* ---------- Nível 8: viagem do Capitão ---------- */
+    async function viagem(v, desafio) {
+      const todos = EST.map(function (e) { return e.uf; });
+      prepararEstados({ ufs: todos, todos: true });
+      const dd = bfs(v.de), dp = bfs(v.para), curto = dd[v.para];
+      const caminhos = todos.filter(function (u) { return dd[u] + dp[u] === curto; });
+      let base = caminhos.slice();
+      caminhos.forEach(function (u) { U[u].vizinhos.forEach(function (w) { if (base.indexOf(w) < 0) base.push(w); }); });
+      const origem = U[v.de], destino = U[v.para];
+      const txt = fmt(C.textos.viagemPergunta, { deOrigem: de(origem.art), destino: destino.art });
+      ctx.setInstrucao(txt);
+      desafio.setDica(C.textos.viagemDica);
+      mostrarPergunta({ icone: '⛵', texto: txt, sub: v.de + ' ➜ ' + v.para, alvo: v.para });
+      pergunta.setAttribute('data-origem', v.de);
+      const trajeto = E.h('p', { 'class': 're-trajeto', role: 'status', 'aria-live': 'polite' });
+      area.appendChild(trajeto);
+      let atual = v.de, passos = 0, errosViagem = 0, longe = false, movendo = false;
+      const rota = [v.de];
+      function textoTrajeto() { trajeto.textContent = 'Caminho: ' + rota.join(' ➜ ') + ' · Passos: ' + passos; }
+      function pintar() {
+        EST.forEach(function (e) {
+          const el = estEl[e.uf];
+          el.classList.toggle('atual', e.uf === atual);
+          el.classList.toggle('destino', e.uf === v.para && e.uf !== atual);
+          el.classList.toggle('apoio', errosViagem > 0 && e.uf !== atual && U[atual].vizinhos.indexOf(e.uf) >= 0);
+        });
+      }
+      function camera(animar) {
+        const set = base.slice();
+        [atual].concat(U[atual].vizinhos).forEach(function (u) { if (set.indexOf(u) < 0) set.push(u); });
+        return irPara(caixaUfs(set, 0.1), animar);
+      }
+      textoTrajeto();
+      destMarca.setAttribute('x', destino.centro[0]); destMarca.setAttribute('y', destino.centro[1] - 14);
+      mostrar(destMarca, true);
+      posCap(v.de, false); mostrar(capG, true);
+      trilha.setAttribute('points', origem.centro.join(',')); mostrar(trilha, true);
+      pintar();
+      definirNav(nav.itens, nav.pos, nav.itens.indexOf(estEl[v.de]));
+      camera(true);
+      await new Promise(function (res) {
+        ouvinte = async function (u, el) {
+          if (movendo) return;
+          if (u === atual) { E.toast(fmt(C.textos.viagemJa, { emAtual: em(U[u].art) }), 'info'); return; }
+          if (U[atual].vizinhos.indexOf(u) < 0) {
+            errosViagem += 1;
+            desafio.erro(fmt(C.textos.viagemErro, { Atual: cap1(U[atual].art), atual: U[atual].art, emTocado: em(U[u].art) }), { el: el });
+            pintar();
+            return;
+          }
+          movendo = true;
+          atual = u; passos += 1; rota.push(u);
+          E.som.tocar('passo');
+          posCap(u, true);
+          trilha.setAttribute('points', rota.map(function (x) { return U[x].centro.join(','); }).join(' '));
+          pintar(); textoTrajeto(); camera(true);
+          await E.esperar(650);
+          if (u === v.para) {
+            ouvinte = null;
+            desafio.acerto(fmt(C.textos.viagemChegou, { passos: passos, curto: curto }), { el: el });
+            E.celebrar({ intensidade: 1, origem: el });
+            mostrarFicha('Chegou em ' + destino.nome + '!', 'Caminho: ' + rota.join(' ➜ ') + ' · O mais curto tinha ' + curto + (curto === 1 ? ' passo.' : ' passos.'));
+            movendo = false;
+            res();
+            return;
+          }
+          if (passos > curto + 2 && !longe) {
+            longe = true;
+            desafio.erro(fmt(C.textos.viagemLonge, { n: curto }), { el: estEl[atual] });
+          }
+          movendo = false;
+        };
+      });
+    }
+    async function nivelViagem(d, desafio) {
+      const lista = C.viagens.filter(function (v) { const x = bfs(v.de)[v.para]; return x >= 2 && x <= 4; });
+      await E.rodadas({ itens: lista, quantidade: d.quantidade, embaralhar: true, pausa: 1500, jogar: function (v) { return viagem(v, desafio); } });
+    }
+
+    /* ---------- Fluxo dos níveis ---------- */
+    async function jogarNivel(n) {
+      const d = C.niveis[n - 1];
+      ctx.setNivel(n);
+      ctx.setInstrucao(d.instrucao, { falar: false });
+      ctx.setDica(d.dica);
+      window.scrollTo(0, 0);
+      const desafio = E.criarDesafio({ dica: d.dica });
+      if (d.tipo === 'regioes') await nivelRegioes(d, desafio);
+      else if (d.tipo === 'quebra-cabeca') await nivelQuebra(d, desafio);
+      else if (d.tipo === 'estados') await nivelEstados(d, desafio);
+      else if (d.tipo === 'siglas') await nivelSiglas(d, desafio);
+      else if (d.tipo === 'capitais') await nivelCapitais(d, desafio);
+      else await nivelViagem(d, desafio);
+      limparBandeja();
+      return E.nivelConcluido({
+        slug: SLUG, nivel: n,
+        estrelas: E.calcularEstrelas(desafio.erros),
+        curiosidade: d.curiosidade, termos: d.termosDesbloqueados
+      });
+    }
+
+    aplicarVB(ajustar(BRASIL));
+    if (ctx.primeiraVez && ctx.nivelInicial === 1) await E.abertura({ slug: SLUG });
+    let n = ctx.nivelInicial;
+    while (n <= C.niveis.length) {
+      const resp = await jogarNivel(n);
+      if (resp !== 'repetir') n += 1;
+    }
+    await E.quizFinal({ slug: SLUG });
+  })();
+  </script>
+</body>
+</html>
