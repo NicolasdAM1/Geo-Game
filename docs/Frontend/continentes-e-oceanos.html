@@ -15,12 +15,8 @@
     /* ---------- Cena: mapa + bandeja ---------- */
     .cena { display: grid; gap: 12px; }
     .mapa-painel { padding: 8px; position: relative; }
-    .mapa-rolagem { overflow-x: hidden; overflow-y: hidden; border-radius: 8px; border: 3px solid var(--madeira-clara); background: #6ec0e8; }
-    .mapa-rolagem.ampliado { overflow-x: auto; }
-    .mapa-rolagem.ampliado svg.mapa { width: 220%; }
+    .mapa-rolagem { overflow: hidden; border-radius: 8px; border: 3px solid var(--madeira-clara); background: #6ec0e8; }
     svg.mapa { display: block; width: 100%; height: auto; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
-    .mapa-ferramentas { display: flex; justify-content: flex-end; margin-top: 6px; }
-    .mapa-ferramentas[hidden] { display: none; }
 
     /* regiões do mapa */
     .regiao { cursor: default; outline: none; }
@@ -43,6 +39,11 @@
     .regiao.destacada path { stroke: var(--ouro) !important; stroke-width: 6px !important; }
     .oceano-regiao.destacada path { fill: rgba(241,196,15,0.30) !important; stroke-dasharray: none !important; }
     @keyframes pisca { 50% { stroke-opacity: 0.35; } }
+
+    /* áreas de toque invisíveis, maiores que a forma (Europa, Oceania, Antártida, Glaciais) */
+    .regiao .hit { pointer-events: none; }
+    .regiao.alvo-on .hit { pointer-events: stroke; }
+    .regiao .medida { pointer-events: none; fill: none; stroke: none; }
 
     .sobreposto { pointer-events: none; outline: none; }
     .sobreposto.alvo-on { pointer-events: auto; cursor: pointer; }
@@ -74,22 +75,18 @@
     .bandeja { padding: 12px; display: grid; gap: 10px; align-content: start; }
     .bandeja[hidden] { display: none; }
     .bandeja__titulo { margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--madeira); }
+    .bandeja #pedido { display: none; }
     .etiquetas { display: flex; flex-wrap: wrap; gap: 10px; }
     .etiqueta {
       appearance: none; display: inline-flex; align-items: center; gap: 8px;
-      min-height: 52px; padding: 6px 14px; font-size: 1.125rem; font-weight: 600; color: var(--tinta);
+      min-height: 52px; padding: 6px 14px; font-size: 1.125rem; font-weight: 600; color: var(--tinta); line-height: 1.15;
       background: var(--pergaminho); border: 3px solid var(--madeira); border-radius: 12px;
-      box-shadow: 0 4px 0 rgba(43,33,24,.35); cursor: grab;
+      box-shadow: 0 4px 0 rgba(43,33,24,.35); cursor: grab; touch-action: none;
     }
     .etiqueta .ic { font-size: 1.5rem; line-height: 1; }
     .etiqueta:hover { background: #fff0c2; }
     .etiqueta[hidden] { display: none; }
     .etiqueta.geo-fantasma { cursor: grabbing; }
-
-    .perguntas { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-    .pergunta-texto { margin: 0; font-size: 1.25rem; font-weight: 600; color: var(--tinta); }
-    .opcao { width: 100%; }
-    .opcao[disabled] { opacity: .75; text-decoration: line-through; }
 
     .rota-info { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .rumo { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; min-height: 48px; font-weight: 600;
@@ -107,11 +104,30 @@
     @media (min-width: 900px), (orientation: landscape) and (max-height: 560px) and (min-width: 600px) {
       .cena { grid-template-columns: minmax(0, 1fr) 250px; align-items: start; }
       .bandeja { position: sticky; top: 8px; }
-      .perguntas { grid-template-columns: 1fr; }
       .etiquetas { flex-direction: column; }
       .etiqueta { width: 100%; }
     }
-    @media (min-width: 900px) and (min-height: 700px) { #pedido { display: none; } }
+    /* celular deitado: o cabeçalho rola para fora, então repetimos o pedido junto do mapa */
+    @media (orientation: landscape) and (max-height: 560px) and (min-width: 600px) { .bandeja #pedido { display: block; } }
+
+    /* celular em pé: mapa de borda a borda, mais alto (esticado na vertical), bandeja compacta */
+    @media (max-width: 599px) {
+      .geo-jogo { padding: 6px 0 12px; }
+      .cena { gap: 8px; }
+      .mapa-painel { padding: 0; border-left-width: 0; border-right-width: 0; border-radius: 0; }
+      .mapa-rolagem { border-radius: 0; border-left-width: 0; border-right-width: 0; }
+      svg.mapa { aspect-ratio: 1000 / 610; }
+      .bandeja { margin: 0 8px; padding: 10px; gap: 8px; }
+      .bandeja__titulo, .dica-toque { display: none; }
+      .bandeja--leve { display: none; }
+      .etiquetas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .etiqueta { min-height: 50px; padding: 4px 8px; gap: 6px; justify-content: flex-start; }
+      .etiqueta .ic { font-size: 1.3rem; }
+      .geo-pergunta { gap: 6px; }
+      .geo-pergunta__icone { display: none; }
+      .geo-pergunta__retorno { min-height: 0; }
+      .passos li { min-height: 36px; padding: 4px 10px; }
+    }
     @media (prefers-reduced-motion: reduce) {
       .regiao.geo-destaque path, .linha-equador.pulsa, .etq-mapa--nova { animation: none !important; }
     }
@@ -123,9 +139,6 @@
     <div class="cena" id="cena">
       <section class="geo-painel mapa-painel" aria-label="Planisfério">
         <div class="mapa-rolagem" id="mapa-rolagem"></div>
-        <div class="mapa-ferramentas" id="mapa-ferramentas" hidden>
-          <button type="button" class="geo-btn geo-btn--secundario" id="btn-zoom" aria-pressed="false">🔍 Aproximar o mapa</button>
-        </div>
       </section>
       <section class="geo-painel bandeja" id="bandeja" aria-label="Painel do desafio"></section>
     </div>
@@ -235,11 +248,13 @@
     var SLUG = 'continentes-e-oceanos';
     var C = GEO.conteudo(SLUG);
     var R = C.regioes;
+    var T = C.textos;
     var F = window.GEO_FORMAS;
+    var E = GEO.engine;
     var NS = 'http://www.w3.org/2000/svg';
     var W = 1000, H = 500;
 
-    var ctx = await GEO.engine.iniciarJogo({ slug: SLUG, totalNiveis: C.niveis.length });
+    var ctx = await E.iniciarJogo({ slug: SLUG, totalNiveis: C.niveis.length });
 
     /* ------------------------------------------------------------------
      * Utilidades
@@ -256,9 +271,7 @@
     function caminho(polis) {
       return polis.map(function (pl) { return 'M' + pl.map(ponto).join('L') + 'Z'; }).join('');
     }
-    function esperar(ms) {
-      return new Promise(function (r) { setTimeout(r, GEO.engine.ehMovimentoReduzido() ? Math.min(ms, 120) : ms); });
-    }
+    var esperar = E.esperar;
     function html(tag, props, kids) {
       var e = document.createElement(tag);
       Object.keys(props || {}).forEach(function (k) {
@@ -268,6 +281,15 @@
       });
       (kids || []).forEach(function (c) { e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
       return e;
+    }
+    function fmt(modelo, v) {
+      return modelo.replace(/\{(\w+)\}/g, function (m, k) { return v[k] === undefined ? m : v[k]; });
+    }
+    function este(id) { return R[id].artigo === 'a' ? 'Essa' : 'Esse'; }
+    /* Mensagem que ensina: o que foi tocado + onde fica o que se procura */
+    function msgToque(modelo, tocado, extra) {
+      var r = R[tocado];
+      return fmt(T[modelo], Object.assign({ este: este(tocado), artigo: r.artigo, nome: r.nome, pista: r.pista }, extra || {}));
     }
 
     /* ------------------------------------------------------------------
@@ -289,9 +311,10 @@
     };
     var ORDEM_CONTINENTES = ['america', 'africa', 'europa', 'asia', 'oceania', 'antartida'];
     var ORDEM_OCEANOS = ['atlantico', 'pacifico', 'indico', 'glacial-artico', 'glacial-antartico'];
+    var LARGOS = ['europa', 'oceania', 'antartida', 'glacial-artico', 'glacial-antartico'];   // ganham área de toque maior
 
     var rolagem = document.getElementById('mapa-rolagem');
-    var svg = el('svg', { class: 'mapa', viewBox: '0 0 ' + W + ' ' + H, role: 'group', 'aria-label': 'Planisfério: mapa do mundo' });
+    var svg = el('svg', { class: 'mapa', viewBox: '0 0 ' + W + ' ' + H, preserveAspectRatio: 'none', role: 'group', 'aria-label': 'Planisfério: mapa do mundo' });
     rolagem.appendChild(svg);
 
     var defs = el('defs', null, svg);
@@ -315,11 +338,33 @@
 
     el('rect', { x: 0, y: 0, width: W, height: H, fill: 'url(#p-onda)' }, svg);
 
-    var regioes = {};   // id -> { g, tipo, num }
+    var regioes = {};   // id -> { g, tipo, id }
+    /* Área de toque maior: contorno invisível em volta da forma (10 px para cada lado) + caixa de medida mínima */
     function criarRegiao(id, tipo, camada, classe) {
       var g = el('g', { class: 'regiao ' + classe, 'data-id': id, 'data-tipo': tipo }, camada);
       regioes[id] = { g: g, tipo: tipo, id: id };
       return g;
+    }
+    function areaDeToque(id) {
+      var g = regioes[id].g;
+      var hit = el('path', { class: 'hit', d: caminho(F[id]) }, g);
+      hit.setAttribute('style', 'fill:none!important;stroke:transparent!important;stroke-width:20px!important;stroke-dasharray:none!important;stroke-linejoin:round');
+      // caixa de medida (não recebe toque): garante pelo menos 48 px de altura e de largura na tela
+      var xs = [], ys = [];
+      F[id].forEach(function (pl) { pl.forEach(function (p) { xs.push(px(p[0])); ys.push(py(p[1])); }); });
+      var caixa = { x0: Math.min.apply(null, xs), x1: Math.max.apply(null, xs), y0: Math.min.apply(null, ys), y1: Math.max.apply(null, ys) };
+      var m = el('rect', { class: 'medida' }, g);
+      regioes[id].caixa = caixa; regioes[id].medida = m;
+      medirRegiao(id);
+    }
+    function medirRegiao(id) {
+      var r = regioes[id]; if (!r || !r.medida) return;
+      var sx = escalaX(), sy = escalaY();
+      var c = r.caixa;
+      var w = Math.max(c.x1 - c.x0, 48 / sx), h = Math.max(c.y1 - c.y0, 48 / sy);
+      var cx = (c.x0 + c.x1) / 2, cy = (c.y0 + c.y1) / 2;
+      r.medida.setAttribute('x', cx - w / 2); r.medida.setAttribute('y', cy - h / 2);
+      r.medida.setAttribute('width', w); r.medida.setAttribute('height', h);
     }
 
     var camOceanos = el('g', { id: 'camada-oceanos' }, svg);
@@ -328,7 +373,6 @@
       el('path', { d: caminho(F[id]) }, g);
     });
 
-    // Linha do Equador (por baixo dos continentes, para ficar visível no mar e na terra com 2 desenhos)
     var camTerra = el('g', { id: 'camada-terra' }, svg);
     ['america', 'africa', 'asia', 'europa', 'oceania', 'antartida'].forEach(function (id) {   // a Europa é desenhada por cima da massa da Ásia
       var g = criarRegiao(id, 'continente', camTerra, 'terra');
@@ -351,7 +395,7 @@
 
     // Camada de elementos com tamanho constante na tela (etiquetas, barco, rosa, textos)
     var camTela = el('g', { id: 'camada-tela', 'pointer-events': 'none' }, svg);
-    var telaItens = [];   // { g, lon, lat, dx?, ajustar }
+    var telaItens = [];   // { g, x, y, opts }
     function itemTela(g, x, y, opts) {
       var it = { g: g, x: x, y: y, opts: opts || {} };
       telaItens.push(it);
@@ -359,12 +403,11 @@
       posicionar(it);
       return it;
     }
-    function escala() {
-      var w = svg.getBoundingClientRect().width || W;
-      return w / W;
-    }
+    /* O mapa é esticado na vertical no celular: o tamanho na tela vem de duas escalas (x e y) */
+    function escalaX() { return (svg.getBoundingClientRect().width || W) / W; }
+    function escalaY() { return (svg.getBoundingClientRect().height || H) / H; }
     function posicionar(it) {
-      var s = escala();
+      var s = escalaX(), sy = escalaY();
       var x = it.x;
       if (it.opts.limitar && it.largura) {
         var meia = (it.largura / 2 + 4) / s;
@@ -379,12 +422,13 @@
         it.g.style.display = compacto && (it.etq.duplicado || (mapa.rotas && (it.etq.tipo === 'continente' || s < 0.45))) ? 'none' : '';
       }
       var y = it.y;
-      if (it.opts.limitar) { var alt = 22 / s; y = Math.max(alt, Math.min(H - alt, y)); }
+      if (it.opts.limitar) { var alt = 22 / sy; y = Math.max(alt, Math.min(H - alt, y)); }
       if (it.rotulo) it.g.style.display = (s < 0.6 && !svg.classList.contains('mostra-brasil')) ? 'none' : '';
-      var k = 1 / s * (it.opts.fator && s < 0.7 ? it.opts.fator : 1);
-      it.g.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + k.toFixed(4) + ')');
+      var f = it.opts.fator && s < 0.7 ? it.opts.fator : 1;
+      it.g.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + (f / s).toFixed(4) + ' ' + (f / sy).toFixed(4) + ')');
     }
-    function reposicionar() { telaItens.forEach(posicionar); }
+    function reposicionar() { telaItens.forEach(posicionar); LARGOS.forEach(medirRegiao); medirRegiao('america'); medirRegiao('africa'); medirRegiao('asia'); }
+    ORDEM_CONTINENTES.concat(ORDEM_OCEANOS).forEach(areaDeToque);
     if (window.ResizeObserver) new ResizeObserver(reposicionar).observe(rolagem);
     window.addEventListener('resize', reposicionar);
 
@@ -438,12 +482,11 @@
      * ---------------------------------------------------------------- */
     var mapa = {
       manual: false,        // true: o jogo trata Enter/Espaço e clique (níveis de toque)
-      aoTocar: null,        // function(id)
+      aoTocar: null,        // function(id, g)
       alvosAtivos: [],
       etiquetasFixas: [],
       selos: []
     };
-    var nomeNeutro = {};
 
     function limparMapa() {
       mapa.aoTocar = null; mapa.manual = false; mapa.rotas = false;
@@ -476,12 +519,15 @@
         g.setAttribute('tabindex', '0');
         g.removeAttribute('aria-hidden');
         g.setAttribute('aria-label', 'Região ' + (i + 1) + ' do mapa');
-        nomeNeutro[id] = 'Região ' + (i + 1) + ' do mapa';
       });
     }
-    function nomear(id) {   // depois de colocada a etiqueta, o rótulo acessível passa a ter o nome
+    function desativarAlvo(id) {
       var g = regioes[id].g;
-      g.setAttribute('aria-label', R[id].nome + ' (etiqueta colocada)');
+      g.classList.remove('alvo-on', 'geo-alvo');
+      g.setAttribute('tabindex', '-1');
+    }
+    function nomear(id) {   // depois de colocada a etiqueta, o rótulo acessível passa a ter o nome
+      regioes[id].g.setAttribute('aria-label', R[id].nome + ' (etiqueta colocada)');
     }
     function destacar(id, ligado) {
       regioes[id].g.classList.toggle('destacada', ligado !== false);
@@ -495,13 +541,13 @@
 
     // Eventos do mapa (modo toque)
     svg.addEventListener('click', function (ev) {
-      if (!mapa.aoTocar || GEO.engine.dialogoAberto()) return;
+      if (!mapa.aoTocar || E.dialogoAberto()) return;
       var g = ev.target.closest ? ev.target.closest('.regiao.alvo-on') : null;
       if (!g) return;
       mapa.aoTocar(g.getAttribute('data-id'), g);
     });
     svg.addEventListener('keydown', function (ev) {
-      if (!mapa.manual || GEO.engine.dialogoAberto()) return;
+      if (!mapa.manual || E.dialogoAberto()) return;
       if (ev.key !== 'Enter' && ev.key !== ' ') return;
       var g = ev.target.closest ? ev.target.closest('.regiao.alvo-on') : null;
       if (!g) return;
@@ -514,8 +560,7 @@
     function colocarEtiquetaNoMapa(id, comAnimacao) {
       var info = R[id];
       var rotulo = info.nome.replace('Oceano ', '');
-      var pontos = ANCORAS[id];
-      pontos.forEach(function (p, idx) {
+      ANCORAS[id].forEach(function (p, idx) {
         var g = el('g', { class: 'etq-mapa' + (comAnimacao ? ' etq-mapa--nova' : '') });
         var txt = el('text', { class: 'mapa-texto', 'font-size': 17, y: 6, 'text-anchor': 'middle' }, g);
         txt.textContent = info.icone + ' ' + rotulo;
@@ -586,14 +631,13 @@
         barcoItem.x = x; barcoItem.y = xyu[1]; posicionar(barcoItem);
       }
       return new Promise(function (fim) {
-        var ultimo = posBarco;
         var final = pontos[pontos.length - 1];
-        if (GEO.engine.ehMovimentoReduzido()) {
-          var q = pts[pts.length - 1];
+        E.som.tocar('passo');
+        if (E.ehMovimentoReduzido()) {
           pts.forEach(function (p, j) { pintar(p, !trilhaD || (j > 0 && Math.abs(p[0] - pts[j - 1][0]) > W / 2)); });
           posBarco = final; fim(); return;
         }
-        var t0 = null, xAnt = null;
+        var t0 = null, xAnt = null, marca = 0;
         if (!trilhaD) { pintar(pts[0], true); }
         function quadro(t) {
           if (t0 === null) t0 = t;
@@ -603,10 +647,20 @@
           var salto = xAnt !== null && Math.abs(wrapX(xy[0]) - wrapX(xAnt)) > W / 2;
           xAnt = xy[0];
           pintar(xy, salto);
+          if (f >= marca + 0.34 && f < 1) { marca = f; E.som.tocar('passo'); }
           if (f < 1) requestAnimationFrame(quadro); else { posBarco = final; fim(); }
         }
         requestAnimationFrame(quadro);
       });
+    }
+    /* Volta de comemoração do barco, depois das etiquetas */
+    async function voltaDoBarco() {
+      var v = C.volta;
+      ctx.setInstrucao(T.volta, { falar: false });
+      posBarco = [v.inicio[0], v.inicio[1]]; limparRastro(); mostrarBarco(posBarco[0], posBarco[1]);
+      await navegar(v.via);
+      await esperar(500);
+      esconderBarco(); posBarco = null;
     }
 
     /* ------------------------------------------------------------------
@@ -614,14 +668,14 @@
      * ---------------------------------------------------------------- */
     var cena = document.getElementById('cena');
     var bandeja = document.getElementById('bandeja');
-    var bandejaTitulo = null;
     var pedido = null;
-    function limparBandeja() {
+    function limparBandeja(leve) {
       bandeja.textContent = ''; bandeja.hidden = false;
+      bandeja.classList.toggle('bandeja--leve', !!leve);
       pedido = html('p', { class: 'pergunta-texto', id: 'pedido', hidden: '' });
       bandeja.appendChild(pedido);
     }
-    // Instrução do cabeçalho + cópia visível junto ao mapa (o cabeçalho é alto em celular)
+    // Instrução do cabeçalho + cópia junto ao mapa (só aparece no celular deitado, onde o cabeçalho rola para fora)
     function instruir(texto, mostrar) {
       ctx.setInstrucao(texto, { falar: false });
       if (pedido) { pedido.textContent = texto; pedido.hidden = mostrar === false; }
@@ -629,93 +683,59 @@
     function rolarParaMapa() {
       var baixo = window.matchMedia('(max-width: 700px), (max-height: 560px)').matches;
       if (!baixo) return;
+      if (document.documentElement.scrollHeight <= window.innerHeight + 4) return;   // cabe sem rolar: não mexe
       var painel = document.querySelector('.mapa-painel');
       var topo = painel.getBoundingClientRect().top + window.pageYOffset - 6;
       window.scrollTo({ top: Math.max(0, topo), behavior: 'auto' });
     }
-    var ferram = document.getElementById('mapa-ferramentas');
-    var btnZoom = document.getElementById('btn-zoom');
-    function atualizarFerramentas() {
-      var estreito = window.matchMedia('(max-width: 700px)').matches;
-      ferram.hidden = !estreito;
-      if (!estreito) { rolagem.classList.remove('ampliado'); btnZoom.setAttribute('aria-pressed', 'false'); }
+    function esperado(v) { if (window.__geo) { window.__geo.esperado = v; window.__geo.seq = (window.__geo.seq || 0) + 1; } }   // gancho para testes automáticos
+    // bandeja estreita ao lado do mapa (desktop, celular deitado): opções em 1 coluna; senão em 2
+    function colunasDasOpcoes() {
+      return window.matchMedia('(min-width: 900px), (orientation: landscape) and (max-height: 560px) and (min-width: 600px)').matches ? 1 : 2;
     }
-    btnZoom.addEventListener('click', function () {
-      var ligado = rolagem.classList.toggle('ampliado');
-      btnZoom.setAttribute('aria-pressed', String(ligado));
-      btnZoom.textContent = ligado ? '🔍 Mapa inteiro' : '🔍 Aproximar o mapa';
-      reposicionar();
-    });
-    window.addEventListener('resize', atualizarFerramentas);
-    atualizarFerramentas();
-
-    function perguntar(texto, opcoes, correta, opts) {
-      // Mostra botões de resposta na bandeja; resolve ao acertar.
-      opts = opts || {};
-      return new Promise(function (fim) {
-        var caixa = html('div', { class: 'perguntas', role: 'group', 'aria-labelledby': 'pedido' });
-        opcoes.forEach(function (rot, i) {
-          var b = html('button', { type: 'button', class: 'geo-btn geo-btn--secundario opcao', text: rot });
-          b.onclick = function () {
-            if (GEO.engine.dialogoAberto()) return;
-            if (i === correta) {
-              b.textContent = '✔ ' + rot;
-              caixa.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
-              opts.desafio.acerto(opts.explicacao);
-              fim(i);
-            } else {
-              b.disabled = true;
-              b.setAttribute('aria-label', rot + ' (não é essa)');
-              b.textContent = '✖ ' + rot;
-              opts.desafio.erro();
-            }
-          };
-          caixa.appendChild(b);
-        });
-        bandeja.appendChild(caixa);
-        var primeiro = caixa.querySelector('button');
-        if (primeiro && opts.foco !== false) primeiro.focus({ preventScroll: true });
-      });
+    function dicaToque() {
+      bandeja.appendChild(html('p', { class: 'dica-toque', text: 'Toque no mapa, ou use Tab e Enter.' }));
     }
 
     /* ------------------------------------------------------------------
      * Níveis
      * ---------------------------------------------------------------- */
-    function nomeComArtigo(id) { var r = R[id]; return r.nome; }
 
-    // N1: tocar no continente pedido
+    // N1: tocar no continente pedido (4 sorteados de 6)
     async function nivelTocar(dados, desafio) {
-      limparMapa(); limparBandeja();
+      limparMapa(); limparBandeja(true);   // no celular a bandeja só aparece quando há continentes encontrados
       mapa.manual = true;
       definirAlvos(ORDEM_CONTINENTES);
       bandeja.appendChild(html('p', { class: 'bandeja__titulo', text: 'Continentes encontrados' }));
       var lista = html('ul', { class: 'passos', 'aria-live': 'polite' });
       bandeja.appendChild(lista);
-      bandeja.appendChild(html('p', { class: 'dica-toque', text: 'Toque no mapa, ou use Tab e Enter.' }));
-      var pedidos = dados.pedidos;
-      for (var i = 0; i < pedidos.length; i++) {
-        var ped = pedidos[i];
-        instruir(ped.texto);
-        ctx.setDica(function () { pulsar(ped.alvo, 3500); return ped.dica; });
-        await new Promise(function (fim) {
-          mapa.aoTocar = function (id) {
-            if (id === ped.alvo) {
-              mapa.aoTocar = null;
-              destacar(id, true);
-              desafio.acerto();
-              fim();
-            } else {
-              desafio.erro('Essa região é ' + R[id].artigo + ' ' + R[id].nome + '. Procure ' + R[ped.alvo].artigo + ' ' + R[ped.alvo].nome + '!');
-            }
-          };
-        });
-        lista.appendChild(html('li', { class: 'feito', text: '✔ ' + R[ped.alvo].icone + ' ' + R[ped.alvo].nome }));
-        await esperar(700);
-        destacar(ped.alvo, false);
-        // as etiquetas já encontradas ficam no mapa
-        colocarEtiquetaNoMapa(ped.alvo, true);
-        nomear(ped.alvo);
-      }
+      dicaToque();
+      await E.rodadas({
+        itens: dados.pedidos, quantidade: dados.quantidade,
+        jogar: async function (ped) {
+          instruir(ped.texto);
+          esperado(ped.alvo);
+          desafio.setDica(function () { pulsar(ped.alvo, 3500); return ped.dica; });
+          await new Promise(function (fim) {
+            mapa.aoTocar = function (id, g) {
+              if (id === ped.alvo) {
+                mapa.aoTocar = null;
+                destacar(id, true);
+                desafio.acerto(null, { el: g });
+                fim();
+              } else {
+                desafio.erro(msgToque('erroToque', id, { pista: R[ped.alvo].pista }), { el: g });
+              }
+            };
+          });
+          lista.appendChild(html('li', { class: 'feito', text: '✔ ' + R[ped.alvo].icone + ' ' + R[ped.alvo].nome }));
+          bandeja.classList.remove('bandeja--leve');
+          await esperar(700);
+          destacar(ped.alvo, false);
+          colocarEtiquetaNoMapa(ped.alvo, true);   // as etiquetas já encontradas ficam no mapa
+          nomear(ped.alvo);
+        }
+      });
     }
 
     // N2 e N4: arrastar etiquetas
@@ -724,9 +744,9 @@
       var oceanos = R[dados.etiquetas[0]].tipo === 'oceano';
       definirAlvos(dados.etiquetas);
       if (oceanos) { svg.classList.add('mostrar-oceanos'); colocarSelos(dados.etiquetas); }
-      instruir(dados.instrucao);
-      var caixa = html('div', { class: 'etiquetas', role: 'group', 'aria-labelledby': 'pedido' });
-      GEO.engine.embaralhar(dados.etiquetas.slice()).forEach(function (id) {
+      instruir(dados.instrucao, false);
+      var caixa = html('div', { class: 'etiquetas', role: 'group', 'aria-label': 'Etiquetas para colocar no mapa' });
+      E.embaralhar(dados.etiquetas).forEach(function (id) {
         var r = R[id];
         var b = html('button', { type: 'button', class: 'etiqueta', 'data-id': id, 'aria-label': 'Etiqueta ' + r.nome },
           [html('span', { class: 'ic', 'aria-hidden': 'true', text: r.icone }), html('span', { text: r.nome.replace('Oceano ', '') })]);
@@ -736,7 +756,7 @@
       var restantes = dados.etiquetas.length;
       var dd;
       await new Promise(function (fim) {
-        dd = GEO.engine.arrastarSoltar({
+        dd = E.arrastarSoltar({
           container: document.getElementById('geo-jogo'),
           itens: '.etiqueta',
           alvos: '.regiao.alvo-on',
@@ -747,10 +767,10 @@
               tirarSelo(id);
               colocarEtiquetaNoMapa(id, true);
               nomear(id);
-              alvo.classList.remove('alvo-on', 'geo-alvo');
-              alvo.setAttribute('tabindex', '-1');
+              desativarAlvo(id);
               restantes -= 1;
-              desafio.acerto(R[id].nome + ' no lugar certo!');
+              E.som.tocar('soltar');
+              desafio.acerto(R[id].nome + ' no lugar certo!', { el: alvo });
               if (restantes === 0) fim();
               else {
                 var prox = caixa.querySelector('.etiqueta:not([hidden])');
@@ -758,150 +778,179 @@
               }
               return true;
             }
-            desafio.erro('Ali não é o lugar de ' + R[id].artigo + ' ' + R[id].nome + '. Olhe bem e tente de novo!');
+            desafio.erro(msgToque('erroEtiqueta', alvoId, { pista: R[id].pista }), { el: item });
             return false;
           }
         });
-        // foco inicial na primeira etiqueta
         var p = caixa.querySelector('.etiqueta'); if (p) p.focus({ preventScroll: true });
       });
       dd.destruir();
       await esperar(500);
+      await voltaDoBarco();
     }
 
-    // N3: Brasil, América do Sul, Equador
+    // N3: Brasil, América do Sul, Equador e perguntas (2 toques + 2 perguntas sorteadas de 4)
     async function nivelBrasil(dados, desafio) {
       limparMapa(); limparBandeja();
       svg.classList.add('mostra-brasil'); reposicionar();
-      for (var i = 0; i < dados.passos.length; i++) {
-        var passo = dados.passos[i];
-        limparBandeja();
-        instruir(passo.texto);
-        (function (p) {
-          var fn = function () {
-            if (p.tipo === 'tocar') pulsar(p.alvo, 3500);
-            return p.dica;
-          };
-          ctx.setDica(fn);
-        })(passo);
-        if (passo.tipo === 'tocar') {
-          bandeja.appendChild(html('p', { class: 'dica-toque', text: 'Toque no mapa, ou use Tab e Enter.' }));
-          mapa.manual = true;
-          regioes['america-do-sul'].g.classList.remove('alvo-on'); regioes.brasil.g.classList.remove('alvo-on');
-          definirAlvos([passo.alvo]);
-          await new Promise(function (fim) {
-            mapa.aoTocar = function (id) {
-              if (id === passo.alvo) { mapa.aoTocar = null; desafio.acerto(); fim(); }
-            };
-            // toques fora do alvo certo também contam como erro
-            svg.addEventListener('click', foraDoAlvo);
-            function foraDoAlvo(ev) {
-              if (GEO.engine.dialogoAberto()) return;
-              if (!mapa.aoTocar) { svg.removeEventListener('click', foraDoAlvo); return; }
-              var g = ev.target.closest ? ev.target.closest('.regiao') : null;
-              if (g && g.getAttribute('data-id') !== passo.alvo && g.getAttribute('data-tipo') !== 'sub') {
-                desafio.erro('Quase! Procure o contorno dourado dentro da América.');
-              } else if (!g) {
-                // toque no oceano
-              }
-            }
+      var passos = dados.passos.concat(E.sortear(dados.perguntas, dados.quantidadePerguntas || 2).map(function (q) {
+        return Object.assign({ tipo: 'pergunta' }, q);
+      }));
+      await E.rodadas({
+        itens: passos, embaralhar: false,
+        jogar: async function (passo) {
+          limparBandeja(passo.tipo === 'tocar');
+          instruir(passo.texto, false);
+          esperado(passo.tipo === 'tocar' ? passo.alvo : passo.opcoes[passo.correta]);
+          desafio.setDica(function () {
+            if (passo.tipo === 'tocar') pulsar(passo.alvo, 3500);
+            else if (passo.destacar) pulsar(passo.destacar, 3500);
+            return passo.dica;
           });
-          if (passo.alvo === 'america-do-sul') regioes['america-do-sul'].g.classList.add('destacada');
-          if (passo.alvo === 'brasil') regioes.brasil.g.classList.add('destacada');
-          await esperar(500);
-        } else {
-          await perguntar(passo.texto, passo.opcoes, passo.correta, { desafio: desafio, explicacao: passo.explicacao });
-          if (passo.destacarEquador) { linhaEq.classList.add('pulsa'); }
-          await esperar(1400);
+          if (passo.tipo === 'tocar') {
+            dicaToque();
+            mapa.manual = true;
+            regioes['america-do-sul'].g.classList.remove('alvo-on'); regioes.brasil.g.classList.remove('alvo-on');
+            definirAlvos([passo.alvo]);
+            var foraDoAlvo = function (ev) {
+              if (E.dialogoAberto() || !mapa.aoTocar) return;
+              var g = ev.target.closest ? ev.target.closest('.regiao') : null;
+              if (!g) return;
+              var gid = g.getAttribute('data-id');
+              if (gid === passo.alvo || g.getAttribute('data-tipo') === 'sub') return;
+              var msg;
+              if (gid === 'america') msg = passo.alvo === 'brasil' ? T.erroBrasilAmerica : T.erroBrasilSul;
+              else msg = msgToque('erroBrasilOutro', gid);
+              desafio.erro(msg, { el: g });
+            };
+            svg.addEventListener('click', foraDoAlvo);
+            await new Promise(function (fim) {
+              mapa.aoTocar = function (id, g) {
+                if (id === passo.alvo) { mapa.aoTocar = null; desafio.acerto(null, { el: g }); fim(); }
+              };
+            });
+            svg.removeEventListener('click', foraDoAlvo);
+            regioes[passo.alvo].g.classList.add('destacada');
+            await esperar(500);
+          } else {
+            var proxy = {
+              acerto: function (m, o) {
+                if (passo.destacarEquador) linhaEq.classList.add('pulsa');
+                if (passo.destacar) { destacar(passo.destacar, true); }
+                return desafio.acerto(m, o);
+              },
+              erro: function (m, o) { return desafio.erro(m, o); }
+            };
+            await E.perguntar({ container: bandeja, texto: passo.texto, icone: passo.icone, opcoes: passo.opcoes, correta: passo.correta,
+              desafio: proxy, explicacao: passo.explicacao, colunas: colunasDasOpcoes() });
+            if (passo.destacar) destacar(passo.destacar, false);
+            linhaEq.classList.remove('pulsa');
+          }
         }
-      }
+      });
       linhaEq.classList.remove('pulsa');
     }
 
-    // N5: perguntas sobre oceanos
+    // N5: perguntas sobre oceanos (4 sorteadas de 7)
+    function idDoRotulo(rot) {
+      var achado = null;
+      ORDEM_OCEANOS.forEach(function (id) { if (R[id].nome.replace('Oceano ', '') === rot) achado = id; });
+      return achado;
+    }
     async function nivelPerguntasOceano(dados, desafio) {
       limparMapa(); limparBandeja();
       colocarEtiquetasBase(false);
-      for (var i = 0; i < dados.perguntas.length; i++) {
-        var q = dados.perguntas[i];
-        limparBandeja();
-        instruir(q.texto);
-        (function (qq) { var fn = function () { pulsar(qq.destacar, 3500); return qq.dica; }; ctx.setDica(fn); })(q);
-        await perguntar(q.texto, q.opcoes, q.correta, { desafio: desafio, explicacao: q.explicacao });
-        destacar(q.destacar, true);
-        colocarEtiquetaNoMapa(q.destacar, true);
-        await esperar(1500);
-        destacar(q.destacar, false);
-      }
+      await E.rodadas({
+        itens: dados.perguntas, quantidade: dados.quantidade,
+        jogar: async function (q) {
+          limparBandeja();
+          ctx.setInstrucao(dados.instrucao, { falar: false });
+          esperado(q.opcoes[q.correta]);
+          desafio.setDica(function () { pulsar(q.destacar, 3500); return q.dica; });
+          var proxy = {
+            acerto: function (m, o) {
+              destacar(q.destacar, true);
+              colocarEtiquetaNoMapa(q.destacar, true);
+              return desafio.acerto(m, o);
+            },
+            erro: function (m, o) {
+              var rot = o && o.el ? o.el.textContent.replace(/[↻✔\s]+$/g, '').trim() : '';
+              var id = idDoRotulo(rot);
+              return desafio.erro(id ? msgToque('erroOpcao', id) : null, o);
+            }
+          };
+          await E.perguntar({ container: bandeja, texto: q.texto, opcoes: q.opcoes, correta: q.correta, desafio: proxy, explicacao: q.explicacao, colunas: colunasDasOpcoes() });
+          await esperar(300);
+          destacar(q.destacar, false);
+        }
+      });
     }
-    // Etiquetas dos continentes e oceanos já conhecidos (referência), usadas nas perguntas
+    // Etiquetas dos continentes e oceanos já conhecidos (referência)
     function colocarEtiquetasBase(comOceanos) {
       (comOceanos === false ? ORDEM_CONTINENTES : ORDEM_CONTINENTES.concat(ORDEM_OCEANOS)).forEach(function (id) { colocarEtiquetaNoMapa(id, false); });
     }
 
     // N6–N8: rotas de navegação
     var ICONE_DIR = { N: ['⬆️', 'Norte'], S: ['⬇️', 'Sul'], L: ['➡️', 'Leste'], O: ['⬅️', 'Oeste'] };
+    async function jogarRota(rota, desafio, indice) {
+      if (rota.inicio) { posBarco = [rota.inicio[0], rota.inicio[1]]; limparRastro(); mostrarBarco(posBarco[0], posBarco[1]); }
+      else if (!posBarco) return;
+      limparBandeja();
+      instruir(rota.texto);
+      var passoAtual = 0;
+      desafio.setDica(function () {
+        var p = rota.passos[passoAtual]; if (p) pulsar(p.id, 3500);
+        return rota.dica;
+      });
+      var dir = ICONE_DIR[rota.dir];
+      bandeja.appendChild(html('div', { class: 'rota-info' }, [
+        html('span', { class: 'rumo', 'aria-label': 'Rumo: ' + dir[1] }, [html('span', { class: 'seta', 'aria-hidden': 'true', text: dir[0] }), html('span', { text: 'Rumo: ' + dir[1] })])
+      ]));
+      var lista = html('ol', { class: 'passos', 'aria-label': 'Passos da rota', 'aria-live': 'polite' });
+      rota.passos.forEach(function (p, i) {
+        var li = html('li', { text: '? Passo ' + (i + 1) });
+        if (i === 0) li.classList.add('proximo');
+        lista.appendChild(li);
+      });
+      bandeja.appendChild(lista);
+      dicaToque();
+      if (indice > 0) await esperar(400);
+      for (var i = 0; i < rota.passos.length; i++) {
+        passoAtual = i;
+        var passo = rota.passos[i];
+        esperado(passo.id);
+        var gCerto = await new Promise(function (fim) {
+          mapa.aoTocar = function (id, g) {
+            if (id === passo.id) { mapa.aoTocar = null; fim(g); }
+            else desafio.erro(msgToque('erroRota', id, { rumo: dir[1] }), { el: g });
+          };
+        });
+        desafio.acerto(null, { el: gCerto });
+        var li = lista.children[i];
+        li.className = 'feito';
+        li.textContent = '✔ ' + R[passo.id].icone + ' ' + R[passo.id].nome;
+        if (lista.children[i + 1]) lista.children[i + 1].classList.add('proximo');
+        await navegar(passo.via);
+        destacar(passo.id, true);
+        await esperar(600);
+        destacar(passo.id, false);
+      }
+      // chegou: o capitão comemora no destino
+      if (barcoG.firstChild) E.celebrar({ intensidade: 1, origem: barcoG, som: false });
+      await esperar(500);
+    }
     async function nivelRotas(dados, desafio) {
       limparMapa(); limparBandeja();
       mapa.manual = true; mapa.rotas = true;
       svg.classList.add('mostrar-oceanos');   // contornos tracejados dos oceanos ajudam quando os nomes somem
-      var todos = ORDEM_CONTINENTES.concat(ORDEM_OCEANOS);
-      definirAlvos(todos);
+      definirAlvos(ORDEM_CONTINENTES.concat(ORDEM_OCEANOS));
       colocarEtiquetasBase();
       posBarco = null; limparRastro();
-      for (var t = 0; t < dados.rotas.length; t++) {
-        var rota = dados.rotas[t];
-        if (rota.inicio) { posBarco = [rota.inicio[0], rota.inicio[1]]; limparRastro(); mostrarBarco(posBarco[0], posBarco[1]); }
-        else if (!posBarco) { continue; }
-        limparBandeja();
-        instruir(rota.texto);
-        var passoAtual = 0;
-        (function (r) {
-          var fn = function () {
-            var p = r.passos[passoAtual]; if (p) pulsar(p.id, 3500);
-            return r.dica;
-          };
-          ctx.setDica(fn);
-        })(rota);
-        var dir = ICONE_DIR[rota.dir];
-        var info = html('div', { class: 'rota-info' }, [
-          html('span', { class: 'rumo', 'aria-label': 'Rumo: ' + dir[1] }, [html('span', { class: 'seta', 'aria-hidden': 'true', text: dir[0] }), html('span', { text: 'Rumo: ' + dir[1] })])
-        ]);
-        bandeja.appendChild(info);
-        var lista = html('ol', { class: 'passos', 'aria-label': 'Passos da rota', 'aria-live': 'polite' });
-        rota.passos.forEach(function (p, i) {
-          var li = html('li', { text: '? Passo ' + (i + 1) });
-          if (i === 0) li.classList.add('proximo');
-          lista.appendChild(li);
-        });
-        bandeja.appendChild(lista);
-        bandeja.appendChild(html('p', { class: 'dica-toque', text: 'Toque no mapa, ou use Tab e Enter.' }));
-        // se houver trecho anterior, aguarda um instante para a criança ler
-        if (t > 0) await esperar(500);
-        for (var i = 0; i < rota.passos.length; i++) {
-          passoAtual = i;
-          var passo = rota.passos[i];
-          await new Promise(function (fim) {
-            mapa.aoTocar = function (id) {
-              if (id === passo.id) { mapa.aoTocar = null; fim(); }
-              else {
-                var lugar = R[id];
-                desafio.erro('Esse é ' + lugar.artigo + ' ' + lugar.nome + '. Siga o rumo ' + dir[1] + ' e tente de novo!');
-              }
-            };
-          });
-          desafio.acerto();
-          var li = lista.children[i];
-          li.className = 'feito';
-          li.textContent = '✔ ' + R[passo.id].icone + ' ' + R[passo.id].nome;
-          if (lista.children[i + 1]) lista.children[i + 1].classList.add('proximo');
-          mapa.aoTocar = null;
-          await navegar(passo.via);
-          destacar(passo.id, true);
-          await esperar(600);
-          destacar(passo.id, false);
-        }
-        await esperar(700);
+      if (dados.viagens) {   // N8: uma viagem de 3 trechos, sorteada entre as possíveis
+        var viagem = E.sortear(dados.viagens);
+        await E.rodadas({ itens: viagem.rotas, embaralhar: false, jogar: function (rota, i) { return jogarRota(rota, desafio, i); } });
+      } else {
+        await E.rodadas({ itens: dados.rotas, quantidade: dados.quantidade, jogar: function (rota, i) { return jogarRota(rota, desafio, i); } });
       }
       mapa.aoTocar = null;
     }
@@ -916,27 +965,20 @@
       ctx.setNivel(n);
       ctx.setInstrucao(dados.instrucao, { falar: false });
       ctx.setDica(dados.dica);
-      var desafio = GEO.engine.criarDesafio();   // usa a dica do contexto (setDica), que cada nível ajusta
+      var desafio = E.criarDesafio();   // usa a dica do contexto (setDica), que cada nível ajusta
       window.scrollTo(0, 0);
       setTimeout(rolarParaMapa, 60);
       await TIPOS[dados.tipo](dados, desafio);
-      return GEO.engine.nivelConcluido({
+      return E.nivelConcluido({
         slug: SLUG, nivel: n,
-        estrelas: GEO.engine.calcularEstrelas(desafio.erros),
+        estrelas: E.calcularEstrelas(desafio.erros),
         curiosidade: dados.curiosidade,
         termos: dados.termosDesbloqueados || []
       });
     }
 
-    // Introdução na primeira vez
-    var jaJogou = false;
-    try { var gj = GEO.state.getJogo(SLUG); jaJogou = Object.keys(gj.niveis || {}).length > 0; } catch (e) {}
-    if (ctx.nivelInicial === 1 && !jaJogou) {
-      await GEO.engine.dialogo({
-        titulo: 'Planisfério', icone: '🌎', texto: C.instrucaoGeral,
-        botoes: [{ rotulo: 'Vamos lá!', valor: 'ok', principal: true }]
-      });
-    }
+    // Abertura convidativa, só na primeira vez
+    if (ctx.primeiraVez && ctx.nivelInicial === 1) await E.abertura({ slug: SLUG });
 
     window.__geo = { mapa: mapa, regioes: regioes, ctx: ctx, ancora: function (id) {
       var r = svg.getBoundingClientRect(), p = (ANCORAS[id] || { brasil: [[-52, -10]], 'america-do-sul': [[-70, -15]] }[id])[0];
@@ -948,7 +990,7 @@
       if (resp !== 'repetir') n += 1;
     }
     limparMapa();
-    await GEO.engine.quizFinal({ slug: SLUG });
+    await E.quizFinal({ slug: SLUG });
   })();
   </script>
 </body>
