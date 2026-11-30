@@ -33,34 +33,39 @@
             --k-h: 48px;
             flex: 1 1 auto;
             width: 100%;
-            min-height: 470px;
+            min-height: 520px;
             padding: 8px 16px 12px;
             display: grid;
             gap: 8px 12px;
             grid-template-columns: auto minmax(0, 1fr);
-            grid-template-rows: minmax(0, 1fr) auto;
+            grid-template-rows: auto minmax(0, 1fr) auto;
             grid-template-areas:
+                "pista pista"
                 "palco palco"
                 "rosa controles";
         }
 
-        /* Sprites do projeto */
+        /* Elementos do mapa: cada um ocupa uma célula (20%) e gira ao contrário do mapa para ficar em pé */
         .celula {
             position: absolute;
             width: 20%;
             height: 20%;
             z-index: 2;
+            display: grid;
+            place-items: center;
             transform: rotate(calc(var(--giro) * -1));
             transition: top 0.3s ease-out, left 0.3s ease-out, transform 1.5s ease-in-out;
         }
-        .celula.geo-sprite { width: 20%; height: 20%; }
-        #tesouro-obj {
-            z-index: 1;
+        .celula > .fx { width: 100%; height: 100%; display: grid; place-items: center; }
+        #jogador-sprite.geo-sprite { width: 100%; height: 100%; --tam: 100%; }
+        #tesouro-obj { z-index: 1; }
+        #tesouro-vis {
+            position: relative;
             background: url('../Assets/X-MarksTheSpot.png') center / 100% 100% no-repeat;
             image-rendering: pixelated;
             image-rendering: crisp-edges;
         }
-        #tesouro-obj::after {
+        #tesouro-vis::after {
             content: '';
             position: absolute;
             inset: 8%;
@@ -69,10 +74,31 @@
             animation: pulso 1.6s ease-in-out infinite;
         }
         #tesouro-obj.oculto { visibility: hidden; }
+        /* Clímax: o X vira um baú de moedas que pula */
+        #tesouro-obj.aberto { z-index: 3; }
+        #tesouro-obj.aberto #tesouro-vis { background: none; place-items: start end; }
+        #tesouro-obj.aberto #tesouro-vis::after { content: none; }
+        #tesouro-obj.aberto #tesouro-vis::before {
+            content: '💰';
+            font-size: calc(var(--m) * 0.095);
+            line-height: 1;
+            display: block;
+            animation: bau 0.8s ease-out both;
+        }
+        @keyframes bau {
+            0% { transform: scale(0.3) rotate(-12deg); opacity: 0; }
+            55% { transform: scale(1.5) rotate(8deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0); opacity: 1; }
+        }
         @keyframes pulso {
             0%, 100% { transform: scale(0.85); opacity: 0.9; }
             50% { transform: scale(1.08); opacity: 0.5; }
         }
+        /* Enfeites da ilha e pegadas do capitão (só decoração, não bloqueiam o caminho) */
+        .enfeite, .pegada { pointer-events: none; font-size: calc(var(--m) * 0.115); line-height: 1; }
+        .enfeite { z-index: 0; animation: surgir 0.5s ease-out both; }
+        .pegada { z-index: 1; font-size: calc(var(--m) * 0.08); opacity: 0.7; align-items: end; padding-bottom: 6%; }
+        @keyframes surgir { from { opacity: 0; } to { opacity: 1; } }
 
         /* Mapa quadrado */
         #palco {
@@ -87,17 +113,12 @@
             position: relative;
             width: min(100cqw, 100cqh);
             aspect-ratio: 1;
+            --m: min(100cqw, 100cqh);
             border: 6px solid var(--madeira);
             border-radius: 14px;
             overflow: hidden;
             background: #2e9bd0;
             box-shadow: 0 6px 0 rgba(43, 33, 24, 0.35);
-        }
-        #wrapper-mapa.tremer { animation: tremer 0.28s ease-in-out; }
-        @keyframes tremer {
-            0%, 100% { transform: translateX(0); }
-            25% { transform: translateX(-5px); }
-            75% { transform: translateX(5px); }
         }
         #container-mapa {
             position: absolute;
@@ -170,6 +191,29 @@
         .lado[data-ang="135"] { bottom: 6px; right: 6px; }
         .lado[data-ang="225"] { bottom: 6px; left: 6px; }
         .lado[data-ang="315"] { top: 6px; left: 6px; }
+
+        /* ---------- Cartão da pista (sempre visível) ---------- */
+        #cartao {
+            grid-area: pista;
+            align-self: start;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 58px;
+            padding: 6px 14px;
+            font-size: 1.125rem;
+            font-weight: 600;
+            line-height: 1.3;
+            color: var(--tinta);
+            background: var(--pergaminho);
+            border: 3px solid var(--madeira);
+            border-radius: 12px;
+            box-shadow: var(--sombra);
+        }
+        #cartao .icone { font-size: 1.6rem; line-height: 1; flex: none; }
+        #cartao .parte { white-space: nowrap; }
+        #cartao .parte.feita { text-decoration: line-through; text-decoration-thickness: 2px; color: #5a6b57; }
+        #cartao .parte.feita::after { content: ' ✓'; color: var(--verde); font-weight: 600; text-decoration: none; display: inline-block; }
 
         /* ---------- Rosa dos ventos ---------- */
         #rosa-box {
@@ -283,13 +327,16 @@
             #geo-jogo.rv {
                 min-height: 380px;
                 grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr) minmax(150px, 1fr);
-                grid-template-rows: minmax(0, 1fr);
-                grid-template-areas: "rosa palco controles";
+                grid-template-rows: auto minmax(0, 1fr);
+                grid-template-areas:
+                    "pista palco controles"
+                    "rosa palco controles";
                 column-gap: 20px;
                 --k-w: 78px;
                 --k-h: 58px;
             }
-            #rosa-box { justify-self: end; width: clamp(150px, 15vw, 210px); }
+            #rosa-box { justify-self: center; width: clamp(150px, 15vw, 210px); }
+            #cartao { align-self: end; }
             #controles { justify-self: start; }
         }
 
@@ -312,20 +359,24 @@
                 padding: 8px 12px 8px 10px;
                 gap: 6px 10px;
                 grid-template-columns: minmax(0, 1fr) auto;
-                grid-template-rows: auto minmax(0, 1fr);
+                grid-template-rows: auto minmax(0, 1fr) auto;
                 grid-template-areas:
+                    "pista rosa"
                     "palco rosa"
                     "palco controles";
                 --k-w: 56px;
                 --k-h: 48px;
             }
-            #rosa-box { justify-self: center; align-self: end; width: 112px; }
+            #rosa-box { justify-self: center; align-self: end; width: 104px; }
             #controles { justify-self: center; align-self: start; }
+            #cartao { min-height: 52px; padding: 4px 10px; font-size: 1.125rem; }
+            #cartao .icone { font-size: 1.4rem; }
         }
 
         @media (prefers-reduced-motion: reduce) {
             .sol .raios { animation: none; }
-            #tesouro-obj::after { animation: none; }
+            #tesouro-vis::after { animation: none; }
+            .enfeite, #tesouro-obj.aberto #tesouro-vis::before { animation: none; }
         }
     </style>
 </head>
@@ -373,6 +424,8 @@
         </svg>
     </div>
 
+    <div id="cartao" role="group" aria-label="Cartão da missão"></div>
+
     <div id="palco">
         <div id="wrapper-mapa" role="img" aria-label="Mapa da ilha.">
             <div id="container-mapa">
@@ -391,8 +444,10 @@
                         <path d="M42 56 Q50 63 58 56" fill="none" stroke="#2b2118" stroke-width="3" stroke-linecap="round"></path>
                     </svg>
                 </div>
-                <div id="tesouro-obj" class="celula oculto" aria-hidden="true"></div>
-                <div id="jogador-obj" class="celula geo-sprite" aria-hidden="true"></div>
+                <div id="enfeites" aria-hidden="true"></div>
+                <div id="pegadas" aria-hidden="true"></div>
+                <div id="tesouro-obj" class="celula oculto" aria-hidden="true"><div id="tesouro-vis" class="fx"></div></div>
+                <div id="jogador-obj" class="celula" aria-hidden="true"><div id="jogador-sprite" class="fx geo-sprite"></div></div>
             </div>
             <div id="lados" hidden></div>
         </div>
@@ -415,6 +470,7 @@
 (async function () {
     'use strict';
     const SLUG = 'rosa-dos-ventos';
+    const E = GEO.engine;
     const C = GEO.conteudo(SLUG);
     const T = C.textos;
     const DIR = C.direcoes;
@@ -423,6 +479,8 @@
     // Geometria do mapa (no referencial do mapa: Norte = para cima, Leste = para a direita)
     const VET = { n: [0, -1], ne: [1, -1], e: [1, 0], se: [1, 1], s: [0, 1], so: [-1, 1], o: [-1, 0], no: [-1, -1] };
     const ANG = { n: 0, ne: 45, e: 90, se: 135, s: 180, so: 225, o: 270, no: 315 };
+    const OPOSTA = { n: 's', s: 'n', e: 'o', o: 'e', ne: 'so', so: 'ne', se: 'no', no: 'se' };
+    const DIR_DO_ANG = { 0: 'n', 45: 'ne', 90: 'e', 135: 'se', 180: 's', 225: 'so', 270: 'o', 315: 'no' };
     const ORDEM = ['no', 'n', 'ne', 'o', 'e', 'so', 's', 'se'];
     const TECLA_CARDEAL = { cima: 'n', baixo: 's', esquerda: 'o', direita: 'e' };
     const TECLA_COLATERAL = { q: 'no', e: 'ne', z: 'so', c: 'se' };
@@ -431,37 +489,49 @@
         135: 'Canto de baixo, à direita', 180: 'Lado de baixo do mapa', 225: 'Canto de baixo, à esquerda',
         270: 'Lado esquerdo do mapa', 315: 'Canto de cima, à esquerda'
     };
+    const ENFEITES = [['🌴', 'palmeira'], ['🪨', 'pedra'], ['🌺', 'flor'], ['🛖', 'cabana'], ['🦀', 'caranguejo']];
 
     const $ = (id) => document.getElementById(id);
     const jogo = $('geo-jogo');
     const wrapperMapa = $('wrapper-mapa');
     const containerMapa = $('container-mapa');
     const elJogador = $('jogador-obj');
+    const elJogadorFx = $('jogador-sprite');
     const elTesouro = $('tesouro-obj');
+    const elTesouroFx = $('tesouro-vis');
+    const elEnfeites = $('enfeites');
+    const elPegadas = $('pegadas');
     const elSol = $('sol');
     const elLados = $('lados');
+    const elCartao = $('cartao');
     const rosaBox = $('rosa-box');
     const controles = $('controles');
     const relato = $('relato');
 
-    const ctx = await GEO.engine.iniciarJogo({ slug: SLUG, totalNiveis: C.niveis.length });
+    const ctx = await E.iniciarJogo({ slug: SLUG, totalNiveis: C.niveis.length });
+
     // ---------- Estado do nível ----------
     let giroTotal = 0;
     let pos = { x: 2, y: 4 };
     let alvo = { x: 0, y: 0 };
-    let nivelDados = null;
     let desafio = null;
-    let fase = 'inicio';          // 'inicio' | 'pergunta' | 'mover'
+    let fase = 'inicio';          // 'inicio' | 'pergunta' | 'mover' | 'fim'
     let bloqueado = true;
     let colaterais = false;
-    let resolverNivel = null;
+    let nivelAtual = null;
+    let partes = [];              // partes da pista da rodada: { dir, passos, feitos }
+    let dicaPergunta = '';
+    let resolverRodada = null;
+    let ehUltimaRodada = false;
+    const pegadasFeitas = new Set();
 
     const sorteio = (lista) => lista[Math.floor(Math.random() * lista.length)];
     const giroNorm = () => ((giroTotal % 360) + 360) % 360;
+    const manter = (x, y) => x >= 0 && x < LADO && y >= 0 && y < LADO;
 
     // ---------- Personagem (sprite do capitão escolhido) ----------
     function pintarPersonagem(p) {
-        elJogador.className = 'celula geo-sprite ' + (p || ctx.personagem()).classe;
+        elJogadorFx.className = 'fx geo-sprite ' + (p || ctx.personagem()).classe;
     }
     pintarPersonagem();
     ctx.onTrocaPersonagem(pintarPersonagem);
@@ -500,11 +570,14 @@
     criarLados();
 
     // ---------- Posições e visual ----------
+    function posicionar(el, p) {
+        el.style.left = (p.x * 20) + '%';
+        el.style.top = (p.y * 20) + '%';
+    }
+
     function desenhar() {
-        elJogador.style.left = (pos.x * 20) + '%';
-        elJogador.style.top = (pos.y * 20) + '%';
-        elTesouro.style.left = (alvo.x * 20) + '%';
-        elTesouro.style.top = (alvo.y * 20) + '%';
+        posicionar(elJogador, pos);
+        posicionar(elTesouro, alvo);
         const visivel = !elTesouro.classList.contains('oculto');
         wrapperMapa.setAttribute('aria-label', T.mapaRotulo + ' Capitão na coluna ' + (pos.x + 1) + ', linha ' + (pos.y + 1) +
             (visivel ? '. O X está na coluna ' + (alvo.x + 1) + ', linha ' + (alvo.y + 1) + '.' : '.'));
@@ -531,9 +604,25 @@
         return colaterais ? Math.max(dx, dy) : dx + dy;
     }
 
-    function sortearPosicoes(d) {
+    function deslocamento(vet) {
+        let dx = 0, dy = 0;
+        vet.forEach((p) => { dx += VET[p.dir][0] * p.passos; dy += VET[p.dir][1] * p.passos; });
+        return [dx, dy];
+    }
+
+    function celulasValidas(dx, dy) {
+        const cand = [];
+        for (let x = 0; x < LADO; x++) for (let y = 0; y < LADO; y++) {
+            if (manter(x + dx, y + dy)) cand.push({ x, y });
+        }
+        return cand;
+    }
+
+    /* Sorteia a posição do capitão e do tesouro da rodada. Rodada 1: capitão na praia (X visível)
+       ou em qualquer lugar que comporte a pista. Rodadas seguintes: o capitão continua de onde parou. */
+    function sortearPosicoes(d, indiceRodada, usados) {
         if (d.tesouroVisivel) {
-            pos = { x: 2, y: 4 };
+            if (indiceRodada === 0) pos = { x: 2, y: 4 };
             const [mn, mx] = d.distancia || [2, 4];
             const cand = [];
             for (let x = 0; x < LADO; x++) for (let y = 0; y < LADO; y++) {
@@ -543,22 +632,30 @@
             alvo = sorteio(cand);
             return null;
         }
-        const vet = sorteio(d.vetores);
-        let dx = 0, dy = 0;
-        vet.forEach((p) => { dx += VET[p.dir][0] * p.passos; dy += VET[p.dir][1] * p.passos; });
-        const cand = [];
-        for (let x = 0; x < LADO; x++) for (let y = 0; y < LADO; y++) {
-            const tx = x + dx, ty = y + dy;
-            if (tx >= 0 && tx < LADO && ty >= 0 && ty < LADO) cand.push({ x, y });
+        // pista escondida: uma pista ainda não usada e que caiba a partir de onde o capitão está
+        const livres = d.vetores.map((v, i) => i).filter((i) => !usados.has(i));
+        const lista = livres.length ? livres : d.vetores.map((v, i) => i);
+        let escolhidas = [];
+        if (indiceRodada > 0) {
+            escolhidas = lista.filter((i) => {
+                const [dx, dy] = deslocamento(d.vetores[i]);
+                return manter(pos.x + dx, pos.y + dy);
+            });
         }
-        pos = sorteio(cand);
+        const idx = sorteio(escolhidas.length ? escolhidas : lista);
+        usados.add(idx);
+        const vet = d.vetores[idx];
+        const [dx, dy] = deslocamento(vet);
+        if (!(indiceRodada > 0 && manter(pos.x + dx, pos.y + dy))) {
+            pos = sorteio(celulasValidas(dx, dy));     // nenhuma coube: reposiciona o capitão
+        }
         alvo = { x: pos.x + dx, y: pos.y + dy };
         return vet;
     }
 
     function textoPista(vet) {
-        const partes = vet.map((p) => p.passos + ' ' + (p.passos === 1 ? T.passo : T.passos) + ' ' + DIR[p.dir].ao);
-        const txt = partes.length > 1 ? partes.slice(0, -1).join(', ') + ' ' + T.e + ' ' + partes[partes.length - 1] : partes[0];
+        const ps = vet.map((p) => p.passos + ' ' + (p.passos === 1 ? T.passo : T.passos) + ' ' + DIR[p.dir].ao);
+        const txt = ps.length > 1 ? ps.slice(0, -1).join(', ') + ' ' + T.e + ' ' + ps[ps.length - 1] : ps[0];
         return T.pista.replace('{partes}', txt);
     }
 
@@ -570,16 +667,90 @@
         jogo.classList.toggle('com-sol-poente', d.sol === 'poente');
         rosaBox.setAttribute('aria-label', d.nuvem ? T.rosaRotuloNuvem : T.rosaRotulo);
         elSol.setAttribute('aria-label', d.sol === 'poente' ? T.solPoente : T.solNascente);
-        elTesouro.classList.toggle('oculto', !d.tesouroVisivel);
         elTesouro.setAttribute('aria-hidden', 'true');
     }
 
     function destacar(qual) {
-        const el = { rosa: rosaBox, tesouro: elTesouro, sol: elSol, controles: controles }[qual];
+        const el = { rosa: rosaBox, tesouro: elTesouroFx, sol: elSol, controles: controles }[qual];
         if (!el) return;
         const alvoEl = (qual === 'rosa' && jogo.classList.contains('com-nuvem')) ? elSol : el;
         alvoEl.classList.add('geo-destaque');
         setTimeout(() => alvoEl.classList.remove('geo-destaque'), 5000);
+    }
+
+    // ---------- Enfeites da ilha e pegadas ----------
+    function sortearEnfeites() {
+        elEnfeites.textContent = '';
+        const livres = [];
+        for (let x = 0; x < LADO; x++) for (let y = 0; y < LADO; y++) {
+            if ((x === pos.x && y === pos.y) || (x === alvo.x && y === alvo.y)) continue;
+            livres.push({ x, y });
+        }
+        const qtd = 4 + Math.floor(Math.random() * 3);              // 4 a 6
+        const celulas = E.sortear(livres, qtd);
+        const emojis = E.embaralhar(ENFEITES);
+        celulas.forEach((c, i) => {
+            const par = emojis[i % emojis.length];
+            const el = document.createElement('div');
+            el.className = 'celula enfeite';
+            el.setAttribute('aria-hidden', 'true');
+            el.textContent = par[0];
+            posicionar(el, c);
+            elEnfeites.appendChild(el);
+        });
+    }
+
+    function limparPegadas() {
+        elPegadas.textContent = '';
+        pegadasFeitas.clear();
+    }
+
+    function deixarPegada(p) {
+        const chave = p.x + ',' + p.y;
+        if (pegadasFeitas.has(chave)) return;
+        pegadasFeitas.add(chave);
+        const el = document.createElement('div');
+        el.className = 'celula pegada';
+        el.setAttribute('aria-hidden', 'true');
+        el.textContent = '👣';
+        posicionar(el, p);
+        elPegadas.appendChild(el);
+    }
+
+    // ---------- Cartão fixo da pista ----------
+    function pintarCartao(d) {
+        elCartao.textContent = '';
+        const icone = document.createElement('span');
+        icone.className = 'icone';
+        icone.setAttribute('aria-hidden', 'true');
+        icone.textContent = d.tesouroVisivel ? '❌' : '🗺️';
+        elCartao.appendChild(icone);
+        const txt = document.createElement('span');
+        if (d.tesouroVisivel) {
+            txt.textContent = T.cartaoX;
+        } else {
+            txt.appendChild(document.createTextNode(T.cartaoPista + ' '));
+            partes.forEach((p, i) => {
+                if (i > 0) txt.appendChild(document.createTextNode(' ' + T.e + ' '));
+                const s = document.createElement('span');
+                s.className = 'parte' + (p.feitos >= p.passos ? ' feita' : '');
+                s.textContent = p.passos + ' ' + (p.passos === 1 ? T.passo : T.passos) + ' ' + DIR[p.dir].ao;
+                if (p.feitos >= p.passos) s.setAttribute('aria-label', s.textContent + ' (' + T.cartaoFeito + ')');
+                txt.appendChild(s);
+            });
+        }
+        elCartao.appendChild(txt);
+    }
+
+    function pendente() {
+        return partes.find((p) => p.feitos < p.passos) || partes[partes.length - 1];
+    }
+
+    function contarPasso(dir) {
+        let p = partes.find((x) => x.dir === dir && x.feitos < x.passos);
+        if (p) { p.feitos += 1; return; }
+        p = partes.find((x) => x.dir === OPOSTA[dir] && x.feitos > 0);   // voltou atrás: desfaz
+        if (p) p.feitos -= 1;
     }
 
     // ---------- Pergunta "Para qual lado fica o ...?" ----------
@@ -590,6 +761,7 @@
             const certo = (ANG[dir] + giroNorm()) % 360;
             const nome = DIR[dir].nome;
             const modelo = d.perguntaTexto || (col ? T.perguntaColateral : T.pergunta);
+            dicaPergunta = d.dicaPergunta || C.dicasPergunta[dir];
             ctx.setInstrucao(modelo.replace('{dir}', nome), { falar: false });
             relato.textContent = modelo.replace('{dir}', nome);
 
@@ -600,18 +772,25 @@
                 b.classList.remove('certo');
                 b.hidden = (ang % 90 === 0) === col;
                 b.onclick = () => {
-                    if (respondido || GEO.engine.dialogoAberto()) return;
+                    if (respondido || E.dialogoAberto()) return;
                     if (ang === certo) {
                         respondido = true;
                         b.classList.add('certo');
-                        desafio.acerto(T.acertouLado);
+                        desafio.acerto(T.acertouLado, { el: b });
                         setTimeout(() => {
                             elLados.hidden = true;
                             botoes.forEach((x) => { x.hidden = true; });
                             resolver();
                         }, 700);
                     } else {
-                        desafio.erro(d.sol ? T.ladoErradoSol : T.ladoErrado);
+                        let msg;
+                        if (d.sol) {
+                            msg = T.ladoErradoSol;
+                        } else {
+                            const tocado = DIR_DO_ANG[(ang - giroNorm() + 360) % 360];
+                            msg = T.ladoErradoTocou.replace('{tocado}', DIR[tocado].nome).replace('{dir}', nome);
+                        }
+                        desafio.erro(msg, { el: b });
                     }
                 };
             });
@@ -622,8 +801,28 @@
     }
 
     // ---------- Movimento ----------
+    function dirParaAlvo(prev, mov) {
+        const [dx, dy] = VET[mov];
+        if (dx !== 0 && dy !== 0) return null;
+        const tx = Math.sign(alvo.x - prev.x), ty = Math.sign(alvo.y - prev.y);
+        if (dx !== 0) return tx === -dx ? OPOSTA[mov] : (ty < 0 ? 'n' : 's');
+        return ty === -dy ? OPOSTA[mov] : (tx < 0 ? 'o' : 'e');
+    }
+
+    function mensagemAfastou(prev, mov) {
+        const d = nivelAtual;
+        if (d.tesouroVisivel) {
+            const certa = dirParaAlvo(prev, mov);
+            if (!certa) return T.afastou;
+            return T.afastouCardeal.replace('{mov}', DIR[mov].nome).replace('{alvo}', DIR[certa].nome);
+        }
+        const p = pendente();
+        if (!p) return T.afastou;
+        return T.afastouPista.replace('{pista}', DIR[p.dir].nome).replace('{mov}', DIR[mov].nome);
+    }
+
     function mover(dir) {
-        if (bloqueado || fase !== 'mover' || GEO.engine.dialogoAberto()) return;
+        if (bloqueado || fase !== 'mover' || E.dialogoAberto()) return;
         if (dir.length === 2 && !colaterais) return;
         const [dx, dy] = VET[dir];
         const nx = pos.x + dx, ny = pos.y + dy;
@@ -632,47 +831,119 @@
             botao.classList.add('pressionada');
             setTimeout(() => botao.classList.remove('pressionada'), 150);
         }
-        if (nx < 0 || nx >= LADO || ny < 0 || ny >= LADO) {
-            wrapperMapa.classList.remove('tremer');
-            void wrapperMapa.offsetWidth;
-            wrapperMapa.classList.add('tremer');
+        if (!manter(nx, ny)) {
+            E.feedbackErro(wrapperMapa, { som: false });
+            E.som.tocar('clique');
             relato.textContent = T.beirada;
-            GEO.engine.toast(T.beirada, 'info');
+            E.toast(T.beirada, 'info');
             return;
         }
         const antes = distancia(pos, alvo);
+        const prev = pos;
+        deixarPegada(prev);
         pos = { x: nx, y: ny };
         desenhar();
+        contarPasso(dir);
+        pintarCartao(nivelAtual);
         relato.textContent = 'Capitão foi ' + DIR[dir].ao + '.';
         if (pos.x === alvo.x && pos.y === alvo.y) { vencer(); return; }
-        if (distancia(pos, alvo) > antes) desafio.erro(T.afastou);
+        if (distancia(pos, alvo) > antes) {
+            const msg = mensagemAfastou(prev, dir);
+            relato.textContent = msg;
+            desafio.erro(msg, { el: elJogadorFx });
+        } else {
+            E.som.tocar('passo');
+        }
     }
 
-    function vencer() {
+    async function vencer() {
         bloqueado = true;
+        fase = 'fim';
+        partes.forEach((p) => { p.feitos = p.passos; });
+        pintarCartao(nivelAtual);
         elTesouro.classList.remove('oculto');
+        elTesouro.classList.add('aberto');
         desenhar();
-        relato.textContent = T.achou;
-        ctx.setInstrucao(T.achou, { falar: false });
-        desafio.acerto(T.achou);
-        setTimeout(() => { if (resolverNivel) resolverNivel(); }, 900);
+        const msg = ehUltimaRodada ? T.achou : T.achouMais;
+        relato.textContent = msg;
+        ctx.setInstrucao(msg, { falar: false });
+        desafio.acerto(msg, { el: elTesouroFx });
+        E.celebrar({ intensidade: 1, origem: elTesouroFx });
+        await E.esperar(900);
+        if (resolverRodada) resolverRodada();
     }
 
-    GEO.engine.teclasDirecao((direcao, ev) => {
+    E.teclasDirecao((direcao, ev) => {
         if (ev.repeat) return;
         mover(TECLA_CARDEAL[direcao]);
     });
     document.addEventListener('keydown', (ev) => {
         const d = TECLA_COLATERAL[(ev.key || '').toLowerCase()];
         if (!d || ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-        if (GEO.engine.dialogoAberto()) return;
+        if (E.dialogoAberto()) return;
         mover(d);
     });
+
+    // ---------- Uma rodada (um tesouro) ----------
+    function direcoesDaRodada(d, vet, jaPerguntadas) {
+        if (!d.perguntas) return [];
+        const qtd = d.perguntasPorRodada || 1;
+        let pool = d.perguntas.filter((p) => !jaPerguntadas.includes(p));
+        if (pool.length < qtd) pool = d.perguntas.slice();
+        const sorteadas = E.sortear(pool, Math.min(qtd, pool.length));
+        sorteadas.forEach((p) => jaPerguntadas.push(p));
+        return sorteadas.map((p) => (p === 'pista' ? vet[0].dir : p));
+    }
+
+    async function jogarRodada(d, i, total, estado) {
+        bloqueado = true;
+        fase = 'inicio';
+        elLados.hidden = true;
+        ehUltimaRodada = i === total - 1;
+        limparPegadas();
+        elTesouro.classList.remove('aberto');
+        elTesouro.classList.toggle('oculto', !d.tesouroVisivel);
+
+        const giroAntes = giroTotal;
+        sortearGiro(d);
+        aplicarGiro();
+        const girou = giroTotal !== giroAntes;
+        const vet = sortearPosicoes(d, i, estado.usados);
+        partes = vet ? vet.map((p) => ({ dir: p.dir, passos: p.passos, feitos: 0 })) : [];
+        desenhar();
+        sortearEnfeites();
+        pintarCartao(d);
+
+        const instr = vet ? '' : (i === 0 ? d.instrucao : (d.instrucaoRodada || T.outroTesouro));
+        ctx.setInstrucao(vet ? (i === 0 ? '' : T.outraPista) : instr, { falar: false });
+        if (girou && i > 0) relato.textContent = T.giroAviso;
+
+        let esperou = false;
+        if (i === 0 && estado.comIntro && d.intro) {
+            await E.dialogo({
+                titulo: d.intro.titulo, texto: d.intro.texto, icone: d.intro.icone,
+                botoes: [{ rotulo: 'Vamos lá!', valor: true, principal: true }]
+            });
+            esperou = true;
+        }
+        if (girou && !esperou) await E.esperar(1300);           // deixa o mapa terminar de girar
+
+        for (const dir of direcoesDaRodada(d, vet, estado.perguntadas)) await perguntar(dir, d);
+
+        fase = 'mover';
+        bloqueado = false;
+        const pista = vet ? textoPista(vet) : instr;
+        ctx.setInstrucao(pista, { falar: false });
+        relato.textContent = pista;
+
+        await new Promise((fim) => { resolverRodada = fim; });
+        resolverRodada = null;
+    }
 
     // ---------- Um nível ----------
     async function jogarNivel(n, comIntro) {
         const d = C.niveis[n - 1];
-        nivelDados = d;
+        nivelAtual = d;
         ctx.setNivel(n);
         bloqueado = true;
         fase = 'inicio';
@@ -680,44 +951,24 @@
 
         ctx.setDica(() => {
             destacar(d.destacar);
-            return (fase === 'pergunta' && d.dicaPergunta) ? d.dicaPergunta : d.dica;
+            return (fase === 'pergunta' && dicaPergunta) ? dicaPergunta : d.dica;
         });
-        desafio = GEO.engine.criarDesafio();
-
+        desafio = E.criarDesafio();
         configurarVisual(d);
-        sortearGiro(d);
-        aplicarGiro();
-        const vet = sortearPosicoes(d);
-        desenhar();
-        ctx.setInstrucao(d.tesouroVisivel ? d.instrucao : '', { falar: false });
 
-        if (comIntro && d.intro) {
-            await GEO.engine.dialogo({
-                titulo: d.intro.titulo, texto: d.intro.texto, icone: d.intro.icone,
-                botoes: [{ rotulo: 'Vamos lá!', valor: true, principal: true }]
-            });
-        }
-
-        if (d.perguntas) {
-            for (const p of d.perguntas) {
-                const dir = p === 'pista' ? vet[0].dir : p;
-                await perguntar(dir, d);
-            }
-        }
-
-        fase = 'mover';
-        bloqueado = false;
-        const pista = vet ? textoPista(vet) : d.instrucao;
-        ctx.setInstrucao(pista, { falar: false });
-        relato.textContent = pista;
-
-        await new Promise((fim) => { resolverNivel = fim; });
-        resolverNivel = null;
+        const estado = { usados: new Set(), perguntadas: [], comIntro: comIntro };
+        const total = d.rodadas || 2;
+        await E.rodadas({
+            itens: Array.from({ length: total }, (_, k) => k),
+            embaralhar: false,
+            pausa: 350,
+            jogar: (item, i, tot) => jogarRodada(d, i, tot, estado)
+        });
         fase = 'fim';
 
-        return GEO.engine.nivelConcluido({
+        return E.nivelConcluido({
             slug: SLUG, nivel: n,
-            estrelas: GEO.engine.calcularEstrelas(desafio.erros),
+            estrelas: E.calcularEstrelas(desafio.erros),
             curiosidade: d.curiosidade,
             termos: d.termosDesbloqueados
         });
@@ -725,14 +976,7 @@
 
     // ---------- Fluxo do jogo ----------
     const total = C.niveis.length;
-    const jaJogou = Object.keys(GEO.state.getJogo(SLUG).niveis || {}).length > 0;
-    if (ctx.nivelInicial === 1 && !jaJogou) {
-        await GEO.engine.dialogo({
-            titulo: 'Bem-vindo, ' + ctx.personagem().tratamento + '!',
-            texto: C.instrucaoGeral, icone: '🧭',
-            botoes: [{ rotulo: 'Vamos lá!', valor: true, principal: true }]
-        });
-    }
+    if (ctx.primeiraVez && ctx.nivelInicial === 1) await E.abertura({ slug: SLUG });
 
     let n = ctx.nivelInicial;
     let repetindo = false;
@@ -741,7 +985,7 @@
         repetindo = resp === 'repetir';
         if (!repetindo) n += 1;
     }
-    await GEO.engine.quizFinal({ slug: SLUG });
+    await E.quizFinal({ slug: SLUG });
 })();
 </script>
 </body>
