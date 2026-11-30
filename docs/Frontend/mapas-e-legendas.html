@@ -32,7 +32,8 @@
       .campo { grid-template-columns: minmax(0, 1fr) minmax(230px, 290px); }
     }
     .pn-mapa { padding: 8px; }
-    .mapa-wrap { margin: 0 auto; width: min(100%, calc((100vh - 70px) * 1.3333)); width: min(100%, calc((100dvh - 70px) * 1.3333)); min-width: 0; }
+    .mapa-wrap { margin: 0 auto; width: min(100%, calc(var(--livre, 70vh) * 1.3333)); min-width: 0; }
+    .pn-mapa > summary { display: none; }
     .mapa-wrap svg.mapa { display: block; width: 100%; height: auto; border: 3px solid var(--madeira); border-radius: 8px; background: #7cc4f0; }
     .mapa-wrap svg.mapa image { image-rendering: pixelated; }
     .mapa-wrap, .leg, .banco, .slot, .carta, .controles, .opcoes { -webkit-user-select: none; user-select: none; }
@@ -53,14 +54,20 @@
       display: flex; align-items: center; min-height: var(--alvo-min);
       padding: 4px 14px; font-size: 1.25rem; font-weight: 600; color: var(--madeira); cursor: pointer;
     }
+    .leg-tit { display: none; margin: 0; font-size: 1rem; font-weight: 600; color: var(--madeira); }
     .legenda__corpo { padding: 0 12px 12px; }
     .leg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; list-style: none; margin: 0; padding: 0; }
-    .leg li { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 1.125rem; line-height: 1.15; min-width: 0; }
+    .leg li { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 1.125rem; line-height: 1.15; min-width: 0; border-radius: 8px; }
+    .leg li > span { min-width: 0; overflow-wrap: break-word; }
     .leg-sim { width: 36px; height: 36px; flex: none; }
     .leg--slots { grid-template-columns: minmax(0, 1fr); gap: 8px; }
     .leg--slots li { min-height: 52px; }
     .leg-nome { flex: 1 1 40%; font-weight: 600; }
-    .banco { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; padding-bottom: 12px; border-bottom: 3px dotted var(--pergaminho-linha); }
+    .banco {
+      position: sticky; top: 0; z-index: 6;
+      display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; padding: 6px 0 12px;
+      background: var(--pergaminho); border-bottom: 3px dotted var(--pergaminho-linha);
+    }
     .banco__titulo { flex-basis: 100%; margin: 0; font-size: 1rem; font-weight: 600; color: var(--tinta-suave); }
     .chip-banco {
       appearance: none; min-height: 52px; padding: 6px 14px;
@@ -72,7 +79,7 @@
     .chip-banco[hidden] { display: none !important; }
     .slot {
       appearance: none; flex: 1; min-height: 52px; min-width: 0; padding: 4px 8px;
-      font-size: 1rem; font-weight: 400; color: var(--tinta-suave); background: #ffffff;
+      font-size: 1rem; font-weight: 400; line-height: 1.15; color: var(--tinta-suave); background: #ffffff;
       border: 3px dashed var(--madeira-clara); border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 6px;
     }
     .slot--sim { flex: 0 0 60px; width: 60px; height: 60px; min-height: 60px; padding: 2px; }
@@ -90,45 +97,95 @@
     .dpad .b-baixo { grid-column: 2; grid-row: 2; }
     .dpad .b-dir { grid-column: 3; grid-row: 2; }
     .controles__acoes { display: grid; gap: 6px; flex: 1; min-width: 130px; }
-    .status-rota { margin: 0; font-size: 1.125rem; font-weight: 600; }
+    .controles__botoes { display: grid; gap: 6px; }
+    .status-rota { margin: 0; font-size: 1.125rem; font-weight: 600; line-height: 1.2; }
 
     /* ---------- Perguntas (metros, rota mais curta) ---------- */
-    .pergunta h2 { margin: 0 0 8px; font-size: 1.125rem; line-height: 1.35; }
-    .opcoes { display: grid; gap: 8px; }
-    .opcoes .geo-btn { justify-content: flex-start; text-align: left; }
-    .opcoes .geo-btn.certa { background: #e3f5e1; border-color: var(--verde); }
-    .opcoes .geo-btn.tentada { background: #fff0d6; border-color: var(--laranja); }
-    .retorno { margin: 8px 0 0; min-height: 1.4em; font-weight: 600; }
+    .perg-slot:empty { display: none; }
+    .perg-slot { padding: 10px 12px; }
+    .perg-slot .geo-pergunta { gap: 6px; }
+    .perg-slot .geo-pergunta__icone { display: none; }
+    .perg-slot .geo-pergunta__retorno { min-height: 0; }
+    .perg-slot .geo-pergunta__texto { font-size: 1.125rem; }
+    .perg-slot .geo-pergunta__opcoes .geo-btn { justify-content: center; text-align: center; }
 
-    /* ---------- Nível 1: dois desenhos ---------- */
-    .cartas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 640px; margin: 0 auto; }
+    /* ---------- Nível 1: três desenhos ---------- */
+    .cartas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 760px; margin: 0 auto; }
     .carta {
       appearance: none; display: grid; gap: 6px; padding: 8px; font: inherit; color: var(--tinta);
-      background: #ffffff; border: 4px solid var(--madeira); border-radius: 14px; box-shadow: var(--sombra); cursor: pointer;
+      background: #ffffff; border: 4px solid var(--madeira); border-radius: 14px; box-shadow: var(--sombra); cursor: pointer; min-width: 0;
     }
     .carta svg { width: 100%; height: auto; display: block; border-radius: 8px; }
-    .carta__rot { font-size: 1.125rem; font-weight: 600; }
+    .carta__rot { font-size: 1.125rem; font-weight: 600; line-height: 1.2; }
     .carta.certa { border-color: var(--verde); background: #e3f5e1; }
     .carta.tentada { border-color: var(--laranja); background: #fff0d6; }
     .carta[aria-disabled="true"] { cursor: default; }
-    .passaro { text-align: center; font-size: 2.25rem; line-height: 1; margin: 0 0 6px; }
-    .n1-rodape { max-width: 640px; margin: 12px auto 0; display: grid; gap: 10px; justify-items: center; text-align: center; }
+    .passaro { text-align: center; font-size: 2rem; line-height: 1; margin: 0 0 6px; }
+    .n1-rodape { max-width: 760px; margin: 12px auto 0; display: grid; gap: 10px; justify-items: center; text-align: center; }
     .n1-rodape p { margin: 0; font-size: 1.125rem; font-weight: 600; }
     .cabeca-capitao { display: inline-block; vertical-align: middle; }
 
+    /* Telas largas, níveis de arrastar: mapa menor (apoio) e legenda mais larga, com os espaços em 2 colunas */
+    @media (min-width: 600px) {
+      .campo--legenda { grid-template-columns: minmax(0, 1fr) minmax(300px, 440px); }
+      .campo--legenda .mapa-wrap { width: min(100%, 440px); }
+      .campo--legenda .leg--slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    /* No celular em pé: a legenda vira uma tira compacta (3 colunas) e o título deixa de ser botão */
     @media (max-width: 599px) {
       /* a mesma instrução já aparece no cabeçalho; economiza altura no celular em pé */
       .tarefa { display: none; }
+      .legenda > summary { display: none; }
+      .leg-tit { display: block; margin: 0 0 4px; }
+      .legenda__corpo { padding: 6px 10px 8px; }
+      .campo { gap: 8px; }
+      .lado { gap: 8px; }
+      .leg:not(.leg--slots) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 6px; }
+      .leg:not(.leg--slots) li { flex-direction: column; justify-content: flex-start; text-align: center; min-height: 0; font-size: 1rem; font-weight: 600; gap: 1px; }
+      .leg:not(.leg--slots) li > span { overflow-wrap: normal; }
+      .leg:not(.leg--slots) .leg-sim { width: 30px; height: 30px; }
+      .controles { padding: 8px; }
+      .controles__linha { flex-wrap: nowrap; gap: 8px; }
+      .controles__acoes { min-width: 0; }
+      .status-rota { font-size: 1rem; }
+      .leg--slots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .leg--slots li { gap: 5px; }
+      .leg--slots li .slot { padding: 2px 4px; }
+      .perg-slot .geo-pergunta__opcoes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .perg-slot .geo-pergunta__opcoes .geo-btn { padding: 6px 4px; font-size: 1rem; }
+      .campo--recolhe .lado { order: -1; }
+      .campo--recolhe .pn-mapa > summary {
+        display: flex; align-items: center; min-height: var(--alvo-min); padding: 2px 8px;
+        font-size: 1.125rem; font-weight: 600; color: var(--madeira); cursor: pointer;
+      }
+      .campo--recolhe .pn-mapa:not([open]) { padding-block: 4px; }
+      .carta { padding: 6px; }
+      .cartas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .cartas .carta:nth-child(3) { grid-column: 1 / -1; width: calc(50% - 4px); justify-self: center; }
+      .passaro { display: none; }
+      .n1-rodape { margin-top: 8px; gap: 6px; }
     }
     @media (max-width: 420px) {
       .geo-jogo { padding-inline: 8px; }
       .pn-mapa { padding: 5px; }
-      .legenda__corpo { padding: 0 8px 10px; }
-      .leg li { font-size: 1.0625rem; }
+    }
+    /* Altura baixa (celular deitado e telas largas e baixas): economiza espaço vertical */
+    @media (max-height: 820px) and (min-width: 600px) {
+      .tarefa { display: none; }
     }
     @media (max-height: 520px) and (orientation: landscape) {
-      .tarefa { margin-bottom: 8px; padding: 6px 12px; font-size: 1.125rem; }
-      .mapa-wrap { width: min(100%, calc((100vh - 112px) * 1.3333)); width: min(100%, calc((100dvh - 112px) * 1.3333)); }
+      .leg li { font-size: 1rem; }
+      .passaro { display: none; }
+      .cartas { max-width: 540px; gap: 8px; }
+      .n1-rodape { margin-top: 6px; }
+      .tarefa { display: block; margin-bottom: 8px; padding: 6px 12px; font-size: 1.125rem; }
+      .campo--legenda { grid-template-columns: minmax(0, 1fr); }
+      .campo--legenda .lado { order: -1; }
+      .campo--legenda .legenda__corpo { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 10px; align-items: start; padding-top: 8px; }
+      .campo--legenda .banco { margin: 0; border-bottom: 0; }
+      .campo--legenda .leg-tit { grid-column: 1 / -1; display: block; margin: 0; }
+      .campo--legenda .leg--slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .campo--legenda .legenda > summary { display: none; }
     }
   </style>
 </head>
@@ -229,9 +286,10 @@
 
     <!-- Níveis 2 a 8: mapa + lado (controles, perguntas, legenda) -->
     <div id="campo" class="campo" hidden>
-      <section class="geo-painel pn-mapa" aria-label="Mapa">
+      <details id="mapa-det" class="geo-painel pn-mapa" open>
+        <summary>🗺️ Ver o mapa</summary>
         <div id="mapa-box"></div>
-      </section>
+      </details>
       <aside class="lado">
         <div id="controles" class="geo-painel controles" hidden>
           <div class="controles__linha">
@@ -242,20 +300,19 @@
               <button type="button" class="geo-btn b-dir" data-dir="direita" aria-label="Ir para a direita">▶</button>
             </div>
             <div class="controles__acoes">
-              <button type="button" class="geo-btn geo-btn--secundario" id="b-desfazer">↩ Desfazer</button>
-              <button type="button" class="geo-btn geo-btn--secundario" id="b-recomecar">🔄 Recomeçar</button>
+              <p id="status-rota" class="status-rota" aria-live="polite"></p>
+              <div class="controles__botoes">
+                <button type="button" class="geo-btn geo-btn--secundario" id="b-desfazer">↩ Voltar</button>
+                <button type="button" class="geo-btn geo-btn--secundario" id="b-recomecar">🔄 Recomeçar</button>
+              </div>
             </div>
           </div>
-          <p id="status-rota" class="status-rota" aria-live="polite"></p>
         </div>
-        <div id="pergunta" class="geo-painel pergunta" hidden>
-          <h2 id="perg-texto" tabindex="-1"></h2>
-          <div id="perg-opcoes" class="opcoes" role="group" aria-labelledby="perg-texto"></div>
-          <p id="perg-retorno" class="retorno" aria-live="polite"></p>
-        </div>
+        <div id="perg-slot" class="geo-painel perg-slot"></div>
         <details id="legenda-det" class="geo-painel legenda" open>
           <summary id="legenda-resumo">📜 Legenda</summary>
           <div class="legenda__corpo">
+            <h2 class="leg-tit">📜 Legenda</h2>
             <div id="banco" class="banco" hidden></div>
             <ul id="legenda" class="leg"></ul>
           </div>
@@ -282,8 +339,7 @@
     const ROWS = L.length, COLS = L[0].length;
     const $ = (id) => document.getElementById(id);
     const sub = (t, o) => String(t).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] !== undefined ? o[k] : m));
-    const esperar = (ms) => new Promise((r) => setTimeout(r, E.ehMovimentoReduzido() ? 0 : ms));
-    const ctx = await E.iniciarJogo({ slug: SLUG, totalNiveis: C.niveis.length });
+        const ctx = await E.iniciarJogo({ slug: SLUG, totalNiveis: C.niveis.length });
 
     /* ==================================================================
      * Utilidades de mapa
@@ -389,7 +445,7 @@
       }
       return '<svg class="mapa" viewBox="0 0 ' + COLS * U + ' ' + ROWS * U + '" role="img" aria-label="' + C.mapa.descricao + '" xmlns="http://www.w3.org/2000/svg">' +
         '<g>' + base + '</g><g fill="none" stroke-linecap="round">' + margens + '</g><g>' + estradas + '</g><g>' + trilhos + '</g><g>' + pontes + '</g><g>' + predios + '</g><g>' + extras + '</g>' + grade +
-        '<g id="m-destaque" pointer-events="none"></g><g id="m-marcas" pointer-events="none"></g><g id="m-rotas" pointer-events="none"></g><g id="m-token" pointer-events="none"></g>' +
+        '<g id="m-destaque" pointer-events="none"></g><g id="m-marcas" pointer-events="none"></g><g id="m-rotas" pointer-events="none"></g><g id="m-vizinhas" pointer-events="none"></g><g id="m-token" pointer-events="none"></g>' +
         '<g id="m-celulas">' + cels + '</g></svg>';
     }
 
@@ -425,11 +481,14 @@
       g.innerHTML = s;
     }
 
+    const marcadas = new Set();
     function marcar(r, c) {
       const g = $('m-marcas');
-      if (!g) return;
+      if (!g) return null;
+      marcadas.add(r + ',' + c);
       g.insertAdjacentHTML('beforeend', '<g transform="translate(' + cx(c) + ',' + cy(r) + ')"><circle r="19" fill="none" stroke="#ffffff" stroke-width="7"/><circle r="19" fill="none" stroke="#2e7d32" stroke-width="4"/>' +
         '<circle cx="14" cy="-14" r="9" fill="#2e7d32" stroke="#ffffff" stroke-width="2"/><path d="M9.5 -14l3 3.2 6-7" stroke="#ffffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>');
+      return g.lastElementChild;
     }
 
     function tokenSvg(r, c, escala) {
@@ -446,7 +505,7 @@
     }
 
     /* ==================================================================
-     * Legenda
+     * Legenda e layout
      * ================================================================ */
     function listaLegenda(sel) {
       return sel === 'todas' || !sel ? C.ordemLegenda : sel;
@@ -459,7 +518,30 @@
       $('banco').textContent = '';
     }
     const mqLargo = window.matchMedia('(min-width: 600px)');
-    function abrirLegenda(aberta) { $('legenda-det').open = aberta || mqLargo.matches; }
+    function abrirLegenda() { $('legenda-det').open = true; }
+    const cabEl = $('geo-cabecalho');
+    let temEscala = false;
+    function medir() {
+      const curto = window.innerHeight <= 520 && window.innerWidth >= 600;
+      let livre = curto ? window.innerHeight - 100 : window.innerHeight - cabEl.offsetHeight - 72 - (temEscala ? 32 : 0);
+      const t = $('tarefa');
+      if (!curto && t.offsetParent) livre -= t.offsetHeight + 12;
+      document.documentElement.style.setProperty('--livre', Math.max(220, livre) + 'px');
+    }
+    window.addEventListener('resize', medir);
+    // objetivo recolhido nas telas largas: sobra mais altura para o mapa e a legenda
+    (function () {
+      const ob = document.querySelector('.geo-cab__obj');
+      if (ob && window.innerWidth >= 600 && window.innerHeight <= 900) ob.open = false;
+    })();
+    mqLargo.addEventListener('change', () => { if (mqLargo.matches) $('mapa-det').open = true; });
+    // modoLegenda: níveis de arrastar. O mapa é apoio (recolhido no celular em pé) e o banco fica junto dos espaços.
+    function configurarCampo(modoLegenda) {
+      const campo = $('campo');
+      campo.classList.toggle('campo--legenda', !!modoLegenda);
+      campo.classList.toggle('campo--recolhe', !!modoLegenda);
+      $('mapa-det').open = !modoLegenda || window.innerWidth >= 600;
+    }
 
     /* ==================================================================
      * Estado de execução de um nível
@@ -472,14 +554,17 @@
       E.pararFala();
       destacar(null);
       $('controles').hidden = true;
-      $('pergunta').hidden = true;
+      $('perg-slot').textContent = '';
       $('banco').hidden = true;
       $('n1').hidden = true; $('n1').textContent = '';
+      const campo = $('campo');
+      campo.classList.remove('campo--legenda', 'campo--recolhe');
     }
     let jaRolou = false;
     function tarefa(texto) {
       $('tarefa').textContent = texto;
       ctx.setInstrucao(texto, { falar: false });
+      medir();
       // celular deitado: o cabeçalho ocupa a tela toda; leva a instrução e o mapa para o topo
       if (!jaRolou) {
         jaRolou = true;
@@ -488,9 +573,17 @@
     }
     let redesenharToken = null;
     ctx.onTrocaPersonagem(() => { if (redesenharToken) redesenharToken(); });
+    function sinalErro(r, c) {
+      const g = $('m-marcas');
+      g.insertAdjacentHTML('beforeend', '<g transform="translate(' + cx(c) + ',' + cy(r) + ')"><rect x="-19" y="-19" width="38" height="38" rx="6" fill="rgba(255,255,255,0.4)" stroke="#e8590c" stroke-width="4" stroke-dasharray="6 4"/>' +
+        '<path d="M-7 -7L7 7M7 -7L-7 7" stroke="#e8590c" stroke-width="4" stroke-linecap="round"/></g>');
+      const el = g.lastElementChild;
+      setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 800);
+      return el;
+    }
 
     /* ==================================================================
-     * Nível 1: desenhos visto de lado × visto de cima
+     * Nível 1: três desenhos (de lado, de cima, de cima de OUTRO objeto)
      * ================================================================ */
     const obj = {
       casa: {
@@ -520,6 +613,53 @@
           '<rect x="66" y="28" width="28" height="16" rx="3" fill="#d6efff" stroke="#0e3a66" stroke-width="2"/>' +
           '<rect x="66" y="46" width="28" height="26" fill="#18568f"/><rect x="66" y="74" width="28" height="12" rx="3" fill="#d6efff" stroke="#0e3a66" stroke-width="2"/>' +
           '<g fill="#2b2118"><rect x="54" y="20" width="7" height="18" rx="2"/><rect x="99" y="20" width="7" height="18" rx="2"/><rect x="54" y="80" width="7" height="18" rx="2"/><rect x="99" y="80" width="7" height="18" rx="2"/></g>'
+      },
+      barco: {
+        lado: '<path d="M80 12v64" stroke="#2b2118" stroke-width="3"/>' +
+          '<path d="M80 16L44 72h36z" fill="#ffffff" stroke="#2b2118" stroke-width="2" stroke-linejoin="round"/>' +
+          '<path d="M86 28l34 44H86z" fill="#fff6dc" stroke="#2b2118" stroke-width="2" stroke-linejoin="round"/>' +
+          '<path d="M24 76h112l-18 24H44z" fill="#c8321f" stroke="#4a140c" stroke-width="3" stroke-linejoin="round"/>',
+        cima: '<path d="M80 6C110 26 114 72 104 112H56C46 72 50 26 80 6z" fill="#c8321f" stroke="#4a140c" stroke-width="3" stroke-linejoin="round"/>' +
+          '<path d="M80 18C98 34 100 72 95 104H65C60 72 62 34 80 18z" fill="#e9c88a" stroke="#4a140c" stroke-width="2"/>' +
+          '<rect x="69" y="62" width="22" height="22" rx="3" fill="#ffffff" stroke="#2b2118" stroke-width="2"/>' +
+          '<circle cx="80" cy="44" r="5" fill="#2b2118"/>'
+      },
+      ponte: {
+        lado: '<rect x="14" y="54" width="132" height="12" fill="#b9854a" stroke="#3e2a1a" stroke-width="3"/>' +
+          '<rect x="44" y="66" width="12" height="42" fill="#8b5a2b" stroke="#3e2a1a" stroke-width="2"/><rect x="104" y="66" width="12" height="42" fill="#8b5a2b" stroke="#3e2a1a" stroke-width="2"/>' +
+          '<path d="M14 38h132M26 38v16M52 38v16M80 38v16M108 38v16M134 38v16" stroke="#3e2a1a" stroke-width="3" stroke-linecap="round"/>',
+        cima: '<rect x="60" y="14" width="40" height="92" fill="#b9854a" stroke="#3e2a1a" stroke-width="3"/>' +
+          '<path d="M60 26h40M60 38h40M60 50h40M60 62h40M60 74h40M60 86h40M60 98h40" stroke="#7a5230" stroke-width="2"/>' +
+          '<path d="M60 14v92M100 14v92" stroke="#3e2a1a" stroke-width="5"/>'
+      },
+      escola: {
+        lado: '<rect x="26" y="56" width="108" height="46" fill="#f6c945" stroke="#5c4033" stroke-width="3"/>' +
+          '<path d="M20 58L80 24L140 58z" fill="#d98a1f" stroke="#5c4033" stroke-width="3" stroke-linejoin="round"/>' +
+          '<rect x="70" y="72" width="20" height="30" fill="#5c4033"/>' +
+          '<rect x="34" y="66" width="20" height="18" fill="#bfe3fb" stroke="#5c4033" stroke-width="2"/><rect x="106" y="66" width="20" height="18" fill="#bfe3fb" stroke="#5c4033" stroke-width="2"/>' +
+          '<path d="M80 24V8" stroke="#2b2118" stroke-width="3"/><path d="M80 8h20l-6 6 6 6H80z" fill="#c8321f" stroke="#2b2118" stroke-width="1.5" stroke-linejoin="round"/>',
+        cima: '<rect x="26" y="20" width="108" height="80" fill="#d98a1f" stroke="#5c4033" stroke-width="3"/>' +
+          '<rect x="29" y="23" width="102" height="35" fill="#f0a53a"/><path d="M26 60h108" stroke="#5c4033" stroke-width="3"/>' +
+          '<path d="M80 60L62 52v16z" fill="#c8321f" stroke="#2b2118" stroke-width="1.5" stroke-linejoin="round"/><circle cx="80" cy="60" r="4" fill="#2b2118"/>'
+      }
+    };
+    const CEU = '<rect width="160" height="120" fill="#cfeeff"/>';
+    const FUNDOS = {
+      lado: CEU + '<rect y="98" width="160" height="22" fill="#8fcc5a"/>',
+      cima: '<rect width="160" height="120" fill="#a9d870"/>',
+      carro: {
+        lado: CEU + '<rect y="90" width="160" height="30" fill="#8a8782"/>',
+        cima: '<rect width="160" height="120" fill="#8a8782"/>'
+      },
+      barco: {
+        lado: CEU + '<rect y="84" width="160" height="36" fill="#2b78c2"/><path d="M12 96q5-4 10 0t10 0M110 108q5-4 10 0t10 0" stroke="#d9efff" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
+        cima: '<rect width="160" height="120" fill="#2b78c2"/><path d="M14 20q5-4 10 0t10 0M122 30q5-4 10 0t10 0M16 98q5-4 10 0t10 0M124 104q5-4 10 0t10 0" stroke="#d9efff" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+      },
+      ponte: {
+        lado: CEU + '<rect y="70" width="160" height="50" fill="#8fd0f5"/><path d="M60 84q6-4 12 0t12 0M92 100q6-4 12 0t12 0" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+          '<rect y="66" width="26" height="54" fill="#8fcc5a"/><rect x="134" y="66" width="26" height="54" fill="#8fcc5a"/>',
+        cima: '<rect width="160" height="120" fill="#a9d870"/><rect y="34" width="160" height="52" fill="#8fd0f5"/>' +
+          '<path d="M6 50q6-4 12 0t12 0M118 50q6-4 12 0t12 0M10 72q6-4 12 0t12 0M120 72q6-4 12 0t12 0" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
       }
     };
     function desenho(nome, vista) {
@@ -533,51 +673,62 @@
           '<g transform="translate(-6,-4) scale(.62)">' + obj.casa.cima + '</g><g transform="translate(84,-14) scale(.56)">' + obj.arvore.cima + '</g>' +
           '<g transform="translate(88,87) rotate(90) scale(.42) translate(-80,-60)">' + obj.carro.cima + '</g>';
       }
-      const fundo = nome === 'carro'
-        ? (vista === 'lado' ? '<rect width="160" height="120" fill="#cfeeff"/><rect y="90" width="160" height="30" fill="#8a8782"/>' : '<rect width="160" height="120" fill="#8a8782"/><path d="M80 0v120" stroke="#fff6dc" stroke-width="3" stroke-dasharray="10 8" opacity="0"/>')
-        : (vista === 'lado' ? '<rect width="160" height="120" fill="#cfeeff"/><rect y="98" width="160" height="22" fill="#8fcc5a"/>' : '<rect width="160" height="120" fill="#a9d870"/>');
-      return fundo + obj[nome][vista];
+      const f = FUNDOS[nome] ? FUNDOS[nome][vista] : FUNDOS[vista];
+      return f + obj[nome][vista];
     }
 
     async function nivelVistas(dados, desafio) {
       $('campo').hidden = true;
       const n1 = $('n1');
       n1.hidden = false;
-      for (let i = 0; i < dados.rodadas.length; i++) {
-        const rod = dados.rodadas[i];
-        tarefa(rod.pergunta);
-        const ordem = E.embaralhar(['cima', 'lado']);
-        n1.innerHTML = '<p class="passaro" aria-hidden="true">🐦</p><div class="cartas" role="group" aria-label="' + rod.pergunta + '">' +
-          ordem.map((v, k) => '<button type="button" class="carta" data-v="' + v + '" aria-label="' + sub(TX.cartaRotulo, { n: k + 1 }) + ': ' + rod.desc[v] + '">' +
-            '<svg viewBox="0 0 160 120" aria-hidden="true" focusable="false">' + desenho(rod.objeto, v) + '</svg><span class="carta__rot">' + sub(TX.cartaRotulo, { n: k + 1 }) + '</span></button>').join('') +
-          '</div><div class="n1-rodape"><p id="n1-retorno" aria-live="polite"></p></div>';
-        const cartas = Array.from(n1.querySelectorAll('.carta'));
-        await new Promise((fim) => {
-          cartas.forEach((b) => b.addEventListener('click', () => {
-            if (E.dialogoAberto() || b.getAttribute('aria-disabled') === 'true') return;
-            if (b.dataset.v === 'cima') {
-              cartas.forEach((x) => {
-                x.setAttribute('aria-disabled', 'true');
-                x.querySelector('.carta__rot').textContent = x.dataset.v === 'cima' ? '✔ ' + TX.vistaCartaCima : TX.vistaCartaLado;
-              });
-              b.classList.add('certa');
-              desafio.acerto(TX.vistaCerta);
-              const ult = i === dados.rodadas.length - 1;
-              $('n1-retorno').textContent = rod.explicacao;
-              const prox = document.createElement('button');
-              prox.type = 'button';
-              prox.className = 'geo-btn geo-btn--principal';
-              prox.textContent = ult ? TX.ultimoDesenho : TX.proximoDesenho;
-              prox.addEventListener('click', fim);
-              n1.querySelector('.n1-rodape').appendChild(prox);
-              prox.focus();
-            } else {
-              b.classList.add('tentada');
-              desafio.erro(TX.vistaErrada);
-            }
-          }));
-        });
-      }
+      const todas = dados.rodadas;
+      await E.rodadas({
+        itens: todas, quantidade: dados.quantidade,
+        jogar: async (rod, i, total) => {
+          tarefa(rod.pergunta);
+          desafio.setDica(rod.dica || dados.dica);
+          // 3 desenhos: o certo (de cima), o mesmo objeto de lado e outro objeto de cima
+          const cand = todas.filter((x) => x.objeto !== rod.objeto && x.objeto !== 'cena' && !(rod.evitar || []).includes(x.objeto) && !(x.evitar || []).includes(rod.objeto));
+          const outro = E.sortear(cand);
+          const ordem = E.embaralhar([
+            { tipo: 'cima', objeto: rod.objeto, vista: 'cima', desc: rod.desc.cima },
+            { tipo: 'lado', objeto: rod.objeto, vista: 'lado', desc: rod.desc.lado },
+            { tipo: 'outro', objeto: outro.objeto, vista: 'cima', desc: outro.desc.cima }
+          ]);
+          n1.innerHTML = '<p class="passaro" aria-hidden="true">🐦</p><div class="cartas" role="group" aria-label="' + rod.pergunta + '">' +
+            ordem.map((cd, k) => '<button type="button" class="carta" data-t="' + cd.tipo + '" aria-label="' + sub(TX.cartaRotulo, { n: k + 1 }) + ': ' + cd.desc + '">' +
+              '<svg viewBox="0 0 160 120" aria-hidden="true" focusable="false">' + desenho(cd.objeto, cd.vista) + '</svg><span class="carta__rot">' + sub(TX.cartaRotulo, { n: k + 1 }) + '</span></button>').join('') +
+            '</div><div class="n1-rodape"><p id="n1-retorno" aria-live="polite"></p></div>';
+          const cartas = Array.from(n1.querySelectorAll('.carta'));
+          E.gradeNavegavel(n1.querySelector('.cartas'), '.carta', { colunas: 3 });
+          if (!E.dialogoAberto()) cartas[0].focus({ preventScroll: true });
+          await new Promise((fim) => {
+            cartas.forEach((b, k) => b.addEventListener('click', () => {
+              if (E.dialogoAberto() || b.getAttribute('aria-disabled') === 'true') return;
+              if (b.dataset.t === 'cima') {
+                cartas.forEach((x, m) => {
+                  x.setAttribute('aria-disabled', 'true');
+                  const t = x.dataset.t;
+                  x.querySelector('.carta__rot').textContent = t === 'cima' ? '✔ ' + TX.vistaCartaCima : (t === 'lado' ? TX.vistaCartaLado : sub(TX.vistaCartaOutro, { outro: outro.rotulo }));
+                });
+                b.classList.add('certa');
+                desafio.acerto(TX.vistaCerta, { el: b });
+                $('n1-retorno').textContent = rod.explicacao;
+                const prox = document.createElement('button');
+                prox.type = 'button';
+                prox.className = 'geo-btn geo-btn--principal';
+                prox.textContent = i === total - 1 ? TX.ultimoDesenho : TX.proximoDesenho;
+                prox.addEventListener('click', fim);
+                n1.querySelector('.n1-rodape').appendChild(prox);
+                prox.focus();
+              } else {
+                b.classList.add('tentada');
+                desafio.erro(b.dataset.t === 'lado' ? TX.vistaErrada : sub(TX.vistaOutro, { outro: outro.rotulo, este: rod.rotulo }), { el: b });
+              }
+            }));
+          });
+        }
+      });
     }
 
     /* ==================================================================
@@ -585,14 +736,22 @@
      * ================================================================ */
     async function nivelAchar(dados, desafio) {
       $('campo').hidden = false;
+      configurarCampo(false);
       const svg = prepararMapa({ interativo: true });
       legendaCompleta(dados.legenda);
-      abrirLegenda(true);
-      const grade = E.gradeNavegavel(svg.querySelector('#m-celulas'), 'rect.celula', { colunas: COLS });
-      void grade;
+      abrirLegenda();
+      E.gradeNavegavel(svg.querySelector('#m-celulas'), 'rect.celula', { colunas: COLS });
       const ac = new AbortController();
       aoLimpar(() => ac.abort());
-      let rod = null, pendentes = [], terminou = null;
+      let rod = null, pendentes = [], terminou = null, achados = 0;
+      function acertou(r, c, id, ultimo) {
+        const g = marcar(r, c);
+        const li = $('legenda').querySelector('li[data-id="' + id + '"]');
+        if (ultimo) desafio.acerto(sub(TX.achouUm, { nome: nomeDe(id) }), { el: g });
+        else { E.feedbackAcerto(g, { tom: achados }); E.toast('✔ ' + sub(TX.achouUm, { nome: nomeDe(id) }), 'sucesso'); }
+        // o símbolo no mapa e o item da legenda piscam juntos
+        if (li) E.feedbackAcerto(li, { som: false });
+      }
       svg.addEventListener('click', (ev) => {
         const cel = ev.target.closest ? ev.target.closest('.celula') : null;
         if (!cel || !rod || !terminou || E.dialogoAberto()) return;
@@ -602,24 +761,32 @@
         const ok = pendentes.findIndex((a) => a.id === id && noCelula(a));
         if (ok >= 0) {
           const a = pendentes.splice(ok, 1)[0];
-          marcar(r, c);
-          if (pendentes.length === 0) { const f = terminou; terminou = null; desafio.acerto(sub(TX.achouUm, { nome: nomeDe(a.id) })); f(); }
-          else E.toast('✔ ' + sub(TX.achouUm, { nome: nomeDe(a.id) }), 'sucesso');
+          achados += 1;
+          if (pendentes.length === 0) { const f = terminou; terminou = null; acertou(r, c, a.id, true); f(); }
+          else acertou(r, c, a.id, false);
           return;
         }
-        if (rod.alvos.some((a) => a.id === id && !pendentes.includes(a) && noCelula(a))) { E.toast(TX.achouRepetido, 'info'); return; }
+        if (marcadas.has(r + ',' + c)) { E.toast(TX.achouRepetido, 'info'); return; }
+        const sinal = sinalErro(r, c);
         const mesmo = pendentes.find((a) => a.id === id);
-        if (mesmo && mesmo.erroEspecifico) desafio.erro(mesmo.erroEspecifico);
-        else desafio.erro(sub(TX.achouErrado, { nome: nomeDe(id), alvo: pendentes.map((a) => nomeDe(a.id)).join(' / ') }));
+        if (mesmo && mesmo.erroEspecifico) desafio.erro(mesmo.erroEspecifico, { el: sinal });
+        else if (rod.alvos.some((a) => a.id === id && !pendentes.includes(a))) desafio.erro(TX.achouRepetido, { el: sinal });
+        else desafio.erro(sub(TX.achouErrado, { como: C.simbolos[id].como, pista: pendentes.map((a) => C.simbolos[a.id].pista).join(' ou ') }), { el: sinal });
       }, { signal: ac.signal });
-      for (const r of dados.rodadas) {
-        rod = r;
-        tarefa(r.texto);
-        $('m-marcas').textContent = '';
-        pendentes = r.alvos.map((a) => Object.assign({}, a));
-        await new Promise((fim) => { terminou = fim; });
-        await esperar(900);
-      }
+      await E.rodadas({
+        itens: dados.rodadas, quantidade: dados.quantidade,
+        jogar: async (r, i, total) => {
+          rod = r;
+          tarefa(r.texto);
+          desafio.setDica(r.dica || dados.dica);
+          $('m-marcas').textContent = '';
+          marcadas.clear();
+          achados = 0;
+          pendentes = r.alvos.map((a) => Object.assign({}, a));
+          await new Promise((fim) => { terminou = fim; });
+          if (i === total - 1) await E.esperar(500);
+        }
+      });
     }
 
     /* ==================================================================
@@ -628,12 +795,15 @@
     async function nivelLegendaSlots(dados, desafio) {
       const inverso = dados.tipo === 'legenda-simbolo';
       $('campo').hidden = false;
+      configurarCampo(true);
       prepararMapa({});
       tarefa(dados.instrucao);
-      abrirLegenda(true);
+      abrirLegenda();
+      const itens = E.sortear(dados.itens, dados.quantidade || dados.itens.length);
+      const total = itens.length;
       const ul = $('legenda');
       ul.className = 'leg leg--slots';
-      ul.innerHTML = dados.itens.map((id) => {
+      ul.innerHTML = itens.map((id) => {
         const s = C.simbolos[id];
         return inverso
           ? '<li><span class="leg-nome">' + s.nome + '</span><button type="button" class="slot slot--sim" data-id="' + id + '" aria-label="' + sub(TX.espacoSimboloAria, { nome: s.nome }) + '"></button></li>'
@@ -641,21 +811,20 @@
       }).join('');
       const banco = $('banco');
       banco.hidden = false;
-      banco.innerHTML = '<p class="banco__titulo">' + (inverso ? TX.bancoSimbolos : TX.bancoNomes) + '</p>' + E.embaralhar(dados.itens.slice()).map((id) => {
+      banco.innerHTML = '<p class="banco__titulo">' + (inverso ? TX.bancoSimbolos : TX.bancoNomes) + '</p>' + E.embaralhar(itens.slice()).map((id) => {
         const s = C.simbolos[id];
         return inverso
           ? '<button type="button" class="chip-banco chip-banco--sim" data-id="' + id + '" aria-label="' + sub(TX.simboloAria, { desc: s.descricao }) + '">' + simSvg(id, '') + '</button>'
           : '<button type="button" class="chip-banco" data-id="' + id + '">' + s.nome + '</button>';
       }).join('');
       const slots = Array.from(ul.querySelectorAll('.slot'));
-      if (!inverso) {
-        slots.forEach((s) => {
-          const on = () => destacar(s.dataset.id), off = () => destacar(null);
-          s.addEventListener('mouseenter', on); s.addEventListener('focus', on);
-          s.addEventListener('mouseleave', off); s.addEventListener('blur', off);
-        });
-      }
-      let faltam = dados.itens.length;
+      slots.forEach((s) => {
+        const on = () => destacar(s.dataset.id), off = () => destacar(null);
+        s.addEventListener('mouseenter', on); s.addEventListener('focus', on);
+        s.addEventListener('mouseleave', off); s.addEventListener('blur', off);
+      });
+      let faltam = total;
+      ctx.setRodada(1, total);
       let pronto;
       const fim = new Promise((r) => { pronto = r; });
       const dd = E.arrastarSoltar({
@@ -664,8 +833,14 @@
         alvos: '.slot',
         aoSoltar: (item, alvo) => {
           if (alvo.classList.contains('cheio')) { E.toast(TX.jaPronto, 'info'); return false; }
-          if (item.dataset.id !== alvo.dataset.id) { desafio.erro(TX.encaixouErrado); return false; }
           const id = alvo.dataset.id;
+          if (item.dataset.id !== id) {
+            const dItem = C.simbolos[item.dataset.id];
+            desafio.erro(inverso
+              ? sub(TX.encaixouErradoSimbolo, { desc: dItem.descricao, nome: nomeDe(id) })
+              : sub(TX.encaixouErradoNome, { desc: C.simbolos[id].descricao, nome: dItem.nome }), { el: alvo });
+            return false;
+          }
           alvo.classList.add('cheio');
           alvo.disabled = true;
           alvo.classList.remove('geo-alvo');
@@ -674,11 +849,14 @@
           item.hidden = true;
           item.setAttribute('aria-pressed', 'false');
           faltam -= 1;
-          if (faltam === 0) { desafio.acerto(sub(TX.encaixouCerto, { nome: nomeDe(id) })); pronto(); }
+          ctx.setRodada(total - faltam + 1, total);
+          if (faltam === 0) { desafio.acerto(sub(TX.encaixouCerto, { nome: nomeDe(id) }), { el: alvo }); pronto(); }
           else {
+            E.som.tocar('soltar');
+            E.feedbackAcerto(alvo, { som: false });
             E.toast('✔ ' + sub(TX.encaixouCerto, { nome: nomeDe(id) }), 'sucesso');
             const prox = banco.querySelector('.chip-banco:not([hidden])');
-            if (prox) prox.focus();
+            if (prox) prox.focus({ preventScroll: true });
           }
           return true;
         }
@@ -687,7 +865,7 @@
       const primeiro = banco.querySelector('.chip-banco');
       if (primeiro) primeiro.focus({ preventScroll: true });
       await fim;
-      await esperar(600);
+      await E.esperar(700);
     }
 
     /* ==================================================================
@@ -708,169 +886,219 @@
       return Infinity;
     }
 
-    function perguntar(texto, opcoes, explicacao, msgErro, desafio) {
-      const painel = $('pergunta');
-      painel.hidden = false;
-      $('perg-texto').textContent = texto;
-      $('perg-retorno').textContent = '';
-      const box = $('perg-opcoes');
-      box.textContent = '';
-      return new Promise((fim) => {
-        opcoes.forEach((o) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'geo-btn geo-btn--secundario';
-          b.textContent = o.texto;
-          b.addEventListener('click', () => {
-            if (E.dialogoAberto() || b.getAttribute('aria-disabled') === 'true') return;
-            if (o.correta) {
-              Array.from(box.children).forEach((x) => x.setAttribute('aria-disabled', 'true'));
-              b.classList.add('certa');
-              b.textContent = '✔ ' + o.texto;
-              $('perg-retorno').textContent = explicacao;
-              desafio.acerto(explicacao);
-              fim();
-            } else {
-              b.classList.add('tentada');
-              b.setAttribute('aria-disabled', 'true');
-              b.textContent = '↻ ' + o.texto;
-              desafio.erro(msgErro);
-            }
-          });
-          box.appendChild(b);
-        });
-        painel.scrollIntoView({ block: 'nearest', behavior: E.ehMovimentoReduzido() ? 'auto' : 'smooth' });
-        const primeira = box.querySelector('button');
-        if (primeira) primeira.focus({ preventScroll: true });
-      });
-    }
-
     function opcoesMetros(n) {
       const m = C.mapa.metrosPorQuadrado;
-      const cand = [n * m, Math.max(m, (n - 2) * m), (n + 2) * m];
-      if (cand[1] === cand[0]) cand[1] = (n + 1) * m;
-      return E.embaralhar(cand.map((v, i) => ({ texto: sub(TX.opcaoMetros, { m: v }), correta: i === 0 })));
+      const v = [n * m];
+      [(n - 2) * m, (n + 2) * m, (n + 1) * m, (n - 1) * m, (n + 3) * m].forEach((x) => { if (x > 0 && !v.includes(x) && v.length < 3) v.push(x); });
+      return v.map((x) => sub(TX.opcaoMetros, { m: x }));   // a certa é a primeira (o engine embaralha)
     }
 
-    function desenharCaminho(caminho, cor, tracejado, desloc) {
+    function desenharCaminho(caminho, cor, estilo, desloc) {
       const pts = caminho.map((p) => cx(p[1]) + ',' + cy(p[0])).join(' ');
+      const dash = estilo === 'ponto' ? ' stroke-dasharray="0.1 12"' : (estilo ? ' stroke-dasharray="9 7"' : '');
       let s = '<g transform="translate(' + desloc + ',' + desloc + ')" stroke-linecap="round" stroke-linejoin="round">' +
-        '<polyline points="' + pts + '" fill="none" stroke="#ffffff" stroke-width="11"/>' +
-        '<polyline points="' + pts + '" fill="none" stroke="' + cor + '" stroke-width="6"' + (tracejado ? ' stroke-dasharray="9 7"' : '') + '/>';
+        '<polyline points="' + pts + '" fill="none" stroke="#ffffff" stroke-width="' + (estilo === 'ponto' ? 11 : 11) + '"' + (estilo === 'ponto' ? dash : '') + '/>' +
+        '<polyline points="' + pts + '" fill="none" stroke="' + cor + '" stroke-width="6"' + dash + '/>';
       caminho.slice(1).forEach((p) => { s += '<circle cx="' + cx(p[1]) + '" cy="' + cy(p[0]) + '" r="4.2" fill="#ffffff" stroke="' + cor + '" stroke-width="2.5"/>'; });
       return s + '</g>';
     }
 
+    function legendaDaRota(dados, rota) {
+      const lista = (dados.legendaBase || []).slice();
+      [rota.origem, rota.destino].forEach((p) => {
+        const id = idDe(letra(p[0], p[1]));
+        if (id && C.simbolos[id] && !lista.includes(id)) lista.push(id);
+      });
+      return lista;
+    }
+
     async function nivelRota(dados, desafio) {
       $('campo').hidden = false;
+      configurarCampo(false);
+      temEscala = !!dados.escala;
       prepararMapa({ grade: true, escala: !!dados.escala });
-      legendaCompleta(dados.legenda);
-      abrirLegenda(false);
-      tarefa(dados.instrucao);
-      const origem = dados.origem, dest = dados.destino;
-      const otimo = menorCaminho(origem, dest);
-      let caminho = [origem.slice()];
-      let fim = false, extra = 0;
+      medir();
+      abrirLegenda();
+      const validas = dados.rotas.filter((r) => {
+        const d = menorCaminho(r.origem, r.destino);
+        if (!isFinite(d) || d < 2) { console.warn('Rota descartada (sem caminho):', r); return false; }
+        return true;
+      });
       const ctrl = $('controles');
-      ctrl.hidden = false;
       const status = $('status-rota');
       const botoes = Array.from(ctrl.querySelectorAll('button'));
-      botoes.forEach((b) => { b.disabled = false; });
+      let R = null, extra = 0;
+      const DIR = { cima: [-1, 0], baixo: [1, 0], esquerda: [0, -1], direita: [0, 1] };
 
       function pintar() {
-        const cab = caminho[caminho.length - 1];
-        $('m-rotas').innerHTML = desenharCaminho(caminho, '#e8590c', false, 0);
-        $('m-token').innerHTML = destinoSvg(dest[0], dest[1]) + tokenSvg(cab[0], cab[1]);
-        status.innerHTML = '<span>' + sub(TX.passos, { n: caminho.length - 1 }) + '</span><span class="geo-sr"> ' + sub(TX.posicao, { r: cab[0] + 1, c: cab[1] + 1 }) + '</span>';
+        if (!R) return;
+        const cab = R.caminho[R.caminho.length - 1];
+        $('m-rotas').innerHTML = desenharCaminho(R.caminho, '#e8590c', 'ponto', 0);
+        $('m-token').innerHTML = destinoSvg(R.dest[0], R.dest[1]) + '<g id="tk">' + tokenSvg(cab[0], cab[1]) + '</g>';
+        let viz = '';
+        if (!R.fim) {
+          Object.keys(DIR).forEach((k) => {
+            const nr = cab[0] + DIR[k][0], nc = cab[1] + DIR[k][1];
+            if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || R.caminho.some((p) => p[0] === nr && p[1] === nc)) return;
+            viz += '<rect x="' + (nc * U + 4) + '" y="' + (nr * U + 4) + '" width="' + (U - 8) + '" height="' + (U - 8) + '" rx="6" fill="rgba(255,255,255,0.25)" stroke="#ffffff" stroke-width="2.5" stroke-dasharray="4 4"/>';
+          });
+        }
+        $('m-vizinhas').innerHTML = viz;
+        if (!R.fim) status.innerHTML = '<span>' + sub(TX.passos, { n: R.caminho.length - 1 }) + '</span><span class="geo-sr"> ' + sub(TX.posicao, { r: cab[0] + 1, c: cab[1] + 1 }) + '</span>';
       }
       redesenharToken = pintar;
       aoLimpar(() => { redesenharToken = null; });
 
-      let chegou;
-      const promessa = new Promise((r) => { chegou = r; });
       function mover(dr, dc) {
-        if (fim || E.dialogoAberto()) return;
-        const cab = caminho[caminho.length - 1];
+        if (!R || R.fim || E.dialogoAberto()) return;
+        const cab = R.caminho[R.caminho.length - 1];
         const nr = cab[0] + dr, nc = cab[1] + dc;
-        if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) { E.toast(C.msgsRota.borda, 'info'); return; }
-        const idx = caminho.findIndex((p) => p[0] === nr && p[1] === nc);
-        if (idx >= 0) { caminho = caminho.slice(0, idx + 1); pintar(); return; }   // voltar um passo
+        if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) { desafio.erro(C.msgsRota.borda, { el: $('tk') }); return; }
+        const idx = R.caminho.findIndex((p) => p[0] === nr && p[1] === nc);
+        if (idx >= 0) { R.caminho = R.caminho.slice(0, idx + 1); pintar(); return; }   // voltar um passo
         const ch = L[nr][nc];
-        const destino = nr === dest[0] && nc === dest[1];
-        if (!ehEstrada(ch) && !destino) { desafio.erro(C.msgsRota[ch] || C.msgsRota.g); return; }
-        caminho.push([nr, nc]);
+        const destino = nr === R.dest[0] && nc === R.dest[1];
+        if (!ehEstrada(ch) && !destino) { desafio.erro(C.msgsRota[ch] || C.msgsRota.g, { el: $('tk') }); return; }
+        R.caminho.push([nr, nc]);
+        E.som.tocar('passo', { tom: (R.caminho.length - 1) % 4 });
+        if (destino) R.fim = true;
         pintar();
-        if (destino) { fim = true; chegou(); }
+        if (destino) R.chegou();
       }
-      const DIR = { cima: [-1, 0], baixo: [1, 0], esquerda: [0, -1], direita: [0, 1] };
       const remover = E.teclasDirecao((d, ev) => { ev.preventDefault(); mover(DIR[d][0], DIR[d][1]); });
       aoLimpar(remover);
       const ac = new AbortController();
       aoLimpar(() => ac.abort());
       ctrl.querySelectorAll('[data-dir]').forEach((b) => b.addEventListener('click', () => mover(DIR[b.dataset.dir][0], DIR[b.dataset.dir][1]), { signal: ac.signal }));
-      $('b-desfazer').addEventListener('click', () => { if (!fim && caminho.length > 1) { caminho.pop(); pintar(); } }, { signal: ac.signal });
-      $('b-recomecar').addEventListener('click', () => { if (!fim) { caminho = [origem.slice()]; pintar(); } }, { signal: ac.signal });
+      $('b-desfazer').addEventListener('click', () => { if (R && !R.fim && R.caminho.length > 1) { R.caminho.pop(); pintar(); } }, { signal: ac.signal });
+      $('b-recomecar').addEventListener('click', () => { if (R && !R.fim) { R.caminho = [R.origem.slice()]; pintar(); } }, { signal: ac.signal });
+      // gesto natural no celular: tocar no quadradinho vizinho para andar
       svgMapa.addEventListener('click', (ev) => {
         const cel = ev.target.closest ? ev.target.closest('.celula') : null;
-        if (!cel || fim) return;
-        const cab = caminho[caminho.length - 1];
-        const dr = +cel.dataset.r - cab[0], dc = +cel.dataset.c - cab[1];
+        if (!cel || !R || R.fim) return;
+        const cab = R.caminho[R.caminho.length - 1];
+        const tr = +cel.dataset.r, tc = +cel.dataset.c;
+        const dr = tr - cab[0], dc = tc - cab[1];
         if (Math.abs(dr) + Math.abs(dc) === 1) mover(dr, dc);
-        else if (caminho.some((p) => p[0] === +cel.dataset.r && p[1] === +cel.dataset.c)) { caminho = caminho.slice(0, caminho.findIndex((p) => p[0] === +cel.dataset.r && p[1] === +cel.dataset.c) + 1); pintar(); }
+        else {
+          const k = R.caminho.findIndex((p) => p[0] === tr && p[1] === tc);
+          if (k >= 0) { R.caminho = R.caminho.slice(0, k + 1); pintar(); }
+        }
       }, { signal: ac.signal });
-      pintar();
 
-      await promessa;
-      botoes.forEach((b) => { b.disabled = true; });
-      const passos = caminho.length - 1;
-      desafio.acerto(TX.chegou);
-      if (passos > otimo) { extra += 1; await esperar(500); E.toast(TX.chegouMaisLonga, 'info'); }
-      if (dados.metros) {
-        await esperar(700);
-        await perguntar(sub(TX.perguntaMetros, { n: passos }), opcoesMetros(passos),
-          sub(TX.explicaMetros, { n: passos, m: passos * C.mapa.metrosPorQuadrado }), TX.erroMetros, desafio);
-      }
-      await esperar(700);
+      await E.rodadas({
+        itens: validas, quantidade: dados.quantidade,
+        jogar: async (rota, i, total) => {
+          tarefa(rota.texto);
+          desafio.setDica(rota.dica || dados.dica);
+          legendaCompleta(legendaDaRota(dados, rota));
+          $('perg-slot').textContent = '';
+          const otimo = menorCaminho(rota.origem, rota.destino);
+          let chegou;
+          const promessa = new Promise((r) => { chegou = r; });
+          R = { caminho: [rota.origem.slice()], fim: false, origem: rota.origem, dest: rota.destino, chegou };
+          ctrl.hidden = false;
+          botoes.forEach((b) => { b.disabled = false; });
+          pintar();
+          await promessa;
+          botoes.forEach((b) => { b.disabled = true; });
+          const passos = R.caminho.length - 1;
+          status.textContent = passos > otimo ? sub(TX.passosFim, { n: passos, o: otimo }) : sub(TX.passosFimOtimo, { n: passos });
+          const tk = $('tk');
+          desafio.acerto(TX.chegou, { el: tk });
+          E.celebrar({ intensidade: 1, origem: tk });
+          if (passos > otimo) { extra += 1; await E.esperar(700); E.toast(TX.chegouMaisLonga, 'info'); }
+          if (dados.metros) {
+            await E.esperar(900);
+            ctrl.hidden = true;
+            await E.perguntar({
+              container: $('perg-slot'), icone: '📏', texto: sub(TX.perguntaMetros, { n: passos }),
+              opcoes: opcoesMetros(passos), correta: 0, desafio,
+              explicacao: sub(TX.explicaMetros, { n: passos, m: passos * C.mapa.metrosPorQuadrado })
+            });
+          } else {
+            await E.esperar(1100);
+          }
+          R = null;
+        }
+      });
       return extra;
     }
 
     async function nivelComparar(dados, desafio) {
       $('campo').hidden = false;
+      configurarCampo(false);
+      temEscala = true;
       prepararMapa({ grade: true, escala: true });
+      medir();
       legendaCompleta(dados.legenda);
-      abrirLegenda(false);
-      tarefa(dados.instrucao);
+      abrirLegenda();
       const mv = { c: [-1, 0], b: [1, 0], e: [0, -1], d: [0, 1] };
-      const rotas = {};
-      Object.keys(dados.rotas).forEach((k) => {
-        const cam = [dados.origem.slice()];
-        dados.rotas[k].split('').forEach((m) => { const u = cam[cam.length - 1]; cam.push([u[0] + mv[m][0], u[1] + mv[m][1]]); });
-        cam.forEach((p, i) => { if (i && !ehEstrada(letra(p[0], p[1])) && i < cam.length - 1) console.error('Rota ' + k + ' sai da estrada em', p); });
-        rotas[k] = cam;
+      // monta e valida cada par: todos os passos pela estrada e chegando ao destino
+      const pares = [];
+      dados.pares.forEach((p) => {
+        const rotas = {};
+        let ok = true;
+        ['A', 'B'].forEach((k) => {
+          const cam = [p.origem.slice()];
+          p[k].split('').forEach((m) => { const u = cam[cam.length - 1]; cam.push([u[0] + mv[m][0], u[1] + mv[m][1]]); });
+          cam.forEach((q, i) => {
+            if (i === 0) return;
+            const ch = letra(q[0], q[1]);
+            const ult = i === cam.length - 1;
+            if (!ch || (!ehEstrada(ch) && !(ult && q[0] === p.destino[0] && q[1] === p.destino[1]))) ok = false;
+          });
+          const f = cam[cam.length - 1];
+          if (f[0] !== p.destino[0] || f[1] !== p.destino[1]) ok = false;
+          rotas[k] = cam;
+        });
+        if (!ok) { console.warn('Par de rotas descartado:', p); return; }
+        pares.push({ texto: p.texto, origem: p.origem, destino: p.destino, A: rotas.A, B: rotas.B });
       });
+      const iguais = pares.filter((p) => p.A.length === p.B.length);
+      const difer = pares.filter((p) => p.A.length !== p.B.length);
+      const qtd = Math.min(dados.quantidade || 3, pares.length);
+      // uma das rodadas sempre tem rotas do mesmo tamanho
+      const sel = E.embaralhar(iguais.length ? E.sortear(iguais, 1).concat(E.sortear(difer, qtd - 1)) : E.sortear(difer, qtd));
       const cores = { A: '#e8590c', B: '#6a3fb5' };
       const badge = (k, p, dx, dy) => '<g transform="translate(' + (cx(p[1]) + dx) + ',' + (cy(p[0]) + dy) + ')"><circle r="14" fill="#ffffff" stroke="' + cores[k] + '" stroke-width="3.5"/><text y="6" text-anchor="middle" font-size="18" font-weight="700" fill="#2b2118" font-family="Fredoka, Arial, sans-serif">' + k + '</text></g>';
+      let atual = null;
       function pintar() {
-        $('m-rotas').innerHTML = desenharCaminho(rotas.A, cores.A, false, -3) + desenharCaminho(rotas.B, cores.B, true, 3) +
-          badge('A', rotas.A[3], 22, 0) + badge('B', rotas.B[6], 24, 0);
-        $('m-token').innerHTML = destinoSvg(dados.destino[0], dados.destino[1]) + tokenSvg(dados.origem[0], dados.origem[1]);
+        if (!atual) return;
+        const dxA = atual.A[3][1] >= COLS - 1 ? -22 : 22, dxB = atual.B[3][1] >= COLS - 1 ? -22 : 22;
+        $('m-rotas').innerHTML = desenharCaminho(atual.A, cores.A, false, -3) + desenharCaminho(atual.B, cores.B, true, 3) +
+          badge('A', atual.A[3], dxA, 0) + badge('B', atual.B[3], dxB, 0);
+        $('m-token').innerHTML = destinoSvg(atual.destino[0], atual.destino[1]) + tokenSvg(atual.origem[0], atual.origem[1]);
       }
       redesenharToken = pintar;
       aoLimpar(() => { redesenharToken = null; });
-      pintar();
-      const na = rotas.A.length - 1, nb = rotas.B.length - 1;
-      const curta = na < nb ? 'A' : 'B', longa = curta === 'A' ? 'B' : 'A';
-      const nCurta = Math.min(na, nb), nLonga = Math.max(na, nb);
-      await perguntar(TX.perguntaCurta, [
-        { texto: TX.opcaoRotaA, correta: curta === 'A' },
-        { texto: TX.opcaoRotaB, correta: curta === 'B' }
-      ], sub(TX.explicaCurta, { curta: curta, longa: longa, nc: nCurta, nl: nLonga }), TX.erroCurta, desafio);
-      await esperar(900);
-      const m = C.mapa.metrosPorQuadrado;
-      await perguntar(sub(TX.perguntaMetrosCurta, { n: nCurta }),
-        E.embaralhar([{ texto: sub(TX.opcaoMetros, { m: nCurta * m }), correta: true }, { texto: sub(TX.opcaoMetros, { m: nLonga * m }) }, { texto: sub(TX.opcaoMetros, { m: (nCurta - 2) * m }) }]),
-        sub(TX.explicaMetros, { n: nCurta, m: nCurta * m }), TX.erroMetros, desafio);
-      await esperar(700);
+      await E.rodadas({
+        itens: sel,
+        jogar: async (par) => {
+          const troca = Math.random() < 0.5;
+          atual = { origem: par.origem, destino: par.destino, A: troca ? par.B : par.A, B: troca ? par.A : par.B };
+          tarefa(par.texto);
+          desafio.setDica(dados.dica);
+          $('perg-slot').textContent = '';
+          pintar();
+          const na = atual.A.length - 1, nb = atual.B.length - 1;
+          const curta = na < nb ? 'A' : 'B', longa = curta === 'A' ? 'B' : 'A';
+          const nCurta = Math.min(na, nb), nLonga = Math.max(na, nb);
+          const igual = na === nb;
+          await E.perguntar({
+            container: $('perg-slot'), texto: TX.perguntaCurta,
+            opcoes: [TX.opcaoRotaA, TX.opcaoRotaB, TX.opcaoIguais],
+            correta: igual ? 2 : (curta === 'A' ? 0 : 1), desafio,
+            explicacao: igual ? sub(TX.explicaIguais, { n: na }) : sub(TX.explicaCurta, { curta: curta, longa: longa, nc: nCurta, nl: nLonga })
+          });
+          await E.perguntar({
+            container: $('perg-slot'), icone: '📏',
+            texto: sub(igual ? TX.perguntaMetrosIguais : TX.perguntaMetrosCurta, { n: nCurta }),
+            opcoes: opcoesMetros(nCurta), correta: 0, desafio,
+            explicacao: sub(TX.explicaMetros, { n: nCurta, m: nCurta * C.mapa.metrosPorQuadrado })
+          });
+        }
+      });
       return 0;
     }
 
@@ -881,6 +1109,7 @@
       const dados = C.niveis[n - 1];
       limpar();
       jaRolou = false;
+      temEscala = false;
       ctx.setNivel(n);
       ctx.setDica(dados.dica);
       const desafio = E.criarDesafio({ dica: dados.dica });
@@ -900,15 +1129,8 @@
     }
 
     try {
-      if (ctx.nivelInicial === 1 && !GEO.state.getJogo(SLUG).concluido && GEO.state.estrelasDoJogo(SLUG) === 0) {
-        const p = ctx.personagem();
-        await E.dialogo({
-          titulo: 'Mapas e Legendas',
-          icone: '🗺️',
-          texto: C.instrucaoGeral,
-          botoes: [{ rotulo: 'Vamos lá, ' + p.tratamento + '!', valor: true, principal: true }]
-        });
-      }
+      medir();
+      if (ctx.primeiraVez && ctx.nivelInicial === 1) await E.abertura({ slug: SLUG });
       let n = ctx.nivelInicial;
       while (n <= C.niveis.length) {
         const resp = await jogarNivel(n);
