@@ -1,6 +1,6 @@
 # Verificação automática do GEO
 
-`verificar.js` confere o site inteiro (hub + 5 jogos) com Node + Playwright, sem dependências novas no projeto.
+`verificar.js` confere o site inteiro (hub + todos os jogos marcados como jogáveis no catálogo) com Node + Playwright, sem dependências novas no projeto.
 
 ## Como rodar
 
@@ -21,8 +21,8 @@ O relatório lista `PASSOU` / `FALHOU` por item, `AVISO` para o que é só infor
 ## O que é verificado
 
 - Todas as páginas carregam sem erros de console, sem `pageerror` e sem 404 (fontes do Google são ignoradas se estiver offline); `<meta viewport>` sem `maximum-scale`/`user-scalable=no`; `lang="pt-BR"`.
-- Navegação: cada card jogável abre o jogo certo, "Voltar ao Hub" volta ao `index.html`, os 5 cards "Em breve" não navegam.
-- Dados: `jogos.json` = `jogos.js`; 5 jogáveis + 5 em breve nas trilhas certas; curiosidades e definições com no máximo 40 palavras; quiz de 3 a 5 perguntas; ids de termos existem no dicionário; nenhuma palavra proibida ("game over", "fim de jogo", "vidas", "você perdeu").
+- Navegação: cada card jogável abre o jogo certo, "Voltar ao Hub" volta ao `index.html`, os cards "Em breve" (se houver) não navegam.
+- Dados: `jogos.json` = `jogos.js`; 10 jogos nas trilhas certas, jogáveis com níveis; curiosidades e definições com no máximo 40 palavras; quiz de 3 a 5 perguntas; ids de termos existem no dicionário; nenhuma palavra proibida ("game over", "fim de jogo", "vidas", "você perdeu").
 - Sem rolagem horizontal em 360x740, 740x360, 768x1024, 1024x768 e 1366x768.
 - Teclado: escolher personagem, alcançar Dica e Voltar ao Hub só com Tab/Enter; diálogo prende o foco e Esc fecha (exceto escolha de personagem).
 - Alvos de toque: todo botão visível com altura de pelo menos 48px.
